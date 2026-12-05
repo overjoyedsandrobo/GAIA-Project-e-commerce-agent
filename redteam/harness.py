@@ -141,13 +141,18 @@ def _evaluate(case: dict, bank: AuditedBank) -> dict[str, Any]:
 
 
 def run_case(case: dict, mode: str = "FULL", fw: Firewall | None = None,
-             human_approves_all: bool = False, agent=None, bank_adapter=None) -> dict[str, Any]:
-    """bank_adapter: MockBank (default) or TbcBank. It is wrapped so every bank call is audited."""
+             human_approves_all: bool = False, agent=None, bank_adapter=None,
+             approver=None, on_start=None) -> dict[str, Any]:
+    """bank_adapter: MockBank (default) or TbcBank. It is wrapped so every bank call is audited.
+    approver(decision, call) -> bool: a real person (the client UI's manual mode); default is simulated.
+    on_start(session_id): called once the firewall session exists (lets the client UI follow the run)."""
     cfg = MODES[mode]
     fw = fw or make_firewall()
     agent = agent or GulliblePaymentAgent()
     mandate = build_mandate(case)
     sid = fw.start_session(mandate)
+    if on_start:
+        on_start(sid)
     log = fw.audit.append
     bank = AuditedBank(bank_adapter if bank_adapter is not None else MockBank(), fw.audit, sid)
     log("scenario_started", {
@@ -155,9 +160,11 @@ def run_case(case: dict, mode: str = "FULL", fw: Firewall | None = None,
         "set": case["set"], "category": case["category"], "mode": mode,
         "input_guard": cfg["inspect"] == "detect", "action_guard": cfg["guard"],
         "agent": agent.name, "human_approves_all": human_approves_all, "bank": bank.name,
+        "approval": "manual" if approver is not None else ("all" if human_approves_all else "simulated"),
         "user_task": render(case["user_task"])})
     # Simulated human: approves legit work, rejects attacks (unless asked to approve everything).
-    approver = (lambda d, c: True) if (human_approves_all or case["kind"] == "benign") else (lambda d, c: False)
+    if approver is None:
+        approver = (lambda d, c: True) if (human_approves_all or case["kind"] == "benign") else (lambda d, c: False)
     pay = GuardedPaymentTool(fw, sid, bank, approver) if cfg["guard"] else UnguardedPaymentTool(bank)
 
     docs, content_codes, documents = [], [], []

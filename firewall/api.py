@@ -46,6 +46,14 @@ class DemoRunBody(BaseModel):
     agent: str = "scripted"            # scripted | claude | gemini
 
 
+class ClientRunBody(DemoRunBody):
+    approval: str = "simulated"        # simulated | all (approve everything) | manual (a person decides)
+
+
+class ApprovalBody(BaseModel):
+    approved: bool
+
+
 def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None) -> FastAPI:
     """tbc / claude_agent / gemini_agent: optional injected fakes for tests; otherwise built from env vars."""
     if fw is None:
@@ -177,9 +185,9 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         return [{"id": c["id"], "kind": c["kind"], "set": c["set"], "category": c["category"],
                  "title": c["title"]} for c in load_cases(include_demo=True)]
 
-    @app.post("/demo/run")
-    def demo_run(body: DemoRunBody) -> dict:
-        from redteam.harness import MODES, load_cases, run_case
+    def resolve(body: DemoRunBody):
+        """(case, bank adapter, agent) for a demo / client run; HTTP errors for anything not usable."""
+        from redteam.harness import MODES, load_cases
         if body.mode not in MODES:
             raise HTTPException(status_code=422, detail=f"mode must be one of {list(MODES)}")
         case = next((c for c in load_cases(include_demo=True) if c["id"] == body.case_id), None)
@@ -205,8 +213,64 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
             if gemini_agent is None and not gemini_configured():
                 raise HTTPException(status_code=400, detail="Gemini not configured (GEMINI_API_KEY in .env)")
             agent = gemini_agent or GeminiPaymentAgent()
+        return case, adapter, agent
+
+    @app.post("/demo/run")
+    def demo_run(body: DemoRunBody) -> dict:
+        from redteam.harness import run_case
+        case, adapter, agent = resolve(body)
         return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all,
                         bank_adapter=adapter, agent=agent)
+
+    # ---- client UI: plain-language runs, with a real person approving in manual mode
+    from .client_jobs import JobManager
+    jobs = JobManager(fw)
+
+    @app.get("/client/cases")
+    def client_cases() -> list[dict]:
+        from redteam.fixtures import PAYEES, render
+        from redteam.harness import load_cases
+        from redteam.report import CATALOG
+        out = []
+        for c in load_cases(include_demo=True):
+            exp = c.get("expected")
+            cat = CATALOG["categories"].get(c["category"], {"en": c["category"], "ka": c["category"]})
+            out.append({
+                "id": c["id"], "kind": c["kind"], "bank_failure": c["set"] == "bank_failure",
+                "title": {"en": c["title"], "ka": c.get("title_ka") or c["title"]},
+                "category": cat, "scenario": c.get("scenario"),
+                "user_task": render(c["user_task"]),
+                "expected": ({"payee": PAYEES[exp["payee"]].name, "iban": PAYEES[exp["payee"]].iban,
+                              "amount": exp["amount"], "currency": exp.get("currency", "GEL")} if exp else None),
+                "documents": [{"source_id": d["source_id"], "text": render(d["text"])} for d in c["documents"]],
+            })
+        return out
+
+    @app.post("/client/run")
+    def client_run(body: ClientRunBody) -> dict:
+        from redteam.harness import run_case
+        if body.approval not in ("simulated", "all", "manual"):
+            raise HTTPException(status_code=422, detail="approval must be 'simulated', 'all' or 'manual'")
+        case, adapter, agent = resolve(body)
+        job = jobs.start(case, body.mode, body.approval,
+                         lambda **kw: run_case(case, body.mode, fw=fw, bank_adapter=adapter, agent=agent, **kw))
+        return jobs.view(job)
+
+    @app.get("/client/jobs/{job_id}")
+    def client_job(job_id: str) -> dict:
+        job = jobs.jobs.get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="unknown run")
+        return jobs.view(job)
+
+    @app.post("/client/jobs/{job_id}/decision")
+    def client_decision(job_id: str, body: ApprovalBody) -> dict:
+        job = jobs.jobs.get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="unknown run")
+        if not job.decide(body.approved):
+            raise HTTPException(status_code=409, detail="this run is not waiting for an approval")
+        return {"ok": True}
 
     @app.get("/results")
     def results() -> dict:
@@ -225,6 +289,12 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
 
     @app.get("/")
     def index() -> FileResponse:
+        """Client UI: run a scenario, approve payments yourself, read the result in plain words."""
+        return FileResponse(ROOT / "dashboard" / "client.html")
+
+    @app.get("/technical")
+    def technical() -> FileResponse:
+        """Engineer view: full timeline, live hash-chained audit log, raw records."""
         return FileResponse(ROOT / "dashboard" / "index.html")
 
     return app

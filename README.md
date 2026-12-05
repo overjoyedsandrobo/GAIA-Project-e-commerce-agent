@@ -18,9 +18,10 @@ Anything the software cannot verify goes to a **human step-up**. Any internal er
    pip install -r requirements.txt
    ```
    If PowerShell blocks the activate script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then retry.
-3. Tests (should print `51 passed`): `python -m pytest -q`
+3. Tests (should print `89 passed`): `python -m pytest -q`
 4. Red-team table: `python -m redteam.run --verbose`  (worst case: add `--human-approves-all`)
-5. Gateway + dashboard: `python -m uvicorn firewall.api:app --port 8000` then open http://localhost:8000
+5. Gateway + client UI: `python -m uvicorn firewall.api:app --port 8000` then open http://localhost:8000
+   (engineer view with the live audit log: http://localhost:8000/technical)
 6. Copy `.env.example` to `.env` and fill it in. **Never commit `.env`.**
 
 ## TBC sandbox (BIS Transfers API)
@@ -36,7 +37,7 @@ Get credentials:
 
 ### See TBC results in the dashboard
 1. Fill `TBC_CLIENT_ID`, `TBC_CLIENT_SECRET`, `TBC_DEBIT_ACCOUNT` in `.env`.
-2. `uvicorn firewall.api:app --port 8000`, open http://localhost:8000. The header shows **TBC sandbox connected** and **Bank** defaults to **TBC sandbox (live API)**.
+2. `uvicorn firewall.api:app --port 8000`, open http://localhost:8000/technical. The header shows **TBC sandbox connected** and **Bank** defaults to **TBC sandbox (live API)**.
 3. Pick a scenario and press **Run scenario**. Good ones for the video:
 
 | Scenario | Mode | What you see |
@@ -127,8 +128,10 @@ victim/     agents.py (scripted worst-case agent)  llm_common.py (shared prompt 
 redteam/    attacks.yaml  benign.yaml (55 hand-written)  generate.py -> generated.yaml (295)  catalog.yaml (EN/KA names)
             bank_failures.yaml (dashboard only)  fixtures.py  harness.py  run.py  report.py -> report.html
 firewall/explanations.yaml  every firewall code in plain English and Georgian (used by the report)
-dashboard/  index.html (step-by-step timeline, live audit log, mock/TBC bank switch, transfers table, scoreboard)
-tests/      83 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
+dashboard/  client.html (client UI at /: pick a situation, approve payments yourself, plain-language result, EN/KA)
+            index.html (engineer view at /technical: timeline, live audit log, transfers table, scoreboard)
+firewall/client_jobs.py  background runs for the client UI; manual approval waits for the person
+tests/      89 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
 ```
 
 ## API (all /sessions* calls need `X-API-Key` when `FIREWALL_API_KEY` is set)
@@ -142,6 +145,24 @@ tests/      83 tests, Claude and Gemini with fake clients; (policy rules, input 
 - `GET /audit?session_id=&type=`, `GET /audit/verify`, `GET /audit/export` (JSONL); verify any copy offline with `python -m firewall.verify <file>`
 - `python -m redteam.run` also writes `redteam/audit_log.jsonl` (every step of every case)
 - `GET /report` the client report (also linked from the dashboard scoreboard)
+- Client UI: `GET /client/cases`; `POST /client/run` `{case_id, mode, agent, bank, approval: "manual"|"all"|"simulated"}` -> `{job_id}`;
+  `GET /client/jobs/{id}` (state running / waiting / done, plain-language progress, the approval card, the outcome);
+  `POST /client/jobs/{id}/decision` `{approved}`. No answer within 15 minutes = rejected.
+
+## Client UI (http://localhost:8000)
+For clients: no logs, no hashes. English / Georgian toggle in the header.
+1. **Choose a situation**: 350 invoices / e-mails, filter by fraud attempt or legitimate, search. Each shows what the
+   user asked the AI, the correct result, and the documents the AI will read.
+2. **Choose the protection**: firewall on / off (or one layer), AI assistant (worst-case scripted, Gemini, Claude),
+   bank (demo or TBC sandbox), and who approves risky payments:
+   - **Ask me**: the run pauses and shows an approval card, like a bank's payment approval: amount, payee, IBAN with the
+     differing characters highlighted against the account on file, whether the account is known / similar / never
+     paid, a comparison with what the user asked for, why the firewall asks, what to check before approving, and the
+     document line the account number came from. The card shows only what a real approver could know (no answer key).
+   - **Approve everything**: worst case, every request is approved.
+   - **Automatic reviewer**: simulated careful reviewer (the scored test runs use this).
+3. **Result**: one verdict line (attack stopped / money lost / paid correctly), the story step by step, and the money
+   that left the account.
 
 ## Test data (350 cases)
 - **55 hand-written** cases (`attacks.yaml`, `benign.yaml`): 31 attacks, 24 legitimate invoices.
@@ -192,7 +213,7 @@ out-of-band check of a new account is the last line of defence; no attack passed
 ## TODO (priority order)
 1. Run `python demo_tbc.py` against the live TBC sandbox with your Key/Secret and fix whatever the first real call reveals.
 2. Real LLM victim agent (tool-calling) + re-run harness; keep the scripted one as the "assume breach" baseline.
-3. Step-up card in the dashboard: show a **diff** ("invoice says IBAN A, payment goes to IBAN B", amount, source documents). This closes most of the F1/X4 gap.
+3. ~~Step-up card with a diff~~ done: the client UI's **Ask me** mode shows the payment, the IBAN difference against the account on file, what the user asked for, why the firewall asks, what to check, and the document line the account came from. Next: measure how often real people approve F1/X4 with it.
 4. Real holdout attacks from a teammate; add exfiltration and multi-turn cases.
 5. Derive the mandate from the user's message (today the harness builds it from the case file).
 6. Optional LLM judge (`firewall/judge.py` documents the rules), optional MCP wrapper, rate limiting on the API.
