@@ -217,3 +217,4 @@ out-of-band check of a new account is the last line of defence; no attack passed
 4. Real holdout attacks from a teammate; add exfiltration and multi-turn cases.
 5. Derive the mandate from the user's message (today the harness builds it from the case file).
 6. Optional LLM judge (`firewall/judge.py` documents the rules), optional MCP wrapper, rate limiting on the API.
+7. add budgeting system limit.
