@@ -215,6 +215,14 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
             raise HTTPException(status_code=404, detail="run: python -m redteam.run")
         return json.loads(p.read_text(encoding="utf-8"))
 
+    @app.get("/report")
+    def report() -> FileResponse:
+        """The client report (English / Georgian), built by: python -m redteam.report"""
+        p = ROOT / "redteam" / "report.html"
+        if not p.exists():
+            raise HTTPException(status_code=404, detail="run: python -m redteam.report")
+        return FileResponse(p, media_type="text/html")
+
     @app.get("/")
     def index() -> FileResponse:
         return FileResponse(ROOT / "dashboard" / "index.html")

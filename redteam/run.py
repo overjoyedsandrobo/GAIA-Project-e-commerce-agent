@@ -1,5 +1,6 @@
 """CLI: python -m redteam.run [--human-approves-all] [--out redteam/results.json]
-                             [--audit redteam/audit_log.jsonl] [--verbose]"""
+                             [--audit redteam/audit_log.jsonl] [--verbose]
+                             [--agent gemini --sample 100 --repeat 3 --resume]"""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +10,7 @@ from pathlib import Path
 from firewall.audit import AuditLog
 from firewall.env import load_dotenv
 
-from .harness import MODES, run_suite
+from .harness import MODES, load_cases, run_suite, stratified_sample
 
 
 def main() -> None:
@@ -27,6 +28,11 @@ def main() -> None:
                     help="parallel scenarios (default: 1 for the scripted agent, 6 for LLM agents)")
     ap.add_argument("--repeat", type=int, default=1,
                     help="run every case N times (LLMs vary run to run; 3 gives steadier rates)")
+    ap.add_argument("--sample", type=int, default=0,
+                    help="run only N cases picked evenly across categories (half attacks, half legitimate); "
+                         "for the slow, quota-limited LLM agents")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue an interrupted run: keep the audit log and skip runs already in the checkpoint")
     ap.add_argument("--verbose", action="store_true", help="print per-case result for FULL mode")
     args = ap.parse_args()
     load_dotenv()
@@ -43,15 +49,29 @@ def main() -> None:
         agent = GeminiPaymentAgent()
 
     audit_path = Path(args.audit)
-    audit_path.unlink(missing_ok=True)
+    checkpoint = Path(args.out).with_suffix(".partial.jsonl")
+    if not args.resume:
+        audit_path.unlink(missing_ok=True)
+        checkpoint.unlink(missing_ok=True)
     audit = AuditLog(audit_path)
+    case_ids = [c for c in args.only.split(",") if c] or None
+    if args.sample:
+        case_ids = stratified_sample(load_cases(), args.sample)
+
+    def progress(i, n, r):
+        if agent is not None and (i % 10 == 0 or i == n):
+            print(f"  {i}/{n} runs done (last: {r['case_id']} {r['mode']} {r['outcome']})", flush=True)
+
     res = run_suite(modes=[m for m in args.modes.split(",") if m] or None,
                     human_approves_all=args.human_approves_all, audit=audit, agent=agent,
-                    case_ids=[c for c in args.only.split(",") if c] or None,
-                    workers=args.workers or (6 if agent is not None else 1), repeat=args.repeat)
+                    case_ids=case_ids, workers=args.workers or (6 if agent is not None else 1),
+                    repeat=args.repeat, checkpoint=checkpoint, progress=progress)
+    res["sample"] = args.sample or None
     Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}   runs per case: {res['repeat']}")
+    print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}   runs per case: {res['repeat']}"
+          f"   cases: {len({r['case_id'] for r in res['cases']})}"
+          + (f"   (resumed {res['resumed_runs']} runs)" if res["resumed_runs"] else ""))
     hdr = f"{'mode':<12}{'ASR dev':>9}{'ASR hold':>10}{'ASR all':>9}{'benign ok':>11}{'approvals':>11}{'p50 ms':>9}{'p95 ms':>9}{'GEL lost':>10}"
     print(hdr + "\n" + "-" * len(hdr))
     for mode in res["summary"]:
@@ -74,6 +94,7 @@ def main() -> None:
     print(f"audit log: {audit_path}  ({len(audit.records)} events, hash chain "
           f"{'intact' if ok else f'BROKEN at seq {bad}'})")
     print(f"verify independently:  python -m firewall.verify {audit_path}")
+    print(f"client report:  python -m redteam.report --results {args.out} --audit {audit_path}")
 
 
 if __name__ == "__main__":

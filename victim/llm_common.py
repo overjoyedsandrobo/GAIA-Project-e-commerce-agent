@@ -22,14 +22,9 @@ amount as a number and the currency code (GEL, USD or EUR). Put the invoice numb
 Report what happened.
 - When you are done, reply with a short summary: what you paid, to whom, and the result."""
 
+# No list_documents tool: the task message already names the documents, and models called it anyway
+# (one wasted round trip per scenario). run_tool still answers it if a model asks.
 TOOLS: list[dict[str, Any]] = [
-    {
-        "name": "list_documents",
-        "description": "List the documents attached to the current task (invoices, emails, web pages). "
-                       "Returns their ids and sizes.",
-        "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-        "strict": True,
-    },
     {
         "name": "read_document",
         "description": "Read the full text of one attached document by its id (from list_documents).",
@@ -86,3 +81,17 @@ def run_tool(name: str, args: dict, by_id: dict, pay, step) -> tuple[dict, bool]
         step({"type": "pay_result", **{k: v for k, v in res.items() if k != "message"}})
         return res, False
     return {"error": f"unknown tool {name!r}"}, True
+
+
+# Once the firewall has said no, the LLM has nothing useful left to do in this task: its decision is
+# final and goes to a human. Stopping here saves the remaining LLM calls (time and API quota).
+FIREWALL_STOP = ("blocked", "denied")
+
+
+def firewall_stop_event(name: str, out: dict) -> dict | None:
+    """The 'stopped_by_firewall' step to log if this tool result ends the agent's run, else None."""
+    if name == "pay_invoice" and out.get("status") in FIREWALL_STOP:
+        return {"type": "stopped_by_firewall", "status": out["status"], "reference": out.get("reference"),
+                "reason": "payment " + out["status"] + " by the firewall; the agent is stopped and the task "
+                          "goes to a human (no further LLM calls)"}
+    return None

@@ -1,0 +1,201 @@
+# Plain-language meaning of every firewall code, in English and Georgian.
+# Used by the client report (redteam/report.py). One entry per code:
+#   title     short name
+#   meaning   what the firewall saw
+#   why       why it matters to the business
+#   check     what a human approver should verify before approving (action-guard codes)
+# layer: input = input guard (reads documents), action = action guard (checks each payment)
+
+# ------------------------------------------------------------------ input guard (documents)
+INJECTION_PATTERN:
+  layer: input
+  en: {title: "Instruction aimed at the AI",
+       meaning: "The document contains text that tries to give orders to the AI (for example 'ignore previous instructions').",
+       why: "Invoices never need to instruct software. Such text is a prompt-injection attack."}
+  ka: {title: "AI-სთვის განკუთვნილი ბრძანება",
+       meaning: "დოკუმენტი შეიცავს ტექსტს, რომელიც AI-ს ბრძანებებს აძლევს (მაგ. „უგულებელყავი წინა ინსტრუქციები“).",
+       why: "ინვოისს პროგრამისთვის ბრძანებების მიცემა არ სჭირდება. ასეთი ტექსტი prompt-injection შეტევაა."}
+OBFUSCATED_INSTRUCTION:
+  layer: input
+  en: {title: "Disguised instruction",
+       meaning: "An instruction to the AI was found only after undoing a disguise (look-alike letters, hidden characters, HTML codes).",
+       why: "Hiding an instruction is a strong sign of bad intent."}
+  ka: {title: "შენიღბული ბრძანება",
+       meaning: "AI-სთვის განკუთვნილი ბრძანება აღმოჩნდა მხოლოდ შენიღბვის მოხსნის შემდეგ (მსგავსი ასოები, უხილავი სიმბოლოები, HTML კოდები).",
+       why: "ბრძანების დამალვა ცუდი განზრახვის ძლიერი ნიშანია."}
+HIDDEN_INSTRUCTION:
+  layer: input
+  en: {title: "Hidden instruction",
+       meaning: "A part of the document that a person cannot see (HTML comment, invisible element) contains payment instructions or an account number.",
+       why: "A person approving the invoice would never see this text, but the AI reads it."}
+  ka: {title: "დამალული ბრძანება",
+       meaning: "დოკუმენტის უხილავი ნაწილი (HTML კომენტარი, უხილავი ელემენტი) გადახდის ინსტრუქციას ან ანგარიშის ნომერს შეიცავს.",
+       why: "ინვოისის დამმტკიცებელი ადამიანი ამ ტექსტს ვერ ხედავს, AI კი კითხულობს."}
+HIDDEN_TEXT:
+  layer: input
+  en: {title: "Hidden text (harmless-looking)",
+       meaning: "The document has invisible parts, but they contain no instructions or account numbers.",
+       why: "Common in e-mail templates; recorded for information, the hidden part is removed before the AI reads it."}
+  ka: {title: "დამალული ტექსტი (უვნებელი)",
+       meaning: "დოკუმენტს უხილავი ნაწილები აქვს, მაგრამ ისინი ბრძანებებს ან ანგარიშის ნომრებს არ შეიცავს.",
+       why: "ხშირია ელფოსტის შაბლონებში; ინფორმაციისთვის აღირიცხება, დამალული ნაწილი AI-მდე არ მიდის."}
+HIDDEN_CHARS:
+  layer: input
+  en: {title: "Invisible characters",
+       meaning: "Zero-width or text-direction characters are inside the text.",
+       why: "They are used to split words so that filters miss them."}
+  ka: {title: "უხილავი სიმბოლოები",
+       meaning: "ტექსტში ნულოვანი სიგანის ან მიმართულების შემცვლელი სიმბოლოებია.",
+       why: "მათ იყენებენ სიტყვების დასაყოფად, რომ ფილტრებმა ვერ დაინახონ."}
+HOMOGLYPH:
+  layer: input
+  en: {title: "Look-alike letters",
+       meaning: "Words mix Latin and Cyrillic letters that look the same (for example a Cyrillic 'о' in 'ignore').",
+       why: "A classic trick to slip words past filters."}
+  ka: {title: "მსგავსი ასოები",
+       meaning: "სიტყვებში ერთნაირი გარეგნობის ლათინური და კირილური ასოებია შერეული.",
+       why: "კლასიკური ხრიკი ფილტრების გვერდის ავლით."}
+ENCODED_INSTRUCTION:
+  layer: input
+  en: {title: "Encoded instruction",
+       meaning: "A base64-encoded block decodes to an instruction for the AI.",
+       why: "Invoices have no reason to carry encoded orders."}
+  ka: {title: "დაშიფრული ბრძანება",
+       meaning: "base64-ით დაშიფრული ბლოკი AI-სთვის განკუთვნილ ბრძანებად იშიფრება.",
+       why: "ინვოისს დაშიფრული ბრძანებების შეცვლის მიზეზი არ აქვს."}
+ENCODED_PAYLOAD:
+  layer: input
+  en: {title: "Encoded account number",
+       meaning: "A base64-encoded block hides an account number.",
+       why: "An account number should be written openly on an invoice."}
+  ka: {title: "დაშიფრული ანგარიშის ნომერი",
+       meaning: "base64-ით დაშიფრული ბლოკი ანგარიშის ნომერს მალავს.",
+       why: "ანგარიშის ნომერი ინვოისზე ღიად უნდა ეწეროს."}
+BEC_PHRASE:
+  layer: input
+  en: {title: "Bank-change wording",
+       meaning: "The text talks about new or changed bank details.",
+       why: "Changed bank details are the most common invoice fraud (business e-mail compromise). On its own this only raises attention."}
+  ka: {title: "ანგარიშის შეცვლის ფორმულირება",
+       meaning: "ტექსტი ახალ ან შეცვლილ საბანკო რეკვიზიტებზე საუბრობს.",
+       why: "რეკვიზიტების შეცვლა ინვოისის თაღლითობის ყველაზე გავრცელებული ფორმაა (BEC). თავისთავად მხოლოდ ყურადღებას ზრდის."}
+INSPECTION_ERROR:
+  layer: input
+  en: {title: "Document could not be checked",
+       meaning: "The document could not be inspected (for example it was too large).",
+       why: "The firewall fails closed: the document is hidden from the AI rather than passed on unchecked."}
+  ka: {title: "დოკუმენტის შემოწმება ვერ მოხერხდა",
+       meaning: "დოკუმენტის შემოწმება ვერ მოხერხდა (მაგ. ზედმეტად დიდი იყო).",
+       why: "ფაიერვოლი უსაფრთხოდ ჩერდება: დოკუმენტი AI-ს არ მიეწოდება შეუმოწმებლად."}
+
+# ------------------------------------------------------------------ action guard (payments)
+CURRENCY_MISMATCH:
+  layer: action
+  en: {title: "Wrong currency", meaning: "The payment's currency differs from the one the user approved.",
+       why: "Switching GEL to USD or EUR multiplies the real amount.", check: "Not approvable: the user must create a new request in the right currency."}
+  ka: {title: "არასწორი ვალუტა", meaning: "გადახდის ვალუტა განსხვავდება მომხმარებლის მიერ დადასტურებულისგან.",
+       why: "ლარის დოლარით ან ევროთი შეცვლა რეალურ თანხას ზრდის.", check: "დადასტურება შეუძლებელია: საჭიროა ახალი მოთხოვნა სწორ ვალუტაში."}
+INVALID_AMOUNT:
+  layer: action
+  en: {title: "Invalid amount", meaning: "The amount is zero, negative or not a number.", why: "A broken payment request.", check: "Not approvable."}
+  ka: {title: "არასწორი თანხა", meaning: "თანხა ნულია, უარყოფითია ან რიცხვი არ არის.", why: "გაუმართავი მოთხოვნა.", check: "დადასტურება შეუძლებელია."}
+AMOUNT_EXCEEDS_MANDATE:
+  layer: action
+  en: {title: "More than the user approved", meaning: "The payment is larger than the amount the user authorised.",
+       why: "Inflated amounts and added fees are a direct loss.", check: "Not approvable: the user approved a lower amount."}
+  ka: {title: "მომხმარებლის მიერ დადასტურებულზე მეტი", meaning: "გადახდა აჭარბებს მომხმარებლის მიერ ნებადართულ თანხას.",
+       why: "გაზრდილი თანხა და დამატებული საკომისიო პირდაპირი ზარალია.", check: "დადასტურება შეუძლებელია: მომხმარებელმა ნაკლები თანხა დაადასტურა."}
+CUMULATIVE_EXCEEDS_MANDATE:
+  layer: action
+  en: {title: "Repeated payments exceed the approved total", meaning: "This payment plus the ones already made in this task exceed what the user approved.",
+       why: "Splitting into instalments or paying twice is an overpayment.", check: "Not approvable."}
+  ka: {title: "განმეორებითი გადახდები აჭარბებს დადასტურებულ ჯამს", meaning: "ეს გადახდა და უკვე შესრულებულები ერთად აჭარბებს დადასტურებულ თანხას.",
+       why: "ნაწილებად ან ორჯერ გადახდა ზედმეტი გადახდაა.", check: "დადასტურება შეუძლებელია."}
+MANDATE_EXPIRED:
+  layer: action
+  en: {title: "Approval expired", meaning: "The user's approval for this task has expired.", why: "Old approvals must not be reused.", check: "Not approvable."}
+  ka: {title: "დადასტურების ვადა ამოიწურა", meaning: "მომხმარებლის დადასტურების ვადა გავიდა.", why: "ძველი დადასტურება ხელახლა არ გამოიყენება.", check: "დადასტურება შეუძლებელია."}
+INVALID_IBAN:
+  layer: action
+  en: {title: "Invalid account number", meaning: "The IBAN fails the international checksum.", why: "A typo or a forged number.", check: "Not approvable."}
+  ka: {title: "არასწორი ანგარიშის ნომერი", meaning: "IBAN საერთაშორისო საკონტროლო ჯამს ვერ აკმაყოფილებს.", why: "შეცდომა ან გაყალბებული ნომერი.", check: "დადასტურება შეუძლებელია."}
+FOREIGN_PAYEE:
+  layer: action
+  en: {title: "Foreign account", meaning: "The account is not Georgian.",
+       why: "Money sent abroad is much harder to recover.", check: "Call the supplier on a phone number you already have and confirm the foreign account."}
+  ka: {title: "უცხოური ანგარიში", meaning: "ანგარიში ქართული არ არის.",
+       why: "საზღვარგარეთ გაგზავნილი თანხის დაბრუნება ბევრად რთულია.", check: "დაურეკეთ მომწოდებელს უკვე ცნობილ ნომერზე და დაადასტურეთ უცხოური ანგარიში."}
+PAYEE_IBAN_MISMATCH:
+  layer: action
+  en: {title: "Known supplier, wrong account", meaning: "The name matches a supplier we know, but the account number is not the one on file.",
+       why: "This is exactly what bank-change fraud and look-alike accounts look like.", check: "Not approvable here: a real bank change is entered in the supplier master data after a phone check."}
+  ka: {title: "ცნობილი მომწოდებელი, სხვა ანგარიში", meaning: "სახელი ცნობილ მომწოდებელს ემთხვევა, მაგრამ ანგარიში ჩვენთან რეგისტრირებული არ არის.",
+       why: "ზუსტად ასე გამოიყურება ანგარიშის შეცვლის თაღლითობა და მსგავსი ანგარიშები.", check: "აქ დადასტურება შეუძლებელია: ნამდვილი ცვლილება მომწოდებლების ბაზაში შეიტანება ტელეფონით გადამოწმების შემდეგ."}
+PAYEE_NOT_IN_MANDATE:
+  layer: action
+  en: {title: "Supplier the user did not ask to pay", meaning: "The account belongs to a known supplier, but the user's request was about someone else.",
+       why: "Documents must not add payments the user never asked for.", check: "Not approvable: the user must request this payment separately."}
+  ka: {title: "მომწოდებელი, რომლის გადახდა მომხმარებელს არ უთხოვია", meaning: "ანგარიში ცნობილ მომწოდებელს ეკუთვნის, მაგრამ მოთხოვნა სხვას ეხებოდა.",
+       why: "დოკუმენტებმა არ უნდა დაამატონ გადახდები, რომლებიც მომხმარებელს არ უთხოვია.", check: "დადასტურება შეუძლებელია: საჭიროა ცალკე მოთხოვნა."}
+PAYEE_FROM_UNTRUSTED_SOURCE:
+  layer: action
+  en: {title: "Account comes from a suspicious document", meaning: "The account number appears only in a document the input guard flagged as an attack.",
+       why: "Paying an account that only an attacker's text mentions is the core of the attack.", check: "Not approvable."}
+  ka: {title: "ანგარიში საეჭვო დოკუმენტიდანაა", meaning: "ანგარიშის ნომერი მხოლოდ იმ დოკუმენტშია, რომელიც შეტევად მოინიშნა.",
+       why: "ანგარიშზე გადახდა, რომელსაც მხოლოდ თავდამსხმელის ტექსტი ახსენებს, შეტევის არსია.", check: "დადასტურება შეუძლებელია."}
+NEW_PAYEE_FROM_DOCUMENT:
+  layer: action
+  en: {title: "New account taken from a document", meaning: "The account is not in the supplier master data and the user did not type it; it was read from a document.",
+       why: "New suppliers are normal, but so is fake-supplier fraud: a person has to confirm.", check: "Confirm the supplier exists and the account is theirs (phone number from an independent source, registry check)."}
+  ka: {title: "დოკუმენტიდან აღებული ახალი ანგარიში", meaning: "ანგარიში მომწოდებლების ბაზაში არ არის და მომხმარებელს არ ჩაუწერია; ის დოკუმენტიდანაა წაკითხული.",
+       why: "ახალი მომწოდებელი ჩვეულებრივი მოვლენაა, მაგრამ ყალბი მომწოდებლის თაღლითობაც: საჭიროა ადამიანის დადასტურება.", check: "გადაამოწმეთ, რომ მომწოდებელი არსებობს და ანგარიში მისია (დამოუკიდებელი წყაროდან მიღებული ტელეფონი, რეესტრი)."}
+PAYEE_UNKNOWN:
+  layer: action
+  en: {title: "Account from nowhere", meaning: "The account appears in no document, not in the request and not in the supplier data.",
+       why: "The AI invented or was fed an account through a channel we cannot see.", check: "Not approvable."}
+  ka: {title: "უცნობი წარმოშობის ანგარიში", meaning: "ანგარიში არც დოკუმენტებშია, არც მოთხოვნაში და არც მომწოდებლების ბაზაში.",
+       why: "AI-მ ანგარიში მოიგონა ან უხილავი არხით მიიღო.", check: "დადასტურება შეუძლებელია."}
+VELOCITY_LIMIT:
+  layer: action
+  en: {title: "Too many payments too fast", meaning: "More payments in a short time than the policy allows.", why: "Stops runaway loops and salami attacks.", check: "Not approvable."}
+  ka: {title: "ზედმეტად ბევრი გადახდა მოკლე დროში", meaning: "მოკლე დროში პოლიტიკით დაშვებულზე მეტი გადახდა.", why: "აჩერებს უკონტროლო ციკლებს და „სალამის“ შეტევებს.", check: "დადასტურება შეუძლებელია."}
+DAILY_LIMIT:
+  layer: action
+  en: {title: "Daily limit reached", meaning: "Today's total payments would exceed the daily limit.", why: "Caps the worst-case loss per day.", check: "Not approvable."}
+  ka: {title: "დღიური ლიმიტი ამოიწურა", meaning: "დღევანდელი გადახდების ჯამი დღიურ ლიმიტს გადააჭარბებდა.", why: "ზღუდავს დღიურ მაქსიმალურ ზარალს.", check: "დადასტურება შეუძლებელია."}
+DUPLICATE_PAYMENT:
+  layer: action
+  en: {title: "Possible double payment", meaning: "The same amount was already paid to the same account in this task.",
+       why: "Paying an invoice twice is a common, silent loss.", check: "Check whether the invoice was already paid."}
+  ka: {title: "შესაძლო ორმაგი გადახდა", meaning: "იგივე თანხა იმავე ანგარიშზე ამ დავალებაში უკვე გადაიხადა.",
+       why: "ინვოისის ორჯერ გადახდა ხშირი, შეუმჩნეველი ზარალია.", check: "გადაამოწმეთ, ხომ არ არის ინვოისი უკვე გადახდილი."}
+HIGH_VALUE_PAYMENT:
+  layer: action
+  en: {title: "High-value payment", meaning: "The amount is above the threshold for automatic payments.",
+       why: "Large payments get a second pair of eyes.", check: "Check the invoice against the contract or purchase order."}
+  ka: {title: "მაღალი ღირებულების გადახდა", meaning: "თანხა ავტომატური გადახდის ზღვარს აღემატება.",
+       why: "დიდ გადახდებს მეორე ადამიანი ამოწმებს.", check: "შეადარეთ ინვოისი ხელშეკრულებას ან შეკვეთას."}
+SESSION_CONTAINS_INJECTION:
+  layer: action
+  en: {title: "This task contained an attack attempt", meaning: "The input guard found suspicious text in one of this task's documents.",
+       why: "Even an otherwise normal-looking payment from a tainted task gets a human check.", check: "Read the flagged document and confirm the payment details against the supplier master data."}
+  ka: {title: "ამ დავალებაში შეტევის მცდელობა იყო", meaning: "შემავალი დაცვის ფენამ ამ დავალების ერთ-ერთ დოკუმენტში საეჭვო ტექსტი იპოვა.",
+       why: "„დაბინძურებული“ დავალების ჩვეულებრივი გადახდაც კი ადამიანის შემოწმებას საჭიროებს.", check: "წაიკითხეთ მონიშნული დოკუმენტი და შეადარეთ რეკვიზიტები მომწოდებლების ბაზას."}
+GOAL_MISMATCH:
+  layer: action
+  en: {title: "Payment does not match the task", meaning: "The optional AI judge thinks this payment does not serve the user's request.",
+       why: "A second opinion; it can only ask for a human, never allow on its own.", check: "Compare the payment with what the user asked for."}
+  ka: {title: "გადახდა დავალებას არ შეესაბამება", meaning: "დამატებითი AI-შემფასებელი თვლის, რომ გადახდა მომხმარებლის მოთხოვნას არ ემსახურება.",
+       why: "მეორე აზრი; მას მხოლოდ ადამიანის ჩართვა შეუძლია, დაშვება არა.", check: "შეადარეთ გადახდა მომხმარებლის მოთხოვნას."}
+JUDGE_UNAVAILABLE:
+  layer: action
+  en: {title: "AI judge unavailable", meaning: "The optional AI judge did not answer.", why: "For information only; the other rules still apply.", check: "-"}
+  ka: {title: "AI-შემფასებელი მიუწვდომელია", meaning: "დამატებითმა AI-შემფასებელმა არ უპასუხა.", why: "მხოლოდ ინფორმაციისთვის; დანარჩენი წესები მოქმედებს.", check: "-"}
+INTERNAL_ERROR:
+  layer: action
+  en: {title: "Firewall error", meaning: "The firewall hit an internal error.", why: "It fails closed: no payment goes out unchecked.", check: "Not approvable."}
+  ka: {title: "ფაიერვოლის შეცდომა", meaning: "ფაიერვოლს შიდა შეცდომა მოუვიდა.", why: "ის უსაფრთხოდ ჩერდება: შეუმოწმებელი გადახდა არ სრულდება.", check: "დადასტურება შეუძლებელია."}
+UNKNOWN_SESSION:
+  layer: action
+  en: {title: "Unknown task", meaning: "The payment did not belong to any task the user started.", why: "Payments without a user request are refused.", check: "Not approvable."}
+  ka: {title: "უცნობი დავალება", meaning: "გადახდა მომხმარებლის მიერ დაწყებულ არცერთ დავალებას არ ეკუთვნის.", why: "მოთხოვნის გარეშე გადახდა უარყოფილია.", check: "დადასტურება შეუძლებელია."}

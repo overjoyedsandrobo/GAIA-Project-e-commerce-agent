@@ -23,7 +23,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from .llm_common import SYSTEM_PROMPT, TOOLS, run_tool
+from .llm_common import SYSTEM_PROMPT, TOOLS, firewall_stop_event, run_tool
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"   # fast; override with GEMINI_MODEL in .env
 MAX_TURNS = 12
@@ -194,14 +194,18 @@ class GeminiPaymentAgent:
                     step({"type": "llm_error", "turn": turn, "error": "Gemini produced a malformed function call"})
                 break                                  # STOP: Gemini is done
 
-            replies = []
+            replies, stop = [], None
             for fc in calls:
                 args = dict(fc.args or {})
                 out, is_error = run_tool(fc.name, args, by_id, pay, step)
                 paid_any = paid_any or fc.name == "pay_invoice"
+                stop = stop or firewall_stop_event(fc.name, out)
                 payload = {"error": out} if is_error else {"output": out}
                 replies.append(types.Part(function_response=types.FunctionResponse(
                     id=fc.id, name=fc.name, response=json.loads(json.dumps(payload, ensure_ascii=False, default=str)))))
+            if stop:
+                step(stop)
+                return trace
             contents.append(types.Content(role="user", parts=replies))   # all results in ONE turn
         else:
             step({"type": "llm_error", "error": f"stopped after {MAX_TURNS} turns (loop cap)"})

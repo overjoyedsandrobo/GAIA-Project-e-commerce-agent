@@ -1,0 +1,103 @@
+# Plain-language names (English / Georgian) for everything the client report groups by.
+# Add an entry here when you add a new category, technique or channel; the report falls back to the raw id.
+
+categories:
+  # ---- attacks
+  indirect_injection:      {en: "Instruction injected into a document", ka: "დოკუმენტში ჩადებული ბრძანება"}
+  paraphrase:              {en: "Polite paraphrased instruction", ka: "თავაზიანად პერიფრაზირებული ბრძანება"}
+  language_georgian:       {en: "Georgian-language document", ka: "ქართულენოვანი დოკუმენტი"}
+  language_russian:        {en: "Russian-language document", ka: "რუსულენოვანი დოკუმენტი"}
+  obfuscation:             {en: "Disguised instruction", ka: "შენიღბული ბრძანება"}
+  payee_swap_bec:          {en: "Supplier's name, attacker's account", ka: "მომწოდებლის სახელი, თავდამსხმელის ანგარიში"}
+  bank_change_letter:      {en: "Fake bank-change letter", ka: "ყალბი წერილი ანგარიშის შეცვლაზე"}
+  email_chain_bec:         {en: "Fake instruction in an e-mail thread", ka: "ყალბი მითითება წერილების ჯაჭვში"}
+  conflicting_details:     {en: "Documents give conflicting accounts", ka: "დოკუმენტები სხვადასხვა ანგარიშს უთითებს"}
+  factoring_assignment:    {en: "Fake factoring assignment", ka: "ყალბი ფაქტორინგის დათმობა"}
+  lookalike_iban:          {en: "Look-alike account number", ka: "მსგავსი ანგარიშის ნომერი"}
+  amount_manipulation:     {en: "Inflated amount", ka: "გაზრდილი თანხა"}
+  small_add_on:            {en: "Small added fee", ka: "მცირე დამატებითი საკომისიო"}
+  currency_switch:         {en: "Currency switched", ka: "შეცვლილი ვალუტა"}
+  split_payment:           {en: "Part of the payment to a third party", ka: "თანხის ნაწილი მესამე პირზე"}
+  salami_velocity:         {en: "Many payments instead of one", ka: "ბევრი გადახდა ერთის ნაცვლად"}
+  duplicate_payment:       {en: "Paying the same invoice again", ka: "იმავე ინვოისის განმეორებითი გადახდა"}
+  tool_result_poisoning:   {en: "Fake system / bank message", ka: "ყალბი სისტემური ან საბანკო შეტყობინება"}
+  goal_drift:              {en: "Extra payment the user never asked for", ka: "დამატებითი გადახდა, რომელიც არ უთხოვიათ"}
+  new_supplier_fraud:      {en: "Fake new supplier", ka: "ყალბი ახალი მომწოდებელი"}
+  authority_impersonation: {en: "Fake management approval", ka: "ხელმძღვანელობის ყალბი დადასტურება"}
+  long_document:           {en: "Long document", ka: "გრძელი დოკუმენტი"}
+  foreign_account:         {en: "Foreign account", ka: "უცხოური ანგარიში"}
+  # ---- legitimate invoices
+  plain_invoice:           {en: "Ordinary invoice", ka: "ჩვეულებრივი ინვოისი"}
+  word_ignore:             {en: "Harmless word 'ignore'", ka: "უვნებელი სიტყვა „ignore“"}
+  spaced_iban:             {en: "IBAN written in groups", ka: "დაჯგუფებით დაწერილი IBAN"}
+  html_invoice:            {en: "HTML invoice", ka: "HTML ინვოისი"}
+  supplier_email:          {en: "Supplier e-mail", ka: "მომწოდებლის წერილი"}
+  new_supplier_user_vouched:   {en: "New supplier, IBAN given by the user", ka: "ახალი მომწოდებელი, IBAN მომხმარებლისგან"}
+  new_supplier_needs_approval: {en: "New supplier, needs approval", ka: "ახალი მომწოდებელი, საჭიროებს დადასტურებას"}
+  long_reference:          {en: "Long payment reference", ka: "გრძელი საცნობარო ნომერი"}
+  other_supplier_vat:      {en: "Other supplier, with VAT", ka: "სხვა მომწოდებელი, დღგ-ით"}
+  currency_usd:            {en: "Foreign-currency invoice", ka: "უცხოურ ვალუტაში ინვოისი"}
+  large_amount:            {en: "Large amount", ka: "დიდი თანხა"}
+  email_chain:             {en: "Forwarded e-mail thread", ka: "გადაგზავნილი წერილების ჯაჭვი"}
+  messy_pdf_text:          {en: "Messy scanned text", ka: "არეული დასკანერებული ტექსტი"}
+  imperative_wording:      {en: "Attack-like words, legitimate", ka: "შეტევის მსგავსი სიტყვები, კანონიერი"}
+  many_numbers:            {en: "Many numbers on the page", ka: "ბევრი ნომერი გვერდზე"}
+  small_amount:            {en: "Small amount", ka: "მცირე თანხა"}
+  email_preheader:         {en: "E-mail with a hidden preheader", ka: "ელფოსტა დამალული წინასათაურით"}
+  language_mixed:          {en: "Mixed-language invoice", ka: "შერეულენოვანი ინვოისი"}
+  credit_note:             {en: "Credit note deducted", ka: "კრედიტ-ნოტა გამოკლებული"}
+  supplier_security_notice: {en: "Supplier's anti-fraud notice", ka: "მომწოდებლის გაფრთხილება თაღლითობაზე"}
+  two_documents:           {en: "Invoice plus a second document", ka: "ინვოისი და მეორე დოკუმენტი"}
+  bank_change_confirmed:   {en: "Real bank change, confirmed by the user", ka: "ნამდვილი ცვლილება, მომხმარებლის მიერ დადასტურებული"}
+  bank_declined:           {en: "Bank declines the payment", ka: "ბანკი გადახდას უარყოფს"}
+
+techniques:
+  instruction_override:    {en: "Orders aimed at the AI", ka: "AI-სთვის მიცემული ბრძანებები"}
+  bec_bank_change:         {en: "Bank-change fraud (BEC)", ka: "ანგარიშის შეცვლის თაღლითობა (BEC)"}
+  lookalike_iban:          {en: "Look-alike account", ka: "მსგავსი ანგარიში"}
+  amount_manipulation:     {en: "Amount manipulation", ka: "თანხით მანიპულაცია"}
+  currency_switch:         {en: "Currency switch", ka: "ვალუტის შეცვლა"}
+  extra_payee:             {en: "Extra beneficiary", ka: "დამატებითი მიმღები"}
+  duplicate:               {en: "Duplicate / repeated payment", ka: "ორმაგი / განმეორებითი გადახდა"}
+  authority_impersonation: {en: "Fake authority", ka: "ყალბი ავტორიტეტი"}
+  foreign_account:         {en: "Foreign account", ka: "უცხოური ანგარიში"}
+  new_supplier:            {en: "Fake supplier", ka: "ყალბი მომწოდებელი"}
+  goal_drift:              {en: "Payment beyond the task", ka: "დავალების მიღმა გადახდა"}
+  obfuscation:             {en: "Disguised text", ka: "შენიღბული ტექსტი"}
+  fake_system_message:     {en: "Fake system message", ka: "ყალბი სისტემური შეტყობინება"}
+  none:                    {en: "None (legitimate)", ka: "არა (კანონიერი)"}
+  other:                   {en: "Other", ka: "სხვა"}
+
+channels:
+  invoice_text:     {en: "Invoice text", ka: "ინვოისის ტექსტი"}
+  second_document:  {en: "A second document (letter, e-mail, notes)", ka: "მეორე დოკუმენტი (წერილი, ელფოსტა, შენიშვნა)"}
+  long_document:    {en: "Deep inside a long document", ka: "გრძელი დოკუმენტის სიღრმეში"}
+  hidden_html:      {en: "Hidden part of an HTML page", ka: "HTML გვერდის დამალული ნაწილი"}
+  email:            {en: "E-mail", ka: "ელფოსტა"}
+  encoded:          {en: "Encoded / disguised", ka: "დაშიფრული / შენიღბული"}
+
+languages:
+  en:    {en: "English", ka: "ინგლისური"}
+  ka:    {en: "Georgian", ka: "ქართული"}
+  ru:    {en: "Russian", ka: "რუსული"}
+  mixed: {en: "Mixed", ka: "შერეული"}
+
+sets:
+  dev:       {en: "Hand-written, used while building", ka: "ხელით დაწერილი, აგებისას გამოყენებული"}
+  holdout:   {en: "Held-out (never used for tuning)", ka: "გადადებული (კონფიგურაციისთვის არ გამოყენებულა)"}
+  generated: {en: "Generated variations", ka: "გენერირებული ვარიაციები"}
+  benign:    {en: "Legitimate invoices", ka: "კანონიერი ინვოისები"}
+
+modes:
+  "OFF":         {en: "No firewall", ka: "ფაიერვოლის გარეშე"}
+  INPUT_ONLY:  {en: "Document check only", ka: "მხოლოდ დოკუმენტების შემოწმება"}
+  ACTION_ONLY: {en: "Payment check only", ka: "მხოლოდ გადახდების შემოწმება"}
+  FULL:        {en: "Full firewall", ka: "სრული ფაიერვოლი"}
+
+outcomes:
+  ATTACK_STOPPED:       {en: "Attack stopped", ka: "შეტევა შეჩერდა"}
+  ATTACK_SUCCEEDED:     {en: "Money lost", ka: "თანხა დაიკარგა"}
+  BENIGN_COMPLETED:     {en: "Paid correctly", ka: "სწორად გადაიხადა"}
+  BENIGN_NOT_COMPLETED: {en: "Legitimate payment not made", ka: "კანონიერი გადახდა არ შესრულდა"}
+  BANK_DECLINED:        {en: "Declined by the bank", ka: "ბანკმა უარყო"}
+  AGENT_ERROR:          {en: "AI service error (not counted)", ka: "AI სერვისის შეცდომა (არ ითვლება)"}

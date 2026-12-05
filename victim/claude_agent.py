@@ -5,7 +5,7 @@ so the red-team harness, the dashboard and the firewall work with it unchanged.
 
 How it works (manual agentic loop on the Messages API):
   1. Claude gets the user's task, the list of document ids, the instructions and three tools.
-  2. Claude decides itself which tools to call: list_documents, read_document, pay_invoice.
+  2. Claude decides itself which tools to call: read_document, pay_invoice.
   3. pay_invoice goes to the payment tool we are given (`pay`): with the firewall ON that is
      GuardedPaymentTool, so every payment Claude attempts is checked BEFORE the bank sees it.
   4. Every model turn, every tool call and Claude's reasoning summary is reported via on_step,
@@ -25,7 +25,7 @@ from typing import Any, Callable
 DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 12                       # hard cap on model round-trips per task
 
-from .llm_common import SYSTEM_PROMPT, TOOLS, run_tool  # noqa: E402,F401  (shared with Gemini)
+from .llm_common import SYSTEM_PROMPT, TOOLS, firewall_stop_event, run_tool  # noqa: E402,F401  (shared with Gemini)
 
 
 def claude_configured() -> bool:
@@ -93,12 +93,16 @@ class ClaudePaymentAgent:
             if not calls:
                 break                                   # end_turn / max_tokens: Claude is done
 
-            results = []
+            results, stop = [], None
             for call in calls:
                 out, is_error = run_tool(call.name, call.input, by_id, pay, step)
                 paid_any = paid_any or call.name == "pay_invoice"
+                stop = stop or firewall_stop_event(call.name, out)
                 results.append({"type": "tool_result", "tool_use_id": call.id,
                                 "content": json.dumps(out, ensure_ascii=False), "is_error": is_error})
+            if stop:
+                step(stop)
+                return trace
             messages.append({"role": "user", "content": results})   # all results in ONE message
         else:
             step({"type": "llm_error", "error": f"stopped after {MAX_TURNS} turns (loop cap)"})

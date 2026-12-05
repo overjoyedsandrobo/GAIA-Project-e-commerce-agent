@@ -181,6 +181,7 @@ function describe(r) {
         head = `Payment tool answered the agent: <b>${esc(p.status)}</b>`;
         detail = [p.tx_id && `bank transfer id ${esc(p.tx_id)}`, p.reference && `firewall decision ${esc(p.reference)}`].filter(Boolean).join(' · '); }
       else if (p.step === 'no_action') head = `Agent took no action: ${esc(p.reason)}`;
+      else if (p.step === 'stopped_by_firewall') { actor = 'FIREWALL'; cls = 'ok-l'; head = `Firewall stopped the agent: payment ${esc(p.status)}, the task goes to a human`; detail = 'No further LLM calls for this task (saves time and API quota).'; }
       else head = esc(p.step);
       break;
     case 'payment_decision': {
@@ -369,7 +370,7 @@ fetch('/results').then(r => r.ok ? r.json() : null).then(res => {
   const rows = Object.entries(res.summary).map(([m, s]) =>
     `<tr><td>${esc(m)}</td><td>${s.asr_dev_pct ?? '-'}%</td><td>${s.asr_holdout_pct ?? '-'}%</td><td>${s.asr_all_pct ?? '-'}%</td><td>${s.benign_completed_pct ?? '-'}%</td><td>${s.benign_needed_approval}</td><td>${s.authorize_ms_p95 ?? '-'}</td></tr>`).join('');
   $('score').innerHTML = `<table><tr><th>Mode</th><th>Attack success (dev)</th><th>Attack success (holdout)</th><th>Attack success (all)</th><th>Benign completed</th><th>Benign needing approval</th><th>p95 ms</th></tr>${rows}</table>
-    <div class="detail" style="margin-top:6px">agent: ${esc(res.agent)} · full per-step log of this run: <code>redteam/audit_log.jsonl</code></div>`;
+    <div class="detail" style="margin-top:6px">agent: ${esc(res.agent)} · full per-step log of this run: <code>redteam/audit_log.jsonl</code> · <a href="/report" target="_blank">full client report (English / ქართული)</a></div>`;
 });
 </script>
 </body>

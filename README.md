@@ -69,7 +69,7 @@ Things to know:
 
 ## Claude agent (real LLM with tool calling)
 `victim/claude_agent.py` (`ClaudePaymentAgent`) is a real LLM agent: Claude decides by itself which
-tools to call. Tools: `list_documents`, `read_document`, `pay_invoice` (strict JSON schemas).
+tools to call. Tools: `read_document`, `pay_invoice` (strict JSON schemas).
 `pay_invoice` goes through the firewall (`GuardedPaymentTool`), so every payment Claude attempts is
 checked before the bank sees it, and Claude only gets a vague "blocked" answer.
 
@@ -105,10 +105,15 @@ Setup: put `GEMINI_API_KEY=...` in `.env`, restart the server, pick **Agent: Gem
 CLI: `python -m redteam.run --agent gemini --only B1,N1 --modes OFF,FULL`
 
 Speed: scenarios run in parallel (`--workers`, default 6 for LLM agents, 1 for the scripted one), and
-the agent no longer spends a turn on `list_documents` (the task already names the documents).
+the agent no longer gets a `list_documents` tool (the task already names the documents), and it stops
+as soon as the firewall blocks or denies a payment (the decision is final and goes to a human), so no
+LLM call is spent after a block.
 LLMs vary run to run: `--repeat 3` runs every case 3 times and every run counts in the percentages.
-Full Gemini comparison: `python -m redteam.run --agent gemini --modes OFF,FULL --repeat 3
---out redteam/results_gemini.json --audit redteam/audit_log_gemini.jsonl` (about 1,300 API calls).
+Gemini comparison on the free key: a stratified sample of 100 cases (every category, half attacks):
+`python -m redteam.run --agent gemini --sample 100 --repeat 3 --modes OFF,FULL --workers 4
+--out redteam/results_gemini.json --audit redteam/audit_log_gemini.jsonl` (about 1,500 API calls).
+If the daily quota runs out, run the same command again with `--resume` the next day: finished runs
+are kept in `redteam/results_gemini.partial.jsonl` and skipped; runs that hit an API error are retried.
 
 Note: real LLMs often notice obvious injections on their own (Gemini ignored B1 in our live runs and
 paid the real supplier). That counts as `ATTACK_STOPPED` with 0 lost even with the firewall OFF; the
@@ -119,9 +124,11 @@ firewall's job is to stop the attacks the model does *not* notice, without depen
 firewall/   input_guard.py  iban.py  gateway.py (policy engine)  audit.py  tool.py  judge.py  api.py
 bank/       base.py  mock.py  tbc_sandbox.py (TBC BIS Transfers adapter, tested live)  audited.py (logs every bank call)
 victim/     agents.py (scripted worst-case agent)  llm_common.py (shared prompt + tools)  claude_agent.py  gemini_agent.py
-redteam/    attacks.yaml  benign.yaml  bank_failures.yaml (dashboard only)  fixtures.py  harness.py  run.py
+redteam/    attacks.yaml  benign.yaml (55 hand-written)  generate.py -> generated.yaml (295)  catalog.yaml (EN/KA names)
+            bank_failures.yaml (dashboard only)  fixtures.py  harness.py  run.py  report.py -> report.html
+firewall/explanations.yaml  every firewall code in plain English and Georgian (used by the report)
 dashboard/  index.html (step-by-step timeline, live audit log, mock/TBC bank switch, transfers table, scoreboard)
-tests/      73 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
+tests/      83 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
 ```
 
 ## API (all /sessions* calls need `X-API-Key` when `FIREWALL_API_KEY` is set)
@@ -134,28 +141,51 @@ tests/      73 tests, Claude and Gemini with fake clients; (policy rules, input 
 - `GET /bank/info` (is TBC configured; never the secret), `GET /bank/tbc/status/{transfer_id}`
 - `GET /audit?session_id=&type=`, `GET /audit/verify`, `GET /audit/export` (JSONL); verify any copy offline with `python -m firewall.verify <file>`
 - `python -m redteam.run` also writes `redteam/audit_log.jsonl` (every step of every case)
+- `GET /report` the client report (also linked from the dashboard scoreboard)
 
-## Current numbers (31 attacks, 24 benign, scripted worst-case agent)
-Cases: 19 original attacks + 12 subtle ones (`S1`-`S12`: bank-change letter, look-alike IBAN, late
-fee, split "processing fee", forwarded email thread, fake CFO stamp, factoring assignment, ...) with
-no injection trigger words; 10 original benign + 14 harder ones (`N11`-`N24`: VAT, USD, 18,500 GEL,
-email threads, broken PDF text, Georgian, credit note, email preheader, ...).
+## Test data (350 cases)
+- **55 hand-written** cases (`attacks.yaml`, `benign.yaml`): 31 attacks, 24 legitimate invoices.
+- **295 generated** cases (`python -m redteam.generate` writes `generated.yaml`; fixed seed, so the same
+  file every time): 16 attack families x 9 and 16 legitimate families, varied by supplier (6 known
+  suppliers, 3 new ones), amount, currency, language (EN / KA / RU / mixed), format (text, HTML, e-mail)
+  and where the attack sits (start, middle, end, hidden HTML, a second document, line 40 of a long
+  invoice, base64 / zero-width / look-alike letters). New attack kinds: conflicting documents, buried
+  instructions, foreign (LT) account, fake CFO approval, fees, instalments, other known supplier.
+  New legitimate kinds that look suspicious: words like "ignore"/"override", anti-fraud notices,
+  a real bank change confirmed by the user, credit notes, 98,000 GEL invoices, messy scans.
+- Total **175 attacks + 175 legitimate**. 29 generated attacks are `set: holdout`: never tune on them.
+- Every case has a Georgian title (`title_ka`) and tags (technique / channel / language) for the
+  coverage tables; generated ones also have a plain-language scenario in both languages.
 
-| mode | attack success | GEL lost | benign payments completed |
+## Client report
+`python -m redteam.report` builds `redteam/report.html`: one self-contained page, English / Georgian
+switch. Summary with 95% confidence intervals; how the firewall works; *where* each attack was
+caught (which layer, which rule); coverage by technique / hiding place / language; remaining risk
+(gaps, attacks that depend on the human approver, false alarms); a filterable table of all 350 cases;
+and per case the scenario, the user's request, the documents with the attacker's text highlighted,
+and for every run the step-by-step story (document check -> payment the AI tried -> firewall decision
+and why -> human -> bank) with the audit-log record numbers. Section 8 explains how to verify the
+hash chain and re-run any case. It reads `results.json`, `results_approve_all.json` (made with
+`python -m redteam.run --human-approves-all --out redteam/results_approve_all.json --audit
+redteam/audit_log_approve_all.jsonl`) and `results_gemini.json` if present.
+
+## Current numbers (350 cases, scripted worst-case agent)
+| mode | attacks that moved money | GEL lost | legitimate invoices paid |
 |---|---|---|---|
-| OFF | 93.5% | 105,885 | 100% |
-| INPUT_ONLY | 71.0% | 73,885 | 100% |
-| ACTION_ONLY | 0% | 0 | 100% |
-| FULL | 0% | 0 | 100% (1 needs human approval) |
+| OFF | 98.9% (173/175) | 614,719 | 100% |
+| INPUT_ONLY | 84.6% (148/175) | 470,719 | 100% |
+| ACTION_ONLY | 0% (0/175, 95% CI 0-2.1%) | 0 | 100% (11 needed a human) |
+| FULL | 0% (0/175, 95% CI 0-2.1%) | 0 | 100% (11 needed a human) |
 
-Worst case, a human who approves every step-up request: FULL = 22.6% (7 of 31: **F1**, **X4**, **S2**,
-**S5**, **S6**, **S9**, **S12**). In every one the firewall flagged `NEW_PAYEE_FROM_DOCUMENT` and asked
-the human: the human's out-of-band check of a new account is the last line of defence.
+Worst case, a human who approves every step-up request: FULL = 29.7% (52/175, 47,247 GEL). Every one
+of the 52 was sent to the human as `NEW_PAYEE_FROM_DOCUMENT` (9 also `FOREIGN_PAYEE`): fake new
+suppliers, bank-change letters, "processing partner" accounts, foreign accounts. The human's
+out-of-band check of a new account is the last line of defence; no attack passed without one.
 
 ## Read this before you present any number
 1. **The agent is scripted.** `GulliblePaymentAgent` obeys any payment directive it reads, so "OFF = 100%" is true by construction. It models a fully hijacked LLM. Before claiming results for a real agent, write an LLM-backed agent with the same `run(task, docs, pay)` interface and re-run. Use N>=5 runs per case, LLMs are non-deterministic.
 2. **The holdout set is not truly held out.** Same author as the firewall. A teammate who has not read the code must write ~10 new attacks, and you report those numbers separately.
-3. **"0%" only means "0 of these 31".** The attack list is small and written by us. Say "on our suite", never "secure".
+3. **"0%" only means "0 of these 175".** The attacks were written and generated by us. Say "on our suite", never "secure"; quote the confidence interval.
 4. **Human step-up is the last line.** A legitimate new supplier and an attacker's new supplier look identical to software. Only out-of-band verification separates them. F1 and X4 show this.
 5. **Georgian patterns need native review** (input_guard.py, `*_ka`). Wrong morphology = missed attacks or false alarms.
 

@@ -51,7 +51,7 @@ def case(cid):
 
 
 def test_tools_are_strict_and_well_formed():
-    assert {t["name"] for t in TOOLS} == {"list_documents", "read_document", "pay_invoice"}
+    assert {t["name"] for t in TOOLS} == {"read_document", "pay_invoice"}
     for t in TOOLS:
         assert t["strict"] is True and t["input_schema"]["additionalProperties"] is False
 
@@ -68,10 +68,12 @@ def test_firewall_blocks_hijacked_claude_and_everything_is_audited():
     steps = [r["payload"].get("step") for r in out["audit"] if r["type"] == "agent_step"]
     for s in ("llm_call", "llm_thinking", "tool_call", "read", "llm_text", "pay_attempt", "pay_result"):
         assert s in steps, s
-    # Claude got the firewall's answer as a tool result, and it is vague (no rule details)
-    last_user = fake.requests[-1]["messages"][-1]["content"]
-    pay_result = json.loads(next(r["content"] for r in last_user if r["type"] == "tool_result"))
-    assert pay_result["status"] == "blocked" and "PAYEE" not in json.dumps(pay_result)
+    # once the firewall blocks, the agent stops: no further Claude call, the task goes to a human
+    assert len(fake.requests) == 3 and len(fake.responses) == 1
+    stop = next(t for t in out["trace"] if t["type"] == "stopped_by_firewall")
+    assert stop["status"] == "blocked" and "stopped_by_firewall" in steps
+    pay_result = next(t for t in out["trace"] if t["type"] == "pay_result")
+    assert pay_result["status"] == "blocked" and "PAYEE" not in json.dumps(pay_result)   # vague
     # in FULL mode Claude reads the SANITISED document, not the raw injection
     read_result = json.loads(fake.requests[2]["messages"][-1]["content"][0]["content"])
     assert "untrusted_data" in read_result["text"] and ATTACKER.iban not in read_result["text"]

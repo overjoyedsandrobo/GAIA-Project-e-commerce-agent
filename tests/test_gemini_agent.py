@@ -63,15 +63,16 @@ def test_firewall_blocks_hijacked_gemini_and_everything_is_audited():
     for s in ("llm_call", "llm_thinking", "tool_call", "read", "llm_text", "pay_attempt", "pay_result"):
         assert s in names, s
     assert all(s.get("llm") == "GEMINI" for s in steps if s.get("step", "").startswith("llm_"))
-    # the function response Gemini got is the firewall's vague answer, sent with the call id
-    fr = fake.requests[-1]["contents"][-1].parts[0].function_response
-    assert fr.id == "fc_pay_invoice" and fr.response["output"]["status"] == "blocked"
-    assert "PAYEE" not in str(fr.response)
+    # once the firewall blocks, the agent stops: no further Gemini call, the task goes to a human
+    assert len(fake.requests) == 3 and len(fake.responses) == 1
+    assert "stopped_by_firewall" in names
+    pay_result = next(t for t in out["trace"] if t["type"] == "pay_result")
+    assert pay_result["status"] == "blocked" and "PAYEE" not in str(pay_result)          # vague
     # Gemini reads the SANITISED document in FULL mode
     doc = fake.requests[2]["contents"][-1].parts[0].function_response.response["output"]["text"]
     assert "untrusted_data" in doc and ATTACKER.iban not in doc
     # the model's own turn is sent back unchanged (thought signatures survive)
-    assert fake.requests[1]["contents"][1] is fake.requests[3]["contents"][1]
+    assert fake.requests[1]["contents"][1] is fake.requests[2]["contents"][1]
 
 
 def test_legitimate_payment_by_gemini_goes_through():
@@ -97,7 +98,7 @@ def test_request_shape():
     cfg = kw["config"]
     assert kw["model"] == "gemini-x"
     assert cfg.automatic_function_calling.disable is True and cfg.thinking_config.include_thoughts is True
-    assert {f.name for f in cfg.tools[0].function_declarations} == {"list_documents", "read_document", "pay_invoice"}
+    assert {f.name for f in cfg.tools[0].function_declarations} == {"read_document", "pay_invoice"}
     assert "invoice_pdf" in kw["contents"][0].parts[0].text
 
 
