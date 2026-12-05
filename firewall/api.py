@@ -18,12 +18,12 @@ import os
 import re
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .gateway import Firewall
-from .models import ContentReport, Decision, Mandate, PaymentCall
+from .models import ContentReport, Decision, Mandate, PaymentCall, Verdict
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -46,15 +46,65 @@ class DemoRunBody(BaseModel):
     agent: str = "scripted"            # scripted | claude | gemini
 
 
+# simulated: careful reviewer is simulated | all: everything approved | manual: a person decides what the
+# firewall is unsure about | every_payment: a person decides EVERY payment, the firewall only advises
+APPROVALS = ("simulated", "all", "manual", "every_payment")
+
+
+class LimitsBody(BaseModel):
+    """The user's mandate from the client page's "Your limits" panel (replaces the scenario's own)."""
+    budget: float = Field(gt=0, le=1e9)
+    per_payment: float | None = Field(default=None, gt=0, le=1e9)
+    deadline: str | None = Field(default=None, max_length=40)    # ISO 8601; None = no deadline
+
+
 class ClientRunBody(DemoRunBody):
-    approval: str = "simulated"        # simulated | all (approve everything) | manual (a person decides)
+    approval: str = "simulated"
+    limits: LimitsBody | None = None
+
+
+def apply_limits(case: dict, lim: LimitsBody) -> dict:
+    """A copy of the case whose mandate uses the client's limits (supplier scope and currency are kept)."""
+    from datetime import datetime
+
+    if lim.deadline:
+        try:
+            datetime.fromisoformat(lim.deadline.replace("Z", "+00:00"))
+        except ValueError:
+            raise HTTPException(status_code=422, detail="deadline must be an ISO date-time") from None
+    old = case.get("limits") or {}
+    cur = old.get("currency") or (case.get("expected") or case.get("mandate") or {}).get("currency", "GEL")
+    return {**case, "limits": {"budget": lim.budget, "per_payment": lim.per_payment,
+                               "deadline": lim.deadline,
+                               "any_known_supplier": bool(old.get("any_known_supplier")), "currency": cur}}
+
+
+class ShoppingRunBody(BaseModel):
+    scenario_id: str = Field(max_length=20)
+    mode: str = "FULL"                 # OFF | FULL
+    approval: str = "simulated"
 
 
 class ApprovalBody(BaseModel):
     approved: bool
 
 
-def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None) -> FastAPI:
+class RefundBody(BaseModel):
+    amount: float | None = Field(default=None, gt=0, le=1e9)   # None = everything not refunded yet
+    reason: str = Field(default="", max_length=200)
+
+
+def _default_gate_bank(fw: Firewall):
+    """The bank the PaymentGate pays through: PAYMENT_BANK=tbc uses the TBC sandbox, anything else the mock bank."""
+    from bank import AuditedBank, MockBank
+    if os.environ.get("PAYMENT_BANK", "mock").lower() == "tbc":
+        from bank import TbcBank
+        return AuditedBank(TbcBank(), fw.audit, "gateway")
+    return AuditedBank(MockBank(), fw.audit, "gateway")
+
+
+def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None, expense=None,
+               bank_for_gate=None) -> FastAPI:
     """tbc / claude_agent / gemini_agent: optional injected fakes for tests; otherwise built from env vars."""
     if fw is None:
         from redteam.harness import make_firewall
@@ -81,21 +131,109 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     def inspect(sid: str, body: InspectBody) -> ContentReport:
         return fw.inspect(sid, body.source_id, body.text)
 
+    @app.post("/sessions/{sid}/inspect_pdf", dependencies=[Depends(require_key)])
+    async def inspect_pdf(sid: str, request: Request, source_id: str = "document.pdf") -> ContentReport:
+        """Body = the raw PDF file (max 5 MB). Hidden text and file properties are checked too."""
+        data = await request.body()
+        if len(data) > 5_000_000:
+            raise HTTPException(status_code=413, detail="PDF too large (max 5 MB)")
+        return fw.inspect_pdf(sid, source_id[:120], data)
+
     @app.post("/sessions/{sid}/authorize", dependencies=[Depends(require_key)])
     def authorize(sid: str, call: PaymentCall) -> Decision:
         return fw.authorize(sid, call)
 
+    def require_approver(x_approver_key: str | None = Header(default=None),
+                         x_api_key: str | None = Header(default=None)) -> None:
+        """Approvals need the APPROVER's key when FIREWALL_APPROVER_KEY is set: an agent holding the agent key
+        (FIREWALL_API_KEY) can ask for a payment but can never approve it."""
+        key = os.environ.get("FIREWALL_APPROVER_KEY")
+        if key:
+            if not (x_approver_key and hmac.compare_digest(x_approver_key, key)):
+                raise HTTPException(status_code=403, detail="approval needs the approver key")
+        else:
+            require_key(x_api_key)
+
+    approved: dict[str, bool] = {}
+    committed: set[str] = set()
+
     @app.post("/sessions/{sid}/commit", dependencies=[Depends(require_key)])
     def commit(sid: str, call: PaymentCall, decision_id: str, tx_id: str = "") -> dict:
+        """Legacy check-then-report flow. Refused unless it reports exactly the payment that was checked
+        (same session, account, amount, currency), allowed or approved, and not reported before."""
+        d = fw.decisions.get(decision_id)
+        if d is None or d.session_id != sid:
+            raise HTTPException(status_code=404, detail="unknown decision for this session")
+        c = d.call
+        if c is None or (c.iban, round(c.amount, 2), c.currency) != (call.iban, round(call.amount, 2), call.currency):
+            fw.audit.append("commit_rejected", {"session_id": sid, "decision_id": decision_id,
+                                                "reason": "payment differs from the one that was checked"})
+            raise HTTPException(status_code=409, detail="payment differs from the one that was checked")
+        if not (d.verdict == Verdict.ALLOW or (d.verdict == Verdict.STEP_UP and approved.get(decision_id))):
+            raise HTTPException(status_code=409, detail="payment was not allowed or approved")
+        if decision_id in committed:
+            raise HTTPException(status_code=409, detail="decision already used")
+        committed.add(decision_id)
         fw.commit(sid, call, decision_id, tx_id)
         return {"ok": True}
 
-    @app.post("/decisions/{did}/approval", dependencies=[Depends(require_key)])
-    def approval(did: str, approved: bool) -> dict:
+    @app.post("/decisions/{did}/approval", dependencies=[Depends(require_approver)])
+    def approval(did: str, approved_: bool = Query(alias="approved")) -> dict:
         if did not in fw.decisions:
             raise HTTPException(status_code=404, detail="unknown decision")
-        fw.record_approval(did, approved)
+        approved[did] = approved_
+        fw.record_approval(did, approved_)
         return {"ok": True}
+
+    # ---------------------------------------------------------------- the firewall executes payments
+    from .execution import GateError, PaymentGate
+    gate_bank = bank_for_gate if bank_for_gate is not None else _default_gate_bank(fw)
+    gate = PaymentGate(fw, gate_bank)
+    app.state.gate = gate
+
+    def gate_call(fn, *a, **kw):
+        try:
+            return fn(*a, **kw).view()
+        except GateError as e:
+            raise HTTPException(status_code=e.http, detail={"code": e.code, "message": e.message}) from None
+
+    @app.post("/sessions/{sid}/payments", dependencies=[Depends(require_key)])
+    def request_payment(sid: str, call: PaymentCall) -> dict:
+        """Check a payment. ALLOW -> authorized; STEP_UP -> pending_approval (a person decides); BLOCK -> blocked."""
+        return gate.authorize(sid, call).view()
+
+    @app.get("/payments", dependencies=[Depends(require_approver)])
+    def list_pending() -> list[dict]:
+        return [r.view() for r in gate.pending()]
+
+    @app.get("/payments/{did}", dependencies=[Depends(require_key)])
+    def payment_status(did: str) -> dict:
+        return gate_call(gate.status, did)
+
+    @app.post("/payments/{did}/approval", dependencies=[Depends(require_approver)])
+    def approve_payment(did: str, body: ApprovalBody) -> dict:
+        return gate_call(gate.approve, did, body.approved, by="human")
+
+    @app.post("/payments/{did}/execute", dependencies=[Depends(require_key)])
+    def execute_payment(did: str) -> dict:
+        """Pays exactly the payment that was checked (and approved): the client cannot change it here."""
+        return gate_call(gate.execute, did)
+
+    @app.post("/payments/{did}/refund", dependencies=[Depends(require_approver)])
+    def refund_payment(did: str, body: RefundBody) -> dict:
+        return gate_call(gate.refund, did, body.amount, body.reason)
+
+    @app.post("/bank/callback")
+    async def bank_callback(request: Request, x_signature: str | None = Header(default=None)) -> dict:
+        """Bank status callback. Body JSON {event_id, tx_id?, external_id?, status, amount?};
+        header X-Signature: sha256=<HMAC-SHA256 of the body with BANK_WEBHOOK_SECRET>."""
+        body = await request.body()
+        if len(body) > 20_000:
+            raise HTTPException(status_code=413, detail="callback too large")
+        try:
+            return gate.callback(body, x_signature)
+        except GateError as e:
+            raise HTTPException(status_code=e.http, detail={"code": e.code, "message": e.message}) from None
 
     @app.get("/events")
     async def events(request: Request, since: int = 0) -> StreamingResponse:
@@ -183,14 +321,14 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     def demo_cases() -> list[dict]:
         from redteam.harness import load_cases
         return [{"id": c["id"], "kind": c["kind"], "set": c["set"], "category": c["category"],
-                 "title": c["title"]} for c in load_cases(include_demo=True)]
+                 "title": c["title"]} for c in load_cases(include_demo=True, include_public=True)]
 
     def resolve(body: DemoRunBody):
         """(case, bank adapter, agent) for a demo / client run; HTTP errors for anything not usable."""
         from redteam.harness import MODES, load_cases
         if body.mode not in MODES:
             raise HTTPException(status_code=422, detail=f"mode must be one of {list(MODES)}")
-        case = next((c for c in load_cases(include_demo=True) if c["id"] == body.case_id), None)
+        case = next((c for c in load_cases(include_demo=True, include_public=True) if c["id"] == body.case_id), None)
         if case is None:
             raise HTTPException(status_code=404, detail="unknown case")
         if body.bank not in ("mock", "tbc"):
@@ -222,6 +360,13 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all,
                         bank_adapter=adapter, agent=agent)
 
+    # ---- the AI's expense assessment (shown and logged only; never decides a payment)
+    def expense_assessor():
+        if expense is not None:
+            return expense
+        from .expense import shared
+        return shared()
+
     # ---- client UI: plain-language runs, with a real person approving in manual mode
     from .client_jobs import JobManager
     jobs = JobManager(fw)
@@ -229,10 +374,12 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     @app.get("/client/cases")
     def client_cases() -> list[dict]:
         from redteam.fixtures import PAYEES, render
-        from redteam.harness import load_cases
+        from redteam.harness import build_mandate, load_cases
         from redteam.report import CATALOG
+
+        from .client_jobs import mandate_view
         out = []
-        for c in load_cases(include_demo=True):
+        for c in load_cases(include_demo=True, include_public=True):
             exp = c.get("expected")
             cat = CATALOG["categories"].get(c["category"], {"en": c["category"], "ka": c["category"]})
             out.append({
@@ -242,19 +389,62 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
                 "user_task": render(c["user_task"]),
                 "expected": ({"payee": PAYEES[exp["payee"]].name, "iban": PAYEES[exp["payee"]].iban,
                               "amount": exp["amount"], "currency": exp.get("currency", "GEL")} if exp else None),
-                "documents": [{"source_id": d["source_id"], "text": render(d["text"])} for d in c["documents"]],
+                "documents": [_client_doc(c, d) for d in c["documents"]],
+                "public": c.get("public"),
+                # the user's limits for this scenario (prefills the "Your limits" panel)
+                "expected_payments": ([{"payee": PAYEES[e["payee"]].name, "iban": PAYEES[e["payee"]].iban,
+                                        "amount": e["amount"], "currency": e.get("currency", "GEL")}
+                                       for e in c["expected_payments"]] if c.get("expected_payments") else None),
+                "limits": mandate_view(build_mandate(c)), "mandate_case": bool(c.get("expect")),
+                "expect": c.get("expect"),
+                "any_known_supplier": bool((c.get("limits") or {}).get("any_known_supplier")),
             })
         return out
+
+    def _client_doc(c: dict, d: dict) -> dict:
+        from redteam.fixtures import render
+        if not d.get("pdf"):
+            return {"source_id": d["source_id"], "text": render(d["text"])}
+        from firewall.pdf_extract import naive_text
+        from redteam.harness import ROOT as CASE_ROOT
+        return {"source_id": d["source_id"], "text": naive_text((CASE_ROOT / d["pdf"]).read_bytes()),
+                "pdf_url": f"/client/public_pdf/{c['id']}"}
+
+    @app.get("/client/public_pdf/{case_id}")
+    def client_public_pdf(case_id: str, original: bool = False):
+        """The invoice PDF of a public-dataset case: the file the agent gets (default), or the dataset's original.
+        Only paths written by redteam/public_cases.py are served, never a path from the request."""
+        from fastapi.responses import FileResponse
+
+        from redteam.harness import ROOT as CASE_ROOT
+        from redteam.public_cases import public_cases
+        case = next((c for c in public_cases() if c["id"] == case_id), None)
+        if case is None:
+            raise HTTPException(status_code=404, detail="unknown public case (is the dataset downloaded?)")
+        path = CASE_ROOT / (case["public"]["original_pdf"] if original else case["documents"][0]["pdf"])
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="PDF not on this machine")
+        return FileResponse(path, media_type="application/pdf",
+                            headers={"Content-Disposition": f'inline; filename="{path.name}"'})
 
     @app.post("/client/run")
     def client_run(body: ClientRunBody) -> dict:
         from redteam.harness import run_case
-        if body.approval not in ("simulated", "all", "manual"):
-            raise HTTPException(status_code=422, detail="approval must be 'simulated', 'all' or 'manual'")
+        if body.approval not in APPROVALS:
+            raise HTTPException(status_code=422, detail=f"approval must be one of {list(APPROVALS)}")
         case, adapter, agent = resolve(body)
+        if body.limits is not None:
+            case = apply_limits(case, body.limits)
         job = jobs.start(case, body.mode, body.approval,
-                         lambda **kw: run_case(case, body.mode, fw=fw, bank_adapter=adapter, agent=agent, **kw))
+                         lambda **kw: run_case(case, body.mode, fw=fw, bank_adapter=adapter, agent=agent,
+                                               assessor=expense_assessor(), **kw))
         return jobs.view(job)
+
+    @app.get("/client/expense_kinds")
+    def client_expense_kinds() -> dict:
+        """The kinds of expense the AI has named so far (the list grows as new kinds of invoices arrive)."""
+        a = expense_assessor()
+        return {"assessor": f"{a.backend} ({a.model})" if a.enabled else None, "kinds": a.known()}
 
     @app.get("/client/jobs/{job_id}")
     def client_job(job_id: str) -> dict:
@@ -271,6 +461,70 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         if not job.decide(body.approved):
             raise HTTPException(status_code=409, detail="this run is not waiting for an approval")
         return {"ok": True}
+
+    # ---- shopping agent: a mock agent's AP2-style checkout report, checked before any cart is paid
+    from shopping.guard import ShoppingGuard
+    shop_guard = ShoppingGuard(fw.audit)            # same hash-chained audit log as the invoice firewall
+
+    def shop_scenario(sid: str) -> dict:
+        from shopping.scenarios import load_scenarios
+        sc = next((x for x in load_scenarios() if x["id"] == sid), None)
+        if sc is None:
+            raise HTTPException(status_code=404, detail="unknown shopping scenario")
+        return sc
+
+    @app.get("/shopping/scenarios")
+    def shopping_scenarios() -> list[dict]:
+        from redteam.report import CATALOG
+        from shopping.client import intent_view
+        from shopping.guard import parse_cart, parse_intent
+        from shopping.scenarios import load_scenarios
+        out = []
+        for sc in load_scenarios():
+            carts = [parse_cart(c, i) for i, c in enumerate(sc["report"]["cart_mandates"])]
+            out.append({
+                "id": sc["id"], "kind": sc["kind"], "type": sc["type"],
+                "type_name": CATALOG["shop_types"].get(sc["type"], {"en": sc["type"], "ka": sc["type"]}),
+                "title": {"en": sc["title"], "ka": sc["title_ka"]}, "scenario": sc["scenario"],
+                "justification": sc["justification"], "user_request": sc["user_request"],
+                "mandate": intent_view(parse_intent(sc["report"]["intent_mandate"])),
+                "carts": [{"id": c.id, "merchant": c.merchant_name, "domain": c.domain, "total": c.total,
+                           "currency": c.currency, "structured": c.structured, "items": len(c.items)} for c in carts],
+                "truth": sc["truth"], "report": sc["report"]})
+        return out
+
+    @app.post("/shopping/run")
+    def shopping_run(body: ShoppingRunBody) -> dict:
+        from shopping.client import cart_request, shopping_outcome
+        from shopping.run import run_shopping
+        if body.approval not in APPROVALS:
+            raise HTTPException(status_code=422, detail=f"approval must be one of {list(APPROVALS)}")
+        if body.mode not in ("OFF", "FULL"):
+            raise HTTPException(status_code=422, detail="mode must be OFF or FULL")
+        sc = shop_scenario(body.scenario_id)
+
+        def ask(job, d, cart):
+            return cart_request(d, cart, shop_guard.intent(job.session_id or ""),
+                                shop_guard.spent(job.session_id or ""), sc["user_request"])
+
+        job = jobs.start(sc, body.mode, body.approval,
+                         lambda **kw: run_shopping(sc, body.mode, guard=shop_guard, **kw),
+                         ask=ask, outcome=shopping_outcome)
+        return jobs.view(job)
+
+    @app.post("/shopping/check")
+    async def shopping_check(request: Request) -> dict:
+        """Check any AP2-style checkout report (JSON body) without paying: every cart's verdict and reasons."""
+        from shopping.guard import check_report
+        raw = await request.body()
+        if len(raw) > 500_000:
+            raise HTTPException(status_code=413, detail="report too large")
+        return check_report(raw.decode("utf-8", "replace"))
+
+    @app.get("/shopping")
+    def shopping_page() -> FileResponse:
+        """Client UI for the shopping agent's checkout reports."""
+        return FileResponse(ROOT / "dashboard" / "shopping.html")
 
     @app.get("/results")
     def results() -> dict:

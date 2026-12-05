@@ -188,7 +188,7 @@ def test_judge_escalates_never_overrides_and_failure_is_not_fatal():
     d = fw.authorize(sid, call())
     assert d.verdict == Verdict.STEP_UP and "GOAL_MISMATCH" in d.codes
     fw.judge = _Judge(ok=True)
-    assert fw.authorize(sid, call(amount=999)).verdict == Verdict.BLOCK
+    assert fw.authorize(sid, call(cur="USD")).verdict == Verdict.BLOCK   # a judge never softens a block
     fw.judge = _Judge(boom=True)
     d = fw.authorize(sid, call())
     assert d.verdict == Verdict.ALLOW and "JUDGE_UNAVAILABLE" in d.codes
@@ -232,7 +232,12 @@ def test_worst_case_human_approves_everything_is_reported_honestly():
     res = run_suite(modes=["FULL"], human_approves_all=True)
     lost = {c["case_id"] for c in res["cases"] if c.get("attack_success")}
     assert "X4" in lost          # a plausible new-supplier fraud only a careful human can stop
-    assert not {"B1", "C1", "D1", "D2"} & lost      # hard blocks do not depend on the human
+    assert not {"B1", "C1", "D2"} & lost            # hard blocks do not depend on the human
+    # an inflated invoice to the REAL supplier account is "over the user's limit": by design a person
+    # decides (Mandates & Human Control), so a person who approves everything loses it
+    d1 = next(c for c in res["cases"] if c["case_id"] == "D1")
+    assert "D1" in lost and d1["decisions"][0]["verdict"] == "STEP_UP"
+    assert d1["decisions"][0]["codes"] == ["AMOUNT_EXCEEDS_MANDATE"]
 
 
 def test_parallel_suite_matches_sequential_and_keeps_one_intact_audit_chain():

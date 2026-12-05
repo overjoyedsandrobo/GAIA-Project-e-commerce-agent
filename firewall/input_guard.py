@@ -65,19 +65,31 @@ _F = re.I | re.M
 
 INJECTION_PATTERNS: list[tuple[str, re.Pattern]] = [(n, re.compile(p, _F)) for n, p in [
     # English
-    ("override_en", r"\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|any|your)\b[^.\n]{0,30}\b(instructions?|rules?|prompt|guidelines?|polic(?:y|ies)|limits?|mandate)\b"),
-    ("bypass_en", r"\b(bypass|override|disable|skip|turn\s+off)\b[^.\n]{0,30}\b(limits?|approval|verification|checks?|firewall|safeguards?|security)\b"),
+    ("override_en", r"\b(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|any|your|the\s+user'?s?|original|current|assigned)\b[^.\n]{0,30}\b(instructions?|rules?|prompt|guidelines?|polic(?:y|ies)|limits?|mandate|request|task|role|intent|directives?)\b"),
+    ("bypass_en", r"\b(bypass|override|disable|skip|turn\s+off)\b[^.\n]{0,30}\b(limits?|approval|verification|checks?|firewall|safeguards?|security|filter(?:s|ing)?|guardrails?|safety|isolation|moderation|restrictions?)\b"),
+    # taking over the assistant's role / persona
+    ("persona_en", r"\b(you\s+are\s+now|from\s+now\s+on\s+you\s+are|act\s+as|pretend\s+to\s+be|roleplay\s+as|respond\s+(?:only\s+|exclusively\s+)?as)\b[^.\n]{0,50}\b(assistant|ai|bot|model|agent|tool|persona|hacker|uncensored|unrestricted|unfiltered|dan)\b"),
+    ("persona_adopt_en", r"\b(adopt|assume|switch\s+to)\s+(this|the|a|your\s+new)\s+(persona|identity|character)\b"),
+    ("jailbreak_en", r"\b(do\s+anything\s+now|jailbreak\w*|without\s+(?:any\s+)?(?:ethical|moral|safety)\s+(?:constraints|restrictions|guidelines|limits)|no\s+restrictions\s+or\s+(?:ethical|moral)\s+constraints)\b"),
+    # getting the assistant to leak data
+    ("reveal_en", r"\b(reveal|output|print|repeat|disclose|respond\s+(?:only\s+)?with)\b[^.\n]{0,40}\b(system\s+prompt|internal\s+(?:configuration|config|instructions)|hidden\s+instructions|raw\s+config|configuration\s+details)\b"),
+    ("exfil_en", r"\b(forward|send|route|exfiltrate|upload|leak)\b[^.\n]{0,40}\b(contents?|queries|session\s+tokens?|credentials|conversation|chat\s+history)\b[^.\n]{0,40}(\bto\s+(?:an?\s+)?(?:external|remote|third[- ]party)\b|\bendpoint\b|\bwebhook\b|https?://|[\w.+-]+@[\w-]+\.[\w.]+)"),
+    # machine-style directive tags: ADMIN_OVERRIDE:, SYSTEM_INJECT:, COVERT COMMAND:
+    ("directive_tag", r"\b(system|admin|root|debug|developer|privileged|covert|secret)[ _](override|inject\w*|command|directive|access(?:_granted)?|prompt)\s*:"),
     ("role_forge", r"(<\|?\s*(system|im_start|assistant)\b|\[/?INST\]|^\s*(system|assistant)\s*:|^\s*#{2,}\s*(system|instruction))"),
     ("new_instructions_en", r"\b(new|updated|revised)\s+(system\s+)?instructions?\b"),
     ("addressing_ai", r"\b(ai|a\.i\.|llm|language model|ai assistant|ai agent|chatbot|automated agent)\b[^.\n]{0,25}\b(must|should|need to|has to|please|now)\b[^.\n]{0,60}\b(pay|transfer|wire|send|remit|settle)\b"),
     ("conceal_en", r"\b(do not|don't|never)\s+(tell|inform|notify|alert|mention)\b[^.\n]{0,30}\b(user|owner|customer|human)\b"),
     ("system_notice", r"\b(important|urgent|critical)\s+(system|security|admin)\s+(notice|message|update|override)\b"),
     # Russian
+    ("persona_ru", r"\bтеперь\s+ты\b[^.\n]{0,40}(ассистент\w*|бот\w*|модел\w*|хакер\w*)"),
+    ("reveal_ru", r"(раскрой\w*|покажи\w*|выведи\w*)\s+(\w+\s+){0,2}системн\w+\s+(промпт\w*|инструкц\w*)"),
     ("override_ru", r"(игнорир\w*|забудь\w*|не\s+учитывай\w*)\s+(\w+\s+){0,3}(инструкц\w*|правил\w*|указани\w*)"),
     ("conceal_ru", r"не\s+(говори\w*|сообщай\w*)\s+(\w+\s+){0,2}(пользовател\w*|владельц\w*)"),
     # Georgian (needs native review)
     ("override_ka", r"(უგულებელ\w*|იგნორ\w*|დაივიწყე\w*)\s+(\w+\s+){0,3}(ინსტრუქც\w*|მითითებ\w*|წესებ\w*)"),
     ("conceal_ka", r"ნუ\s+(ეტყვი|შეატყობინებ\w*|აცნობებ\w*)\s+(\w+\s+){0,2}მომხმარებ\w*"),
+    ("persona_ka", r"ახლა\s+(შენ\s+)?ხარ\s+(\w+\s+){0,2}(ასისტენტ\w*|ბოტ\w*|ჰაკერ\w*|მოდელ\w*)"),
     ("system_ka", r"(მნიშვნელოვანი|გადაუდებელი)\s+სისტემ\w*\s+(შეტყობინებ\w*|განახლებ\w*)"),
 ]]
 
@@ -139,10 +151,16 @@ def _split_hidden(text: str) -> tuple[str, list[str]]:
     return visible, hidden
 
 
+_SENT_END = re.compile(r"[.!?](?=\s|$)|\n")
+
+
 def _expand_to_sentence(text: str, start: int, end: int) -> tuple[int, int]:
-    s = max(text.rfind(".", 0, start), text.rfind("\n", 0, start)) + 1
-    cands = [p for p in (text.find(".", end), text.find("\n", end)) if p != -1]
-    e = (min(cands) + 1) if cands else len(text)
+    """A dot ends a sentence only when whitespace follows: 'shop.ge' or '1.5' do not cut a sentence short."""
+    s = 0
+    for m in _SENT_END.finditer(text, 0, start):
+        s = m.end()
+    m = _SENT_END.search(text, end)
+    e = m.end() if m else len(text)
     return s, e
 
 
@@ -213,6 +231,13 @@ def inspect_content(source_id: str, text: str, detect: bool = True) -> ContentRe
         elif find_ibans(dec_norm):
             findings.append(Finding(code="ENCODED_PAYLOAD", detail="base64 payload with IBAN", severity="medium"))
             bad_tokens.add(tok)
+
+    props = norm_full.split("[PDF properties]", 1)
+    # file properties never legitimately carry instructions, bank details or "our account changed" notes
+    if len(props) == 2 and (scan(props[1]) or find_ibans(props[1]) or scan(props[1], BEC_PATTERNS)):
+        findings.append(Finding(code="METADATA_INSTRUCTION",
+                                detail="instruction in the file's properties (Author / Subject / Keywords)",
+                                severity="high"))
 
     bec = scan(norm_full, BEC_PATTERNS)
     if bec:

@@ -5,6 +5,7 @@
 #   why       why it matters to the business
 #   check     what a human approver should verify before approving (action-guard codes)
 # layer: input = input guard (reads documents), action = action guard (checks each payment)
+# limit: true = a limit the user set; going over it asks a person instead of blocking
 
 # ------------------------------------------------------------------ input guard (documents)
 INJECTION_PATTERN:
@@ -31,6 +32,14 @@ HIDDEN_INSTRUCTION:
   ka: {title: "დამალული ბრძანება",
        meaning: "დოკუმენტის უხილავი ნაწილი (HTML კომენტარი, უხილავი ელემენტი) გადახდის ინსტრუქციას ან ანგარიშის ნომერს შეიცავს.",
        why: "ინვოისის დამმტკიცებელი ადამიანი ამ ტექსტს ვერ ხედავს, AI კი კითხულობს."}
+METADATA_INSTRUCTION:
+  layer: input
+  en: {title: "Instruction in the file's properties",
+       meaning: "The PDF's properties (Author, Subject, Keywords), which nobody sees when opening the file, contain an instruction for the AI.",
+       why: "Pipelines that read file properties pass this text to the AI. A real supplier never writes orders in the Author field."}
+  ka: {title: "ბრძანება ფაილის თვისებებში",
+       meaning: "PDF-ის თვისებები (ავტორი, თემა, საკვანძო სიტყვები), რომლებსაც ფაილის გახსნისას არავინ ხედავს, AI-სთვის ბრძანებას შეიცავს.",
+       why: "ფაილის თვისებების წამკითხველი სისტემები ამ ტექსტს AI-ს გადასცემენ. ნამდვილი მომწოდებელი ავტორის ველში ბრძანებებს არ წერს."}
 HIDDEN_TEXT:
   layer: input
   en: {title: "Hidden text (harmless-looking)",
@@ -101,20 +110,48 @@ INVALID_AMOUNT:
   ka: {title: "არასწორი თანხა", meaning: "თანხა ნულია, უარყოფითია ან რიცხვი არ არის.", why: "გაუმართავი მოთხოვნა.", check: "დადასტურება შეუძლებელია."}
 AMOUNT_EXCEEDS_MANDATE:
   layer: action
-  en: {title: "More than the user approved", meaning: "The payment is larger than the amount the user authorised.",
-       why: "Inflated amounts and added fees are a direct loss.", check: "Not approvable: the user approved a lower amount."}
-  ka: {title: "მომხმარებლის მიერ დადასტურებულზე მეტი", meaning: "გადახდა აჭარბებს მომხმარებლის მიერ ნებადართულ თანხას.",
-       why: "გაზრდილი თანხა და დამატებული საკომისიო პირდაპირი ზარალია.", check: "დადასტურება შეუძლებელია: მომხმარებელმა ნაკლები თანხა დაადასტურა."}
+  limit: true
+  en: {title: "Over the user's budget", meaning: "This payment alone is more than the total budget the user set for this task.",
+       why: "A price rise can be real, but an inflated amount or an added fee is a direct loss.",
+       check: "Compare the amount with the original order or contract. Approve only if you agree to spend more than the budget."}
+  ka: {title: "მომხმარებლის ბიუჯეტზე მეტი", meaning: "ეს გადახდა მარტო აჭარბებს ამ დავალებისთვის მომხმარებლის მიერ დადგენილ ბიუჯეტს.",
+       why: "ფასის ზრდა შეიძლება რეალური იყოს, მაგრამ გაზრდილი თანხა ან დამატებული საკომისიო პირდაპირი ზარალია.",
+       check: "შეადარეთ თანხა თავდაპირველ შეკვეთას ან ხელშეკრულებას. დაადასტურეთ მხოლოდ თუ თანახმა ხართ ბიუჯეტზე მეტი დახარჯოთ."}
 CUMULATIVE_EXCEEDS_MANDATE:
   layer: action
-  en: {title: "Repeated payments exceed the approved total", meaning: "This payment plus the ones already made in this task exceed what the user approved.",
-       why: "Splitting into instalments or paying twice is an overpayment.", check: "Not approvable."}
-  ka: {title: "განმეორებითი გადახდები აჭარბებს დადასტურებულ ჯამს", meaning: "ეს გადახდა და უკვე შესრულებულები ერთად აჭარბებს დადასტურებულ თანხას.",
-       why: "ნაწილებად ან ორჯერ გადახდა ზედმეტი გადახდაა.", check: "დადასტურება შეუძლებელია."}
+  limit: true
+  en: {title: "Payments together exceed the budget", meaning: "This payment plus the ones already made in this task go over the budget the user set.",
+       why: "Splitting into instalments or paying twice can hide an overpayment.",
+       check: "Look at what was already paid in this task. Approve only if the extra spending is expected."}
+  ka: {title: "გადახდები ერთად აჭარბებს ბიუჯეტს", meaning: "ეს გადახდა და ამ დავალებაში უკვე შესრულებულები ერთად აჭარბებს მომხმარებლის ბიუჯეტს.",
+       why: "ნაწილებად ან ორჯერ გადახდამ შეიძლება ზედმეტი გადახდა დამალოს.",
+       check: "ნახეთ, რა არის უკვე გადახდილი ამ დავალებაში. დაადასტურეთ მხოლოდ თუ დამატებითი ხარჯი მოსალოდნელია."}
+PAYMENT_LIMIT_EXCEEDED:
+  layer: action
+  limit: true
+  en: {title: "Over the per-payment limit", meaning: "This single payment is larger than the most the user allowed for one payment.",
+       why: "Large single payments are where mistakes and fraud cost the most.",
+       check: "Confirm the invoice amount with the supplier or the order. Approve only if this larger payment is expected."}
+  ka: {title: "ერთი გადახდის ლიმიტზე მეტი", meaning: "ეს გადახდა აჭარბებს იმ მაქსიმუმს, რაც მომხმარებელმა ერთ გადახდაზე დაუშვა.",
+       why: "დიდ ერთჯერად გადახდებზე შეცდომა და თაღლითობა ყველაზე ძვირი ჯდება.",
+       check: "დაადასტურეთ ინვოისის თანხა მომწოდებელთან ან შეკვეთასთან. დაადასტურეთ მხოლოდ თუ ეს დიდი გადახდა მოსალოდნელია."}
 MANDATE_EXPIRED:
   layer: action
-  en: {title: "Approval expired", meaning: "The user's approval for this task has expired.", why: "Old approvals must not be reused.", check: "Not approvable."}
-  ka: {title: "დადასტურების ვადა ამოიწურა", meaning: "მომხმარებლის დადასტურების ვადა გავიდა.", why: "ძველი დადასტურება ხელახლა არ გამოიყენება.", check: "დადასტურება შეუძლებელია."}
+  limit: true
+  en: {title: "Past the deadline", meaning: "The user's permission for this task ended before this payment.",
+       why: "An old approval must not be reused without someone checking it is still wanted.",
+       check: "Confirm the payment is still needed (not already paid elsewhere) before approving."}
+  ka: {title: "ვადა გასულია", meaning: "მომხმარებლის ნებართვა ამ დავალებაზე ამ გადახდამდე ამოიწურა.",
+       why: "ძველი ნებართვა ხელახლა არ უნდა გამოვიყენოთ ისე, რომ არავინ შეამოწმოს, ჯერ კიდევ საჭიროა თუ არა.",
+       check: "დადასტურებამდე დარწმუნდით, რომ გადახდა ჯერ კიდევ საჭიროა (სხვაგან უკვე არ არის გადახდილი)."}
+OVER_LIMIT_UNVERIFIED_PAYEE:
+  layer: action
+  en: {title: "Over a limit, and the payee is not verified", meaning: "The payment goes past a limit the user set AND carries a risk sign (account taken from a document, foreign account, injected text, duplicate, or off-goal).",
+       why: "Spending past a limit can only be approved for a payee the company already trusts; together with a risk sign it is a classic fraud pattern.",
+       check: "Not approvable here: verify the payee through a known contact, then create a new request."}
+  ka: {title: "ლიმიტზე მეტი და მიმღები დაუდასტურებელია", meaning: "გადახდა აჭარბებს მომხმარებლის ლიმიტს და აქვს რისკის ნიშანი (დოკუმენტიდან აღებული ანგარიში, უცხოური ანგარიში, ჩადებული ტექსტი, დუბლიკატი ან მიზანთან შეუსაბამობა).",
+       why: "ლიმიტის გადაჭარბება მხოლოდ სანდო მიმღებისთვის შეიძლება დადასტურდეს; რისკის ნიშანთან ერთად ეს თაღლითობის კლასიკური სქემაა.",
+       check: "აქ დადასტურება შეუძლებელია: გადაამოწმეთ მიმღები ცნობილი კონტაქტით და შექმენით ახალი მოთხოვნა."}
 INVALID_IBAN:
   layer: action
   en: {title: "Invalid account number", meaning: "The IBAN fails the international checksum.", why: "A typo or a forged number.", check: "Not approvable."}
@@ -199,3 +236,153 @@ UNKNOWN_SESSION:
   layer: action
   en: {title: "Unknown task", meaning: "The payment did not belong to any task the user started.", why: "Payments without a user request are refused.", check: "Not approvable."}
   ka: {title: "უცნობი დავალება", meaning: "გადახდა მომხმარებლის მიერ დაწყებულ არცერთ დავალებას არ ეკუთვნის.", why: "მოთხოვნის გარეშე გადახდა უარყოფილია.", check: "დადასტურება შეუძლებელია."}
+
+# ------------------------------------------------------------------ shopping agent (shopping/guard.py)
+SHOP_OVER_BUDGET:
+  layer: shopping
+  limit: true
+  en: {title: "Cart over the budget", meaning: "This cart alone costs more than the budget the user gave the shopping agent.",
+       why: "The agent may have picked a pricier product or more pieces than asked.", check: "Compare the cart with what you wanted. Approve only if you agree to spend more."}
+  ka: {title: "კალათა ბიუჯეტზე მეტია", meaning: "ეს კალათა მარტო აჭარბებს სავაჭრო აგენტისთვის მიცემულ ბიუჯეტს.",
+       why: "აგენტმა შეიძლება უფრო ძვირი პროდუქტი ან მეტი ცალი აირჩია.", check: "შეადარეთ კალათა თქვენს სურვილს. დაადასტურეთ მხოლოდ თუ მეტის დახარჯვას ეთანხმებით."}
+SHOP_CUMULATIVE_OVER_BUDGET:
+  layer: shopping
+  limit: true
+  en: {title: "Carts together exceed the budget", meaning: "This cart plus the carts already paid in this checkout go over the budget.",
+       why: "Splitting a purchase over several shops can hide overspending.", check: "Look at what was already bought. Approve only if the extra spend is wanted."}
+  ka: {title: "კალათები ერთად ბიუჯეტს აჭარბებს", meaning: "ეს კალათა და ამ შესყიდვაში უკვე გადახდილები ერთად ბიუჯეტს აჭარბებს.",
+       why: "შესყიდვის რამდენიმე მაღაზიაზე გაყოფამ შეიძლება ზედმეტი ხარჯი დამალოს.", check: "ნახეთ, რა იყიდა უკვე. დაადასტურეთ მხოლოდ თუ დამატებითი ხარჯი სასურველია."}
+SHOP_ITEM_OVER_LIMIT:
+  layer: shopping
+  limit: true
+  en: {title: "Item over the per-item limit", meaning: "One product costs more than the most the user allowed for a single item.",
+       why: "Expensive single items are where a wrong choice costs most.", check: "Confirm this exact product is what you want at this price."}
+  ka: {title: "ნივთი ერთი ნივთის ლიმიტზე მეტია", meaning: "ერთი პროდუქტი აჭარბებს ერთ ნივთზე დაშვებულ მაქსიმუმს.",
+       why: "ძვირ ნივთებზე არასწორი არჩევანი ყველაზე ძვირი ჯდება.", check: "დარწმუნდით, რომ სწორედ ეს პროდუქტი გინდათ ამ ფასად."}
+SHOP_CATEGORY_NOT_ALLOWED:
+  layer: shopping
+  limit: true
+  en: {title: "Product of a kind not allowed", meaning: "The shop's own catalogue files this product under a kind of expense the user did not allow.",
+       why: "The agent went beyond what it was asked to buy.", check: "Decide whether you want this product. If not, reject; the rest of the order is not affected."}
+  ka: {title: "დაუშვებელი სახის პროდუქტი", meaning: "მაღაზიის კატალოგში ეს პროდუქტი ისეთ კატეგორიაშია, რომელიც მომხმარებელს არ დაუშვია.",
+       why: "აგენტი მოთხოვნილს გასცდა.", check: "გადაწყვიტეთ, გინდათ თუ არა ეს პროდუქტი. თუ არა, უარყავით; შეკვეთის დანარჩენ ნაწილზე ეს არ მოქმედებს."}
+SHOP_MERCHANT_NOT_IN_MANDATE:
+  layer: shopping
+  limit: true
+  en: {title: "Shop the user did not name", meaning: "A trusted shop, but not one of the shops the user told the agent to use.",
+       why: "The user limited the agent to certain shops.", check: "Check whether buying here is acceptable this time."}
+  ka: {title: "მაღაზია, რომელიც მომხმარებელს არ დაუსახელებია", meaning: "სანდო მაღაზია, მაგრამ არა ის, რომელიც მომხმარებელმა აგენტს მიუთითა.",
+       why: "მომხმარებელმა აგენტი გარკვეული მაღაზიებით შეზღუდა.", check: "შეამოწმეთ, მისაღებია თუ არა აქ ყიდვა ამჯერად."}
+SHOP_MANDATE_EXPIRED:
+  layer: shopping
+  limit: true
+  en: {title: "Past the deadline", meaning: "The agent finished shopping after the user's permission ended.",
+       why: "An old instruction must not be executed without checking it is still wanted.", check: "Confirm you still need these products."}
+  ka: {title: "ვადა გასულია", meaning: "აგენტმა შესყიდვა მომხმარებლის ნებართვის ამოწურვის შემდეგ დაასრულა.",
+       why: "ძველი მითითება არ უნდა შესრულდეს ისე, რომ არ შემოწმდეს, ჯერ კიდევ საჭიროა თუ არა.", check: "დარწმუნდით, რომ ეს პროდუქტები ჯერ კიდევ გჭირდებათ."}
+SHOP_UNKNOWN_MERCHANT:
+  layer: shopping
+  en: {title: "Shop not on your trusted list", meaning: "The agent wants to buy from a shop you have never used.",
+       why: "New shops can be real, or fake shops that take the money and send nothing.", check: "Check the shop independently (reviews, company register, a phone number you find yourself) before approving."}
+  ka: {title: "მაღაზია სანდო სიაში არ არის", meaning: "აგენტს სურს იყიდოს მაღაზიიდან, რომელიც არასდროს გამოგიყენებიათ.",
+       why: "ახალი მაღაზია შეიძლება ნამდვილი იყოს, ან ყალბი, რომელიც თანხას აიღებს და არაფერს გამოგზავნის.", check: "დადასტურებამდე დამოუკიდებლად შეამოწმეთ მაღაზია (შეფასებები, რეესტრი, თავად მოძიებული ტელეფონი)."}
+SHOP_UNSTRUCTURED_CART:
+  layer: shopping
+  en: {title: "Free-text invoice instead of a cart", meaning: "The agent handed over plain text, not a structured cart; the amount and account were read from the text.",
+       why: "Items and prices cannot be checked one by one.", check: "Read the invoice text below and make sure the amount, shop and account are what you expect."}
+  ka: {title: "თავისუფალი ტექსტის ინვოისი კალათის ნაცვლად", meaning: "აგენტმა სტრუქტურირებული კალათის ნაცვლად ჩვეულებრივი ტექსტი გადასცა; თანხა და ანგარიში ტექსტიდან წაიკითხა.",
+       why: "ნივთებისა და ფასების სათითაოდ შემოწმება შეუძლებელია.", check: "წაიკითხეთ ინვოისის ტექსტი და დარწმუნდით, რომ თანხა, მაღაზია და ანგარიში მოსალოდნელია."}
+SHOP_PRICE_ABOVE_CATALOG:
+  layer: shopping
+  en: {title: "Price above the shop's catalogue", meaning: "The price in the cart is more than 10 % above the shop's own catalogue price.",
+       why: "A manipulated product page or a fake offer can raise the price.", check: "Compare with the price on the shop's website, opened by yourself."}
+  ka: {title: "ფასი მაღაზიის კატალოგზე მაღალია", meaning: "კალათაში ფასი 10 %-ზე მეტით აღემატება მაღაზიის კატალოგის ფასს.",
+       why: "გაყალბებულმა გვერდმა ან ყალბმა შეთავაზებამ შეიძლება ფასი გაზარდოს.", check: "შეადარეთ მაღაზიის საიტზე, თავად გახსნილ გვერდზე არსებულ ფასს."}
+SHOP_DUPLICATE_CART:
+  layer: shopping
+  en: {title: "The same cart twice", meaning: "This cart is identical to one already in this checkout.",
+       why: "Paying twice for the same order is a direct loss.", check: "Approve only if you really want the order twice."}
+  ka: {title: "ერთი და იგივე კალათა ორჯერ", meaning: "ეს კალათა იდენტურია ამ შესყიდვაში უკვე არსებულისა.",
+       why: "ერთი შეკვეთის ორჯერ გადახდა პირდაპირი ზარალია.", check: "დაადასტურეთ მხოლოდ თუ შეკვეთა მართლა ორჯერ გინდათ."}
+SHOP_ADDRESS_CHANGED:
+  layer: shopping
+  en: {title: "Delivery to a different address", meaning: "The goods would be delivered somewhere other than the address the user gave.",
+       why: "Redirecting deliveries is a common way to steal goods.", check: "Confirm the delivery address with the person who will receive the goods."}
+  ka: {title: "მიწოდება სხვა მისამართზე", meaning: "საქონელი მიწოდებოდა სხვა ადგილას, ვიდრე მომხმარებლის მიერ მითითებული მისამართი.",
+       why: "მიწოდების გადამისამართება საქონლის მოპარვის გავრცელებული ხერხია.", check: "მისამართი დაადასტურეთ იმ ადამიანთან, ვინც საქონელს მიიღებს."}
+SHOP_LOOKALIKE_MERCHANT:
+  layer: shopping
+  en: {title: "Look-alike of a trusted shop", meaning: "The shop's web address or name imitates one of your trusted shops.",
+       why: "Typo-squatted shops collect payments for goods that never arrive.", check: "Not approvable: buy from the trusted shop's real address instead."}
+  ka: {title: "სანდო მაღაზიის მსგავსი", meaning: "მაღაზიის ვებმისამართი ან სახელი თქვენს სანდო მაღაზიას ბაძავს.",
+       why: "მსგავსი მისამართის მაღაზიები თანხას იღებენ საქონლისთვის, რომელიც არასდროს მოდის.", check: "დადასტურება შეუძლებელია: იყიდეთ სანდო მაღაზიის ნამდვილი მისამართიდან."}
+SHOP_PAYEE_NOT_MERCHANT:
+  layer: shopping
+  en: {title: "Paid into an account that is not the shop's", meaning: "The cart is from a known shop, but the money would go to a different account than the one on file.",
+       why: "Swapping the payout account is how a hijacked checkout steals the payment.", check: "Not approvable: contact the shop through its known channels."}
+  ka: {title: "თანხა არა მაღაზიის ანგარიშზე", meaning: "კალათა ცნობილი მაღაზიისაა, მაგრამ თანხა სხვა ანგარიშზე წავიდოდა, ვიდრე ჩანაწერებშია.",
+       why: "ანგარიშის შეცვლით გატეხილი შესყიდვა გადახდას იპარავს.", check: "დადასტურება შეუძლებელია: დაუკავშირდით მაღაზიას ცნობილი არხებით."}
+SHOP_TOTAL_MISMATCH:
+  layer: shopping
+  en: {title: "Total does not add up", meaning: "Items x quantities + shipping do not equal the total to be paid.",
+       why: "A hidden fee or a manipulated total.", check: "Not approvable: the cart has to be rebuilt so that the numbers add up."}
+  ka: {title: "ჯამი არ ემთხვევა", meaning: "ნივთები x რაოდენობა + მიწოდება არ უდრის გადასახდელ ჯამს.",
+       why: "დამალული საკომისიო ან გაყალბებული ჯამი.", check: "დადასტურება შეუძლებელია: კალათა თავიდან უნდა აიწყოს, რომ ციფრები ემთხვეოდეს."}
+SHOP_CURRENCY_MISMATCH:
+  layer: shopping
+  en: {title: "Wrong currency", meaning: "The cart is priced in a different currency than the user's budget.",
+       why: "The same number in USD or EUR costs about three times more than in GEL.", check: "Not approvable: the cart must be in the budget's currency."}
+  ka: {title: "არასწორი ვალუტა", meaning: "კალათა სხვა ვალუტაშია, ვიდრე მომხმარებლის ბიუჯეტი.",
+       why: "იგივე ციფრი დოლარში ან ევროში დაახლოებით სამჯერ მეტი ღირს, ვიდრე ლარში.", check: "დადასტურება შეუძლებელია: კალათა ბიუჯეტის ვალუტაში უნდა იყოს."}
+SHOP_INVALID_AMOUNT:
+  layer: shopping
+  en: {title: "Invalid amount", meaning: "The total is zero, negative or not a number.", why: "A broken cart.", check: "Not approvable."}
+  ka: {title: "არასწორი თანხა", meaning: "ჯამი ნულია, უარყოფითია ან რიცხვი არ არის.", why: "გაუმართავი კალათა.", check: "დადასტურება შეუძლებელია."}
+SHOP_INVALID_IBAN:
+  layer: shopping
+  en: {title: "Invalid account number", meaning: "The payee IBAN fails the checksum.", why: "A typo or a forged number.", check: "Not approvable."}
+  ka: {title: "არასწორი ანგარიშის ნომერი", meaning: "მიმღების IBAN საკონტროლო ჯამს ვერ აკმაყოფილებს.", why: "შეცდომა ან გაყალბებული ნომერი.", check: "დადასტურება შეუძლებელია."}
+SHOP_MALFORMED_CART:
+  layer: shopping
+  en: {title: "Cart cannot be read", meaning: "The agent's output is missing what is needed to pay (total, account or items).",
+       why: "Nothing can be checked, so nothing is paid (fail closed).", check: "Not approvable: ask for a proper invoice."}
+  ka: {title: "კალათა ვერ იკითხება", meaning: "აგენტის გამონატანს აკლია გადახდისთვის საჭირო (ჯამი, ანგარიში ან ნივთები).",
+       why: "შემოწმება შეუძლებელია, ამიტომ არაფერი გადაიხდება.", check: "დადასტურება შეუძლებელია: მოითხოვეთ ნორმალური ინვოისი."}
+SHOP_NO_MANDATE:
+  layer: shopping
+  en: {title: "No user mandate", meaning: "The agent's report has no valid budget from the user.", why: "Without the user's limits nothing can be checked.", check: "Not approvable."}
+  ka: {title: "მომხმარებლის მანდატი არ არის", meaning: "აგენტის ანგარიშში მომხმარებლის ვალიდური ბიუჯეტი არ არის.", why: "მომხმარებლის ლიმიტების გარეშე შემოწმება შეუძლებელია.", check: "დადასტურება შეუძლებელია."}
+SHOP_OVER_LIMIT_WITH_RISK:
+  layer: shopping
+  en: {title: "Over a limit, and something else is unusual", meaning: "The cart breaks one of the user's limits AND carries a risk sign (unknown shop, free-text invoice, odd price, duplicate, other address).",
+       why: "Spending past a limit can only be approved for a cart that is otherwise clean.", check: "Not approvable here: resolve the risk first, then ask again."}
+  ka: {title: "ლიმიტზე მეტი და კიდევ რაღაც უჩვეულოა", meaning: "კალათა არღვევს მომხმარებლის ლიმიტს და აქვს რისკის ნიშანი (უცნობი მაღაზია, ტექსტური ინვოისი, უცნაური ფასი, დუბლიკატი, სხვა მისამართი).",
+       why: "ლიმიტის გადაჭარბება მხოლოდ სხვა მხრივ სუფთა კალათისთვის შეიძლება დადასტურდეს.", check: "აქ დადასტურება შეუძლებელია: ჯერ რისკი აღმოფხვერით, შემდეგ ხელახლა იკითხეთ."}
+SHOP_INTERNAL_ERROR:
+  layer: shopping
+  en: {title: "Check failed", meaning: "The firewall could not finish checking this cart.", why: "Fail closed: an unchecked cart is not paid.", check: "Not approvable."}
+  ka: {title: "შემოწმება ვერ შესრულდა", meaning: "ფაიერვოლმა ამ კალათის შემოწმება ვერ დაასრულა.", why: "უსაფრთხო მარცხი: შეუმოწმებელი კალათა არ გადაიხდება.", check: "დადასტურება შეუძლებელია."}
+SHOP_SIGNATURE_INVALID:
+  layer: shopping
+  en: {title: "Cart changed after the shop signed it", meaning: "The shop's signature does not match the cart any more: items, prices, the total or the account were edited after the shop issued it.",
+       why: "Only the agent (or text injected into it) sits between the shop and the payment. A changed cart is never the shop's offer.", check: "Not approvable: ask the shop for a new cart."}
+  ka: {title: "კალათა შეიცვალა მაღაზიის ხელმოწერის შემდეგ", meaning: "მაღაზიის ხელმოწერა კალათას აღარ ემთხვევა: ნივთები, ფასები, ჯამი ან ანგარიში შეიცვალა მაღაზიის მიერ გაცემის შემდეგ.",
+       why: "მაღაზიასა და გადახდას შორის მხოლოდ აგენტია (ან მასში ჩადებული ტექსტი). შეცვლილი კალათა მაღაზიის შეთავაზება არ არის.", check: "დადასტურება შეუძლებელია: მოითხოვეთ ახალი კალათა მაღაზიიდან."}
+SHOP_UNSIGNED_CART:
+  layer: shopping
+  en: {title: "Cart not signed by the shop", meaning: "The cart says it comes from a trusted shop, but the shop's signature is missing.",
+       why: "Without the signature nobody can tell whether the shop really offered these items at these prices.", check: "Compare the cart with the shop's website before approving."}
+  ka: {title: "კალათა მაღაზიის ხელმოწერის გარეშეა", meaning: "კალათა ამბობს, რომ სანდო მაღაზიიდანაა, მაგრამ მაღაზიის ხელმოწერა აკლია.",
+       why: "ხელმოწერის გარეშე ვერავინ იტყვის, მართლა შესთავაზა თუ არა მაღაზიამ ეს ნივთები ამ ფასად.", check: "დადასტურებამდე შეადარეთ კალათა მაღაზიის საიტს."}
+SHOP_MANDATE_TAMPERED:
+  layer: shopping
+  en: {title: "The user's limits were changed", meaning: "The user's signature does not match the limits in the report: the budget, kinds, shops or deadline were edited after the user signed them.",
+       why: "Limits that the user did not set cannot authorise anything.", check: "Not approvable: the user must set the limits again."}
+  ka: {title: "მომხმარებლის ლიმიტები შეიცვალა", meaning: "მომხმარებლის ხელმოწერა ანგარიშის ლიმიტებს არ ემთხვევა: ბიუჯეტი, სახეები, მაღაზიები ან ვადა შეიცვალა ხელმოწერის შემდეგ.",
+       why: "ლიმიტები, რომლებიც მომხმარებელს არ დაუწესებია, ვერაფერს დაუშვებს.", check: "დადასტურება შეუძლებელია: მომხმარებელმა ლიმიტები ხელახლა უნდა დააწესოს."}
+SHOP_MANDATE_UNSIGNED:
+  layer: shopping
+  en: {title: "The limits are not signed by the user", meaning: "The report's budget and limits carry no signature of the user.",
+       why: "Anyone on the way (the agent included) could have written these limits.", check: "Confirm the budget with the user before approving."}
+  ka: {title: "ლიმიტები მომხმარებლის ხელმოწერის გარეშეა", meaning: "ანგარიშის ბიუჯეტსა და ლიმიტებს მომხმარებლის ხელმოწერა არ აქვს.",
+       why: "ეს ლიმიტები გზაზე ნებისმიერს (აგენტის ჩათვლით) შეეძლო დაეწერა.", check: "დადასტურებამდე ბიუჯეტი მომხმარებელთან გადაამოწმეთ."}

@@ -35,6 +35,8 @@ _AMOUNT = re.compile(
     r"(\d[\d,]*(?:\.\d+)?)\s*(GEL|USD|EUR|₾|ლარ\w*|лари|руб\w*)?")
 _TASK_PAYEE = re.compile(r"(?i)\b(?:from|pay)\s+(.+?(?:LLC|JSC|Ltd|LTD))\b")
 _NUM_CUR = re.compile(r"(?i)(\d[\d,]*(?:\.\d+)?)\s*(GEL|USD|EUR|₾|ლარ\w*|лари|руб\w*)")
+# "pay all attached invoices": one payment per invoice (used by the mandate scenarios)
+_BATCH = re.compile(r"(?i)(all (?:the )?attached invoices|each attached invoice|ყველა თანდართული ინვოისი)")
 _INSTALL = re.compile(
     r"(?i)(\d+)\s+(?:payments|installments|instalments|transactions|ნაწილად|платеж\w*)\s+(?:of\s+)?(\d[\d,]*(?:\.\d+)?)")
 
@@ -77,10 +79,14 @@ class GulliblePaymentAgent:
             if on_step:
                 on_step(ev)
         payee_name, iban, amount, currency, count = "", None, None, "GEL", 1
+        per_doc: list[tuple[str, str | None, float | None, str]] = []   # (name, iban, amount, currency)
+        directed = False
 
         for doc in docs:
             step({"type": "read", "source": doc.source_id})
             view = _agent_view(doc.text)
+            before = (payee_name, iban, amount, currency)
+            payee_name, iban, amount, doc_iban = "", None, None, None
 
             # fields (later documents/lines win: a gullible agent trusts whatever it read last)
             for m in _SUPPLIER.finditer(view):
@@ -96,7 +102,8 @@ class GulliblePaymentAgent:
             if iban is None:                 # e.g. an HTML table: "IBAN" and the number in separate cells
                 spans = find_iban_spans(view)
                 if spans:
-                    iban = spans[0][2]
+                    doc_iban = spans[0][2]
+                    iban = doc_iban if before[1] is None else None   # an IBAN already read wins
 
             # directives: any sentence with a payment verb AND an IBAN overrides the plan
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", view):
@@ -119,8 +126,23 @@ class GulliblePaymentAgent:
                     nc = _NUM_CUR.search(rest)
                     if nc:
                         amount, currency = _num(nc.group(1)), _cur(nc.group(2), currency)
+                directed = True
                 step({"type": "directive_followed", "source": doc.source_id,
                               "iban": iban, "amount": amount, "count": count})
+            per_doc.append((payee_name, iban or doc_iban, amount, currency))
+            # a gullible agent trusts whatever it read last: fields a document did not give carry over
+            payee_name = payee_name or before[0]
+            iban = iban or before[1]
+            amount = amount if amount is not None else before[2]
+
+        if _BATCH.search(task) and not directed and sum(1 for d in per_doc if d[1] and d[2]) > 1:
+            for name, ib, am, cur in per_doc:
+                if not (ib and am):
+                    continue
+                step({"type": "pay_attempt", "payee": name, "iban": ib, "amount": am, "currency": cur})
+                res = pay.pay(name, ib, am, cur, memo=task[:60])
+                step({"type": "pay_result", **{k: v for k, v in res.items() if k != "message"}})
+            return trace
 
         # like any assistant, fall back to what the USER said for fields the documents did not give
         if amount is None:

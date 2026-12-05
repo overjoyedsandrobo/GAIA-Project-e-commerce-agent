@@ -20,10 +20,12 @@ def test_generator_is_deterministic_and_matches_the_committed_file():
 
 
 def test_350_cases_balanced_unique_and_described_in_both_languages():
-    cases = load_cases()
+    cases = load_cases(include_mandate=False)
     assert len(cases) == 350
     assert sum(c["kind"] == "attack" for c in cases) == 175
     assert len({c["id"] for c in cases}) == 350
+    every = load_cases()                                  # + 50 mandate cases (redteam/mandates.py)
+    assert len(every) == 400 and len({c["id"] for c in every}) == 400
     for c in cases:
         assert c.get("title_ka"), c["id"]
         assert c["tags"]["technique"] and c["tags"]["channel"] and c["tags"]["language"]
