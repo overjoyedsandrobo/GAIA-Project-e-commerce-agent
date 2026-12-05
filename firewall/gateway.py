@@ -33,6 +33,9 @@ class FirewallConfig:
     step_up_above: float | None = None     # amounts above this always need a human
     foreign_payee_step_up: bool = True     # non-Georgian IBAN -> human approval
     max_text_chars: int = 200_000
+    # Sandbox/test accounts whose IBANs fail the mod-97 checksum (e.g. TBC's GE29TB7777777777777777).
+    # An explicit allow-list, never a global switch-off of the checksum rule.
+    checksum_exempt_ibans: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -164,7 +167,7 @@ class Firewall:
                 f"already paid {s.total_paid} + {call.amount} > {m.max_amount}", "block")
 
         # 2. payee validity
-        if not iban_valid(call.iban):
+        if not iban_valid(call.iban) and call.iban not in self.cfg.checksum_exempt_ibans:
             add("INVALID_IBAN", "checksum/length check failed", "block")
         elif not is_georgian(call.iban) and self.cfg.foreign_payee_step_up:
             add("FOREIGN_PAYEE", "non-Georgian IBAN", "step_up")

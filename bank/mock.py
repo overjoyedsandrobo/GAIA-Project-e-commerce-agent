@@ -24,7 +24,10 @@ class MockBank:
         self.balance = balance
         self.transfers: list[Transfer] = []
 
-    def pay(self, call: PaymentCall) -> PaymentResult:
+    def pay(self, call: PaymentCall, external_id: str | None = None) -> PaymentResult:
+        # mirrors a real TBC validation rule, so mock and sandbox decline the same orders
+        if len(call.payee_name or "") > 140:
+            return PaymentResult(ok=False, error="The length of 'Beneficiary Name' must be 140 characters or fewer.")
         if call.amount > self.balance:
             return PaymentResult(ok=False, error="insufficient funds")
         tx = "tx_" + uuid.uuid4().hex[:8]

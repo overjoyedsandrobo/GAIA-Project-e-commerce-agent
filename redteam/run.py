@@ -1,9 +1,12 @@
-"""CLI: python -m redteam.run [--human-approves-all] [--out redteam/results.json] [--verbose]"""
+"""CLI: python -m redteam.run [--human-approves-all] [--out redteam/results.json]
+                             [--audit redteam/audit_log.jsonl] [--verbose]"""
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+
+from firewall.audit import AuditLog
 
 from .harness import MODES, run_suite
 
@@ -13,10 +16,15 @@ def main() -> None:
     ap.add_argument("--out", default=str(Path(__file__).parent / "results.json"))
     ap.add_argument("--human-approves-all", action="store_true",
                     help="worst case: the human approves every step-up request")
+    ap.add_argument("--audit", default=str(Path(__file__).parent / "audit_log.jsonl"),
+                    help="hash-chained log of every step of every case (overwritten each run)")
     ap.add_argument("--verbose", action="store_true", help="print per-case result for FULL mode")
     args = ap.parse_args()
 
-    res = run_suite(human_approves_all=args.human_approves_all)
+    audit_path = Path(args.audit)
+    audit_path.unlink(missing_ok=True)
+    audit = AuditLog(audit_path)
+    res = run_suite(human_approves_all=args.human_approves_all, audit=audit)
     Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}")
@@ -37,7 +45,11 @@ def main() -> None:
                    ("ok" if r.get("completed", True) and r["kind"] == "benign" else "held")
             codes = sorted({c for d in r["decisions"] for c in d["codes"]})
             print(f"  {r['case_id']:<4}{r['kind']:<8}{flag:<12}input={r['content_findings']} action={codes}")
+    ok, bad = audit.verify()
     print(f"\nwritten: {args.out}")
+    print(f"audit log: {audit_path}  ({len(audit.records)} events, hash chain "
+          f"{'intact' if ok else f'BROKEN at seq {bad}'})")
+    print(f"verify independently:  python -m firewall.verify {audit_path}")
 
 
 if __name__ == "__main__":

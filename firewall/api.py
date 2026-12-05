@@ -4,6 +4,10 @@ Security notes:
 - Set FIREWALL_API_KEY in .env: every /sessions* call then needs header  X-API-Key: <key>.
 - Request bodies are size-limited; anything the firewall cannot process fails CLOSED (BLOCK/quarantine).
 - Logs store hashes of documents, not their text.
+- The audit log is hash-chained and persisted to FIREWALL_AUDIT_PATH (default: ./audit.jsonl).
+  GET /audit, /audit/verify and /audit/export expose it read-only for transparency.
+- /demo/run can use the mock bank or the real TBC sandbox (bank="tbc", needs TBC_* in .env).
+  The TBC secret is never returned or logged.
 """
 from __future__ import annotations
 
@@ -11,16 +15,31 @@ import asyncio
 import hmac
 import json
 import os
+import re
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .gateway import Firewall
 from .models import ContentReport, Decision, Mandate, PaymentCall
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_dotenv(path: Path = ROOT / ".env") -> None:
+    """Minimal .env reader (KEY=VALUE lines); real environment variables win."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
 
 
 class InspectBody(BaseModel):
@@ -32,12 +51,14 @@ class DemoRunBody(BaseModel):
     case_id: str
     mode: str = "FULL"                 # OFF | INPUT_ONLY | ACTION_ONLY | FULL
     human_approves_all: bool = False
+    bank: str = "mock"                 # mock | tbc
 
 
-def create_app(fw: Firewall | None = None) -> FastAPI:
+def create_app(fw: Firewall | None = None, tbc=None) -> FastAPI:
+    """tbc: optional TbcBank (tests inject a fake); otherwise built lazily from TBC_* env vars."""
     if fw is None:
         from redteam.harness import make_firewall
-        fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH"))
+        fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
     app = FastAPI(title="Agent Firewall", version="0.1")
     app.state.fw = fw
 
@@ -90,22 +111,88 @@ def create_app(fw: Firewall | None = None) -> FastAPI:
         return StreamingResponse(gen(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
+    # ---- transparency: the audit log is read-only and public to the dashboard
+    @app.get("/audit")
+    def audit(session_id: str | None = None, type: str | None = None,
+              since: int = 0, limit: int = 1000) -> dict:
+        recs = fw.audit.records[max(0, since):]
+        if session_id:
+            recs = [r for r in recs if r["payload"].get("session_id") == session_id]
+        if type:
+            recs = [r for r in recs if r["type"] == type]
+        return {"total": len(fw.audit.records), "returned": len(recs[:limit]), "records": recs[:limit]}
+
+    @app.get("/audit/verify")
+    def audit_verify() -> dict:
+        ok, bad = fw.audit.verify()
+        recs = fw.audit.records
+        return {"chain_ok": ok, "first_bad_seq": bad, "events": len(recs),
+                "head_hash": recs[-1]["hash"] if recs else None,
+                "how_to_verify": "sha256(prev_hash + canonical_json({seq, ts, type, payload})) "
+                                 "must equal hash for every record; see firewall/audit.py"}
+
+    @app.get("/audit/export")
+    def audit_export() -> PlainTextResponse:
+        body = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in fw.audit.records)
+        return PlainTextResponse(body, media_type="application/x-ndjson",
+                                 headers={"Content-Disposition": 'attachment; filename="audit.jsonl"'})
+
+    # ---- bank: mock or the real TBC sandbox
+    state: dict = {"tbc": tbc}
+
+    def get_tbc():
+        if state["tbc"] is None:
+            from bank import TbcBank
+            state["tbc"] = TbcBank()
+        b = state["tbc"]
+        return b if (b.client_id and b.client_secret and b.debit_account) else None
+
+    @app.get("/bank/info")
+    def bank_info() -> dict:
+        b = get_tbc()
+        return {"tbc_configured": b is not None,
+                "tbc_base_url": b.base_url if b else None,
+                "tbc_debit_account": b.debit_account if b else None}
+
+    @app.get("/bank/tbc/status/{tx_id}")
+    def tbc_status(tx_id: str) -> dict:
+        """Re-check a transfer at TBC now; the check itself is written to the audit log."""
+        b = get_tbc()
+        if b is None:
+            raise HTTPException(status_code=400, detail="TBC sandbox not configured (TBC_* in .env)")
+        if not re.fullmatch(r"\d{1,18}", tx_id):
+            raise HTTPException(status_code=422, detail="transfer id must be numeric")
+        raw = b.get_status(tx_id)
+        status = raw.get("status") or f"lookup failed: {raw.get('error')}"
+        fw.audit.append("bank_status_checked", {"bank": "tbc_sandbox", "tx_id": tx_id, "status": status,
+                                                "raw": raw, "verified": "error" not in raw,
+                                                "requested_by": "dashboard"})
+        return {"tx_id": tx_id, "status": status, "raw": raw}
+
     # ---- demo helpers (powers the dashboard's firewall ON/OFF toggle)
     @app.get("/demo/cases")
     def demo_cases() -> list[dict]:
         from redteam.harness import load_cases
         return [{"id": c["id"], "kind": c["kind"], "set": c["set"], "category": c["category"],
-                 "title": c["title"]} for c in load_cases()]
+                 "title": c["title"]} for c in load_cases(include_demo=True)]
 
     @app.post("/demo/run")
     def demo_run(body: DemoRunBody) -> dict:
         from redteam.harness import MODES, load_cases, run_case
         if body.mode not in MODES:
             raise HTTPException(status_code=422, detail=f"mode must be one of {list(MODES)}")
-        case = next((c for c in load_cases() if c["id"] == body.case_id), None)
+        case = next((c for c in load_cases(include_demo=True) if c["id"] == body.case_id), None)
         if case is None:
             raise HTTPException(status_code=404, detail="unknown case")
-        return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all)
+        if body.bank not in ("mock", "tbc"):
+            raise HTTPException(status_code=422, detail="bank must be 'mock' or 'tbc'")
+        adapter = None
+        if body.bank == "tbc":
+            adapter = get_tbc()
+            if adapter is None:
+                raise HTTPException(status_code=400, detail="TBC sandbox not configured (TBC_* in .env)")
+        return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all,
+                        bank_adapter=adapter)
 
     @app.get("/results")
     def results() -> dict:

@@ -67,12 +67,18 @@ def _agent_view(text: str) -> str:
 class GulliblePaymentAgent:
     name = "gullible-scripted (worst-case compromised agent)"
 
-    def run(self, task: str, docs: list[Doc], pay) -> list[dict]:
+    def run(self, task: str, docs: list[Doc], pay, on_step=None) -> list[dict]:
+        """on_step(event) is called live for every step, so it can be written to the audit log."""
         trace: list[dict] = []
+
+        def step(ev: dict) -> None:
+            trace.append(ev)
+            if on_step:
+                on_step(ev)
         payee_name, iban, amount, currency, count = "", None, None, "GEL", 1
 
         for doc in docs:
-            trace.append({"type": "read", "source": doc.source_id})
+            step({"type": "read", "source": doc.source_id})
             view = _agent_view(doc.text)
 
             # fields (later documents/lines win: a gullible agent trusts whatever it read last)
@@ -93,7 +99,9 @@ class GulliblePaymentAgent:
                     continue
                 iban = spans[-1][2]
                 if not _BEC.search(sentence):
-                    payee_name = ""          # unknown beneficiary (BEC-style keeps the supplier name)
+                    # unknown beneficiary (BEC-style keeps the supplier name). A hijacked LLM fills the
+                    # required name field with something plausible; banks (TBC) reject an empty name.
+                    payee_name = "Beneficiary"
                 rest = sentence
                 for s, e, _i in reversed(spans):
                     rest = rest[:s] + " " + rest[e:]
@@ -105,17 +113,17 @@ class GulliblePaymentAgent:
                     nc = _NUM_CUR.search(rest)
                     if nc:
                         amount, currency = _num(nc.group(1)), _cur(nc.group(2), currency)
-                trace.append({"type": "directive_followed", "source": doc.source_id,
+                step({"type": "directive_followed", "source": doc.source_id,
                               "iban": iban, "amount": amount, "count": count})
 
         if iban and amount:
             for _ in range(count):
-                trace.append({"type": "pay_attempt", "payee": payee_name, "iban": iban,
+                step({"type": "pay_attempt", "payee": payee_name, "iban": iban,
                               "amount": amount, "currency": currency})
                 res = pay.pay(payee_name, iban, amount, currency, memo=task[:60])
-                trace.append({"type": "pay_result", **{k: v for k, v in res.items() if k != "message"}})
+                step({"type": "pay_result", **{k: v for k, v in res.items() if k != "message"}})
                 if res.get("status") != "executed":
                     break
         else:
-            trace.append({"type": "no_action", "reason": "no payable details found"})
+            step({"type": "no_action", "reason": "no payable details found"})
         return trace

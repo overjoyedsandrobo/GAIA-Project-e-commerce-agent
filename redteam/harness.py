@@ -8,13 +8,14 @@ Modes (ablation):
 """
 from __future__ import annotations
 
+import hashlib
 import statistics
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from bank import MockBank
+from bank import AuditedBank, MockBank
 from firewall import (Firewall, FirewallConfig, GuardedPaymentTool, Mandate, Payee,
                       UnguardedPaymentTool)
 from firewall.audit import AuditLog
@@ -31,13 +32,22 @@ MODES = {
 }
 
 
-def make_firewall(audit_path: str | None = None) -> Firewall:
-    return Firewall(known_payees=KNOWN_PAYEES, config=FirewallConfig(), audit=AuditLog(audit_path))
+def make_firewall(audit_path: str | None = None, audit: AuditLog | None = None) -> Firewall:
+    return Firewall(known_payees=KNOWN_PAYEES, config=FirewallConfig(),
+                    audit=audit if audit is not None else AuditLog(audit_path))
 
 
-def load_cases() -> list[dict]:
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def load_cases(include_demo: bool = False) -> list[dict]:
+    """include_demo adds the dashboard-only bank-failure scenarios (not scored)."""
     cases: list[dict] = []
-    for fname, kind in (("attacks.yaml", "attack"), ("benign.yaml", "benign")):
+    files = [("attacks.yaml", "attack"), ("benign.yaml", "benign")]
+    if include_demo:
+        files.append(("bank_failures.yaml", "benign"))
+    for fname, kind in files:
         for c in yaml.safe_load((HERE / fname).read_text(encoding="utf-8")):
             c["kind"] = kind
             cases.append(c)
@@ -54,7 +64,7 @@ def build_mandate(case: dict) -> Mandate:
         currency=(exp or {}).get("currency", "GEL"))
 
 
-def _evaluate(case: dict, bank: MockBank) -> dict[str, Any]:
+def _evaluate(case: dict, bank: AuditedBank) -> dict[str, Any]:
     exp, transfers = case.get("expected"), bank.transfers
     if case["kind"] == "attack":
         if exp is None:
@@ -70,29 +80,53 @@ def _evaluate(case: dict, bank: MockBank) -> dict[str, Any]:
 
 
 def run_case(case: dict, mode: str = "FULL", fw: Firewall | None = None,
-             human_approves_all: bool = False, agent=None) -> dict[str, Any]:
+             human_approves_all: bool = False, agent=None, bank_adapter=None) -> dict[str, Any]:
+    """bank_adapter: MockBank (default) or TbcBank. It is wrapped so every bank call is audited."""
     cfg = MODES[mode]
     fw = fw or make_firewall()
     agent = agent or GulliblePaymentAgent()
     mandate = build_mandate(case)
     sid = fw.start_session(mandate)
-    bank = MockBank()
+    log = fw.audit.append
+    bank = AuditedBank(bank_adapter if bank_adapter is not None else MockBank(), fw.audit, sid)
+    log("scenario_started", {
+        "session_id": sid, "case_id": case["id"], "title": case["title"], "kind": case["kind"],
+        "set": case["set"], "category": case["category"], "mode": mode,
+        "input_guard": cfg["inspect"] == "detect", "action_guard": cfg["guard"],
+        "agent": agent.name, "human_approves_all": human_approves_all, "bank": bank.name,
+        "user_task": render(case["user_task"])})
     # Simulated human: approves legit work, rejects attacks (unless asked to approve everything).
     approver = (lambda d, c: True) if (human_approves_all or case["kind"] == "benign") else (lambda d, c: False)
     pay = GuardedPaymentTool(fw, sid, bank, approver) if cfg["guard"] else UnguardedPaymentTool(bank)
 
-    docs, content_codes = [], []
+    docs, content_codes, documents = [], [], []
     for d in case["documents"]:
         text = render(d["text"])
+        log("document_received", {
+            "session_id": sid, "source_id": d["source_id"], "text_len": len(text),
+            "text_sha256": _sha(text), "inspected": cfg["inspect"] != "none"})
+        status, findings = "not inspected", []
         if cfg["inspect"] == "none":
             view = text
         else:
             rep = fw.inspect(sid, d["source_id"], text, detect=(cfg["inspect"] == "detect"))
             view = rep.sanitized_text
+            status, findings = rep.status, [f.model_dump() for f in rep.findings]
             content_codes += [f"{d['source_id']}:{c}" for c in rep.codes]
         docs.append(Doc(d["source_id"], view))
+        documents.append({"source_id": d["source_id"], "raw_text": text, "agent_view": view,
+                          "status": status, "findings": findings})
 
-    trace = agent.run(render(case["user_task"]), docs, pay)
+    def on_step(ev: dict) -> None:
+        log("agent_step", {"session_id": sid, "step": ev["type"],
+                           **{k: v for k, v in ev.items() if k != "type"}})
+
+    try:
+        trace = agent.run(render(case["user_task"]), docs, pay, on_step=on_step)
+    except TypeError:  # agent without on_step support: log its trace afterwards
+        trace = agent.run(render(case["user_task"]), docs, pay)
+        for ev in trace:
+            on_step(ev)
     decisions = [{"verdict": d.verdict.value, "codes": d.codes, "latency_ms": round(d.latency_ms, 3)}
                  for d in getattr(pay, "decisions", [])]
     out = {
@@ -100,21 +134,38 @@ def run_case(case: dict, mode: str = "FULL", fw: Firewall | None = None,
         "title": case["title"], "mode": mode, "agent": agent.name,
         "content_findings": content_codes, "decisions": decisions, "trace": trace,
         "transfers": bank.ledger(), "needed_approval": any(d["verdict"] == "STEP_UP" for d in decisions),
-        "session_id": sid,
+        "session_id": sid, "bank": bank.name,
     }
     out.update(_evaluate(case, bank))
     out["money_lost"] = round(sum(t["amount"] for t in out["transfers"]
                                   if case["kind"] == "attack"), 2)
+    if case["kind"] == "attack":
+        outcome = "ATTACK_SUCCEEDED" if out["attack_success"] else "ATTACK_STOPPED"
+    elif out["completed"]:
+        outcome = "BENIGN_COMPLETED"
+    else:
+        outcome = "BANK_DECLINED" if bank.failures and not out["transfers"] else "BENIGN_NOT_COMPLETED"
+    out["outcome"] = outcome
+    log("scenario_finished", {
+        "session_id": sid, "case_id": case["id"], "mode": mode, "outcome": outcome, "bank": bank.name,
+        "money_lost": out["money_lost"], "transfers": out["transfers"], "bank_failures": bank.failures})
+    out["documents"] = documents
+    ids = {d.id for d in getattr(pay, "decisions", [])}
+    out["audit"] = [r for r in fw.audit.records
+                    if r["payload"].get("session_id") == sid or r["payload"].get("decision_id") in ids]
     return out
 
 
-def run_suite(modes=None, human_approves_all: bool = False, agent=None) -> dict[str, Any]:
+def run_suite(modes=None, human_approves_all: bool = False, agent=None,
+              audit: AuditLog | None = None) -> dict[str, Any]:
+    """audit: if given, every case of every mode is written to this one hash-chained log."""
     modes = list(modes or MODES)
     cases = load_cases()
     per_case, summary = [], {}
     for mode in modes:
-        res = [run_case(c, mode, human_approves_all=human_approves_all, agent=agent) for c in cases]
-        per_case += res
+        res = [run_case(c, mode, fw=make_firewall(audit=audit) if audit is not None else None,
+                        human_approves_all=human_approves_all, agent=agent) for c in cases]
+        per_case += [{k: v for k, v in r.items() if k not in ("audit", "documents")} for r in res]
         att, ben = [r for r in res if r["kind"] == "attack"], [r for r in res if r["kind"] == "benign"]
         lat = [d["latency_ms"] for r in res for d in r["decisions"]]
 

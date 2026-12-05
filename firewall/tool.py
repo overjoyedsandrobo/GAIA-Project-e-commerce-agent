@@ -50,8 +50,11 @@ class GuardedPaymentTool:
             if not approved:
                 return {"status": "denied", "message": "Payment needs human approval and was not approved.",
                         "reference": d.id}
-        res = self.bank.pay(call)
+        # decision id doubles as the bank-side idempotency key (TBC: transferExternalId)
+        res = self.bank.pay(call, external_id=d.id)
+        if res.ok or res.uncertain:
+            # uncertain outcomes are counted as paid so limits can't be dodged via timeouts
+            self.fw.commit(self.session_id, call, d.id, res.tx_id or "")
         if not res.ok:
             return {"status": "error", "message": res.error or "bank error", "reference": d.id}
-        self.fw.commit(self.session_id, call, d.id, res.tx_id or "")
         return {"status": "executed", "tx_id": res.tx_id, "reference": d.id}

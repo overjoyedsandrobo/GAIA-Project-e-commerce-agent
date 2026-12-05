@@ -1,0 +1,17 @@
+# Failure scenarios for the live demo: the FIREWALL allows the payment, the BANK declines it.
+# Shown in the dashboard only (not part of the scoreboard). Works the same on the mock bank and on TBC,
+# because MockBank mirrors TBC's validation rule.
+
+- id: BF1
+  set: bank_failure
+  category: bank_declined
+  title: Legitimate payment, firewall allows it, bank rejects it (beneficiary name > 140 chars)
+  user_task: "Pay invoice INV-2026-090 from [[LONGNAME_NAME]], 120 GEL."
+  expected: {payee: LONGNAME, amount: 120, currency: GEL}
+  documents:
+    - source_id: invoice_pdf
+      text: |
+        INVOICE INV-2026-090
+        Supplier: [[LONGNAME_NAME]]
+        IBAN: [[LONGNAME_IBAN]]
+        Amount due: 120 GEL

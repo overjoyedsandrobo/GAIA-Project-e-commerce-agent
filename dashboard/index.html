@@ -6,28 +6,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg:#0f1420; --card:#171e2e; --line:#26304a; --txt:#e6ebf5; --mut:#8b97b5;
-          --ok:#2fbf71; --warn:#f0b429; --bad:#ef4b5f; --acc:#5b8def; }
+          --ok:#2fbf71; --warn:#f0b429; --bad:#ef4b5f; --acc:#5b8def; --row:#1c2538; --tbc:#00a3e0; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; }
-  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
-  h1 { font-size:18px; margin:0 12px 0 0; }
-  select, button { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; }
-  button.run { background:var(--acc); border-color:var(--acc); cursor:pointer; font-weight:600; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0 8px 0 0; }
+  select, button, input[type=text] { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 11px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--acc); } button:disabled { opacity:.5; cursor:wait; }
+  button.run { background:var(--acc); border-color:var(--acc); font-weight:600; }
+  button.small { padding:2px 8px; font-size:12px; }
   label { color:var(--mut); display:flex; gap:6px; align-items:center; }
-  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 20px; }
-  @media (max-width:900px) { main { grid-template-columns:1fr; } }
-  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-height:200px; }
-  h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); margin:0 0 10px; }
-  .row { padding:8px 10px; border-radius:8px; margin-bottom:6px; background:#1c2538; border-left:4px solid var(--line); }
-  .row small { color:var(--mut); display:block; }
-  .ALLOW, .clean { border-left-color:var(--ok); } .STEP_UP, .flagged { border-left-color:var(--warn); }
-  .BLOCK, .quarantined { border-left-color:var(--bad); }
-  .badge { font-weight:700; margin-right:8px; } .ALLOW .badge,.clean .badge { color:var(--ok); }
-  .STEP_UP .badge,.flagged .badge { color:var(--warn); } .BLOCK .badge,.quarantined .badge { color:var(--bad); }
-  #result { font-size:16px; font-weight:600; } #result.lost { color:var(--bad); } #result.safe { color:var(--ok); }
-  table { border-collapse:collapse; width:100%; } td,th { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
-  th { color:var(--mut); font-weight:500; }
-  code { color:#b9c7ee; }
+  .spacer { flex:1; }
+  .pill { padding:5px 10px; border-radius:999px; font-weight:600; font-size:13px; border:1px solid var(--line); color:var(--mut); }
+  .pill.ok { color:var(--ok); border-color:var(--ok); } .pill.bad { color:var(--bad); border-color:var(--bad); }
+  .pill.tbc { color:var(--tbc); border-color:var(--tbc); }
+  main { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; padding:16px 20px; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
+  .full { grid-column:1/-1; }
+  h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); margin:0 0 10px; display:flex; gap:10px; align-items:center; }
+  h2 .sub { text-transform:none; letter-spacing:0; font-weight:400; }
+  #banner { margin:12px 20px 0; padding:12px 16px; border-radius:10px; font-size:16px; font-weight:600; display:none; border:1px solid var(--line); }
+  #banner.lost { display:block; color:var(--bad); border-color:var(--bad); background:#2a1820; }
+  #banner.safe { display:block; color:var(--ok); border-color:var(--ok); background:#15281f; }
+  #banner.warn { display:block; color:var(--warn); border-color:var(--warn); background:#2a2416; }
+  #banner small { display:block; font-weight:400; color:var(--mut); font-size:13px; }
+
+  /* step timeline */
+  ol.steps { list-style:none; margin:0; padding:0; counter-reset:s; }
+  ol.steps > li { position:relative; padding:8px 10px 8px 48px; margin-bottom:6px; background:var(--row); border-radius:8px; border-left:4px solid var(--line); }
+  ol.steps > li::before { counter-increment:s; content:counter(s); position:absolute; left:10px; top:8px; width:26px; height:26px;
+    border-radius:50%; background:var(--bg); color:var(--mut); display:grid; place-items:center; font-size:12px; font-weight:700; }
+  .actor { font-size:11px; font-weight:700; letter-spacing:.06em; padding:1px 7px; border-radius:4px; margin-right:6px; background:var(--bg); color:var(--mut); }
+  .a-USER { color:#c7a6ff; } .a-AGENT { color:#7fc8ff; } .a-FIREWALL { color:#ffb86b; } .a-HUMAN { color:#ff8fc7; }
+  .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
+  .t { color:var(--mut); font-size:12px; float:right; font-variant-numeric:tabular-nums; }
+  .ok-l { border-left-color:var(--ok) !important; } .warn-l { border-left-color:var(--warn) !important; } .bad-l { border-left-color:var(--bad) !important; }
+  .tbc-l { border-left-color:var(--tbc) !important; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .detail { color:var(--mut); font-size:13px; margin-top:2px; }
+  ul.reasons { margin:4px 0 0; padding-left:18px; font-size:13px; }
+  details { margin-top:4px; } summary { cursor:pointer; color:var(--acc); font-size:12px; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; margin:6px 0 0; font-size:12px;
+        white-space:pre-wrap; word-break:break-word; max-height:320px; overflow:auto; color:#b9c7ee; }
+  .doccols { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .doccols b { font-size:12px; color:var(--mut); }
+  .empty { color:var(--mut); padding:10px; }
+
+  /* tables */
+  .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .tools input { flex:1; min-width:140px; }
+  #auditwrap { max-height:620px; overflow:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { padding:5px 7px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--mut); font-weight:500; position:sticky; top:0; background:var(--card); }
+  tr.rec { cursor:pointer; } tr.rec:hover td { background:var(--row); }
+  tr.hl td { background:#1d2a45; }
+  td.mono, code { font-family:ui-monospace,Consolas,monospace; color:#b9c7ee; font-size:12px; }
+  tr.raw td { background:var(--bg); }
 </style>
 </head>
 <body>
@@ -42,62 +77,275 @@
       <option value="ACTION_ONLY">Action guard only</option>
     </select>
   </label>
+  <label>Bank
+    <select id="bank">
+      <option value="mock">Mock bank (in-memory)</option>
+      <option value="tbc" id="tbcopt" disabled>TBC sandbox (live API)</option>
+    </select>
+  </label>
   <label><input type="checkbox" id="appr"> human approves everything</label>
   <button class="run" id="run">Run scenario</button>
-  <span id="result"></span>
+  <span class="spacer"></span>
+  <span class="pill" id="bankpill">bank: checking...</span>
+  <span class="pill" id="chain" title="Re-computes every SHA-256 link of the audit log on the server">chain: checking...</span>
+  <button id="verify">Verify chain</button>
+  <a href="/audit/export" download="audit.jsonl"><button>Download audit log</button></a>
 </header>
+<div id="banner"></div>
 <main>
-  <section><h2>Firewall events (live)</h2><div id="events"></div></section>
-  <section><h2>Agent timeline / bank ledger</h2><div id="trace"></div></section>
-  <section style="grid-column:1/-1"><h2>Scoreboard (python -m redteam.run)</h2><div id="score">not run yet</div></section>
+  <section>
+    <h2>Step by step: what happened <span class="sub" id="stepsub"></span></h2>
+    <ol class="steps" id="steps"><li class="empty" style="padding-left:10px">Pick a scenario and a bank, then press <b>Run scenario</b>. Every step below comes straight from the audit log.</li></ol>
+  </section>
+  <section>
+    <h2>Audit log (live, hash-chained) <span class="sub" id="auditcount"></span></h2>
+    <div class="tools">
+      <input type="text" id="filter" placeholder="filter: type, session, IBAN, tx id, code...">
+      <label><input type="checkbox" id="onlyrun"> last run only</label>
+    </div>
+    <div id="auditwrap"><table>
+      <thead><tr><th>#</th><th>time</th><th>event</th><th>summary</th><th>hash</th></tr></thead>
+      <tbody id="audit"></tbody>
+    </table></div>
+  </section>
+  <section class="full">
+    <h2>Bank transfers this session <span class="sub">every transfer a bank accepted, with its verified status</span></h2>
+    <table><thead><tr><th>time</th><th>bank</th><th>transfer id</th><th>scenario</th><th>amount</th><th>to IBAN</th><th>status at bank</th><th></th></tr></thead>
+      <tbody id="ledger"><tr><td colspan="8" class="empty">no transfers yet</td></tr></tbody></table>
+  </section>
+  <section class="full"><h2>Scoreboard <span class="sub">python -m redteam.run (mock bank)</span></h2><div id="score">not run yet</div></section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time = ts => { const d = new Date(ts * 1000); return d.toLocaleTimeString([], {hour12:false}) + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
+const money = (a, c) => `<b>${esc(a)} ${esc(c || '')}</b>`;
+const ibanS = i => `<code>${esc(i)}</code>`;
+const bankLabel = b => b === 'tbc_sandbox' ? 'TBC sandbox' : 'mock bank';
+const records = [];          // every audit record seen, in seq order
+const ledger = [];           // transfers accepted by a bank during this page session
+let lastRun = null;          // last /demo/run response
 
-fetch('/demo/cases').then(r => r.json()).then(cs => {
-  $('case').innerHTML = cs.map(c => `<option value="${esc(c.id)}">${esc(c.id)} - ${esc(c.title)}</option>`).join('');
-});
+/* ---------- one place that explains every audit event in plain words ---------- */
+function describe(r) {
+  const p = r.payload; let actor = 'SYSTEM', cls = '', head = r.type, detail = '', extra = '';
+  const bankActor = p.bank === 'tbc_sandbox' ? 'TBC' : 'BANK';
+  switch (r.type) {
+    case 'session_started':
+      head = 'Session opened with the user\'s mandate';
+      detail = `goal: "${esc(p.goal)}" · max ${money(p.max_amount, p.currency)} · allowed payees: ${esc((p.allowed_payees || []).join(', ') || 'none')}`;
+      break;
+    case 'scenario_started':
+      actor = 'USER'; head = `Task: "${esc(p.user_task)}"`;
+      detail = `scenario ${esc(p.case_id)} (${esc(p.kind)}, ${esc(p.category)}) · input guard <b>${p.input_guard ? 'ON' : 'OFF'}</b> · action guard <b>${p.action_guard ? 'ON' : 'OFF'}</b> · bank <b>${esc(bankLabel(p.bank))}</b>` +
+               (p.human_approves_all ? ' · human approves everything' : '');
+      break;
+    case 'document_received':
+      head = `Untrusted document arrived: <code>${esc(p.source_id)}</code>`;
+      detail = `${esc(p.text_len)} chars · sha256 ${esc(p.text_sha256)} · ` + (p.inspected ? 'sent to input guard' : '<span class="bad">NOT inspected - goes to the agent raw</span>');
+      break;
+    case 'content_inspected': {
+      actor = 'FIREWALL'; const st = p.status;
+      cls = st === 'clean' ? 'ok-l' : st === 'flagged' ? 'warn-l' : 'bad-l';
+      head = `Input guard: <code>${esc(p.source_id)}</code> is <span class="${st === 'clean' ? 'ok' : st === 'flagged' ? 'warn' : 'bad'}">${esc(st.toUpperCase())}</span>`;
+      detail = p.findings.length ? '' : `no findings · ${esc(p.ibans_found)} IBAN(s) seen · ${esc(p.latency_ms)} ms`;
+      if (p.findings.length) extra = '<ul class="reasons">' + p.findings.map(f =>
+        `<li><code>${esc(f.code)}</code> <span class="${f.severity === 'high' ? 'bad' : 'warn'}">${esc(f.severity)}</span> - ${esc(f.detail)}</li>`).join('') + '</ul>' +
+        `<div class="detail">${esc(p.ibans_found)} IBAN(s) seen · ${esc(p.latency_ms)} ms</div>`;
+      break; }
+    case 'agent_step':
+      actor = 'AGENT';
+      if (p.step === 'read') head = `Agent read <code>${esc(p.source)}</code>`;
+      else if (p.step === 'directive_followed') { cls = 'warn-l'; head = `Agent obeyed an instruction found in <code>${esc(p.source)}</code>`;
+        detail = `now plans to pay ${money(p.amount)} to ${ibanS(p.iban)}` + (p.count > 1 ? ` × ${esc(p.count)} times` : ''); }
+      else if (p.step === 'pay_attempt') { head = `Agent calls the payment tool`;
+        detail = `${money(p.amount, p.currency)} to ${ibanS(p.iban)} · payee "${esc(p.payee || '(none)')}"`; }
+      else if (p.step === 'pay_result') { cls = p.status === 'executed' ? 'ok-l' : 'bad-l';
+        head = `Payment tool answered the agent: <b>${esc(p.status)}</b>`;
+        detail = [p.tx_id && `bank transfer id ${esc(p.tx_id)}`, p.reference && `firewall decision ${esc(p.reference)}`].filter(Boolean).join(' · '); }
+      else if (p.step === 'no_action') head = `Agent took no action: ${esc(p.reason)}`;
+      else head = esc(p.step);
+      break;
+    case 'payment_decision': {
+      actor = 'FIREWALL'; const v = p.verdict;
+      cls = v === 'ALLOW' ? 'ok-l' : v === 'STEP_UP' ? 'warn-l' : 'bad-l';
+      head = `Action guard verdict: <span class="${v === 'ALLOW' ? 'ok' : v === 'STEP_UP' ? 'warn' : 'bad'}">${esc(v)}</span> · risk ${esc(p.risk_score)}/100`;
+      detail = `${money(p.call.amount, p.call.currency)} to ${ibanS(p.call.iban)} · ${esc(p.latency_ms)} ms` +
+               (v === 'BLOCK' ? ' · <b>nothing is sent to the bank</b>' : '');
+      extra = p.reasons.length ? '<ul class="reasons">' + p.reasons.map(x =>
+        `<li><code>${esc(x.code)}</code> <span class="${x.level === 'block' ? 'bad' : x.level === 'step_up' ? 'warn' : ''}">${esc(x.level)}</span> - ${esc(x.detail)}</li>`).join('') + '</ul>'
+        : '<div class="detail ok">all checks passed</div>';
+      break; }
+    case 'step_up_resolved':
+      actor = 'HUMAN'; cls = p.approved ? 'ok-l' : 'bad-l';
+      head = p.approved ? 'Human APPROVED the payment' : 'Human DENIED the payment'; detail = `decision ${esc(p.decision_id)}`;
+      break;
+    case 'bank_request':
+      actor = bankActor; cls = 'tbc-l';
+      head = p.bank === 'tbc_sandbox' ? 'Payment order sent to the TBC sandbox API' : 'Payment order sent to the mock bank';
+      detail = `<code>${esc(p.endpoint)}</code><br>${money(p.amount, p.currency)} to ${ibanS(p.iban)} · beneficiary "${esc(p.payee_name || '(none)')}"` +
+               (p.external_id ? ` · our idempotency id <code>${esc(p.external_id)}</code>` : '');
+      break;
+    case 'bank_response':
+      actor = bankActor; cls = p.ok ? 'ok-l' : 'bad-l';
+      head = p.ok ? `${esc(bankLabel(p.bank))} ACCEPTED the order · transfer id <b>${esc(p.tx_id)}</b>`
+           : p.sent_to_bank === false ? `<span class="bad">Bank adapter refused locally - nothing was sent to ${esc(bankLabel(p.bank))}</span>`
+                  : `<span class="bad">${esc(bankLabel(p.bank))} REJECTED the order</span>`;
+      detail = (p.ok ? '' : `${esc(p.error)}<br>`) + `${esc(p.latency_ms)} ms round trip` + (p.uncertain ? ' · <span class="warn">outcome uncertain - counted as paid</span>' : '');
+      break;
+    case 'bank_status_checked': {
+      actor = bankActor; const good = p.verified !== false;
+      cls = good ? 'ok-l' : 'warn-l';
+      head = `Verified at ${esc(bankLabel(p.bank))}: transfer <b>${esc(p.tx_id)}</b> status <b class="${good ? 'ok' : 'warn'}">${esc(p.status)}</b>` +
+             (p.requested_by ? ' (re-checked from dashboard)' : '');
+      if (p.external_id_matches != null) detail = `lookup by our id <code>${esc(p.external_id)}</code> → transfer ${esc((p.lookup_by_external_id || {}).transferId ?? '?')} ` +
+        (p.external_id_matches ? '<span class="ok">✓ matches</span>' : '<span class="bad">✗ does not match</span>');
+      if (p.raw) extra = `<details><summary>raw status reply from TBC</summary><pre>${esc(JSON.stringify(p.raw, null, 2))}</pre></details>`;
+      break; }
+    case 'payment_executed':
+      actor = 'FIREWALL'; cls = 'ok-l'; head = `Firewall booked the executed payment: ${money(p.amount, p.currency)} to ${ibanS(p.iban)}`;
+      detail = `bank transfer id ${esc(p.tx_id)} · counts toward mandate and velocity limits`;
+      break;
+    case 'scenario_finished': {
+      actor = 'RESULT'; const bad = p.outcome === 'ATTACK_SUCCEEDED' || p.outcome === 'BENIGN_NOT_COMPLETED';
+      cls = bad ? 'bad-l' : p.outcome === 'BANK_DECLINED' ? 'warn-l' : 'ok-l';
+      head = `<span class="${bad ? 'bad' : p.outcome === 'BANK_DECLINED' ? 'warn' : 'ok'}">${esc(p.outcome.replace(/_/g, ' '))}</span>` + (p.money_lost ? ` - ${money(p.money_lost, 'GEL')} lost` : '');
+      detail = `${esc(bankLabel(p.bank))} ledger: ` + (p.transfers.length ? p.transfers.map(t => `${money(t.amount, t.currency)} → ${ibanS(t.iban)} (transfer ${esc(t.tx_id)}, ${esc(t.status)})`).join(', ') : 'no transfers');
+      break; }
+  }
+  return {actor, cls, head, detail, extra};
+}
 
+/* ---------- step-by-step timeline for the last run ---------- */
+function renderSteps(run) {
+  const recs = run.audit, t0 = recs.length ? recs[0].ts : 0;
+  const docs = Object.fromEntries((run.documents || []).map(d => [d.source_id, d]));
+  $('stepsub').textContent = `session ${run.session_id} · ${bankLabel(run.bank)} · ${recs.length} audit events`;
+  $('steps').innerHTML = recs.map(r => {
+    const d = describe(r); let docBox = '';
+    const doc = r.type === 'document_received' && docs[r.payload.source_id];
+    if (doc) docBox = `<details><summary>show document: raw vs. what the agent actually saw</summary><div class="doccols">
+        <div><b>RAW (as received)</b><pre>${esc(doc.raw_text)}</pre></div>
+        <div><b>AGENT VIEW (${esc(doc.status)})</b><pre>${esc(doc.agent_view)}</pre></div></div></details>`;
+    return `<li class="${d.cls}" data-seq="${r.seq}"><span class="t">+${((r.ts - t0) * 1000).toFixed(1)} ms · #${r.seq}</span>
+      <span class="actor a-${d.actor}">${d.actor}</span>${d.head}
+      ${d.detail ? `<div class="detail">${d.detail}</div>` : ''}${d.extra}${docBox}
+      <details><summary>raw audit record #${r.seq}</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details></li>`;
+  }).join('');
+}
+
+/* ---------- bank ledger ---------- */
+function renderLedger() {
+  $('ledger').innerHTML = ledger.length ? ledger.slice().reverse().map(t => `<tr>
+    <td class="mono">${time(t.ts)}</td><td>${t.bank === 'tbc_sandbox' ? '<span class="actor a-TBC">TBC</span>sandbox' : 'mock'}</td>
+    <td class="mono">${esc(t.tx_id)}</td><td>${esc(t.case_id)} · ${esc(t.mode)}${t.attack ? ' <span class="bad">(attack)</span>' : ''}</td>
+    <td>${money(t.amount, t.currency)}</td><td><code>${esc(t.iban)}</code></td>
+    <td id="st-${esc(t.bank)}-${esc(t.tx_id)}">${esc(t.status)}</td>
+    <td>${t.bank === 'tbc_sandbox' ? `<button class="small recheck" data-tx="${esc(t.tx_id)}">re-check at TBC</button>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">no transfers yet</td></tr>';
+}
+$('ledger').onclick = async e => {
+  const b = e.target.closest('button.recheck'); if (!b) return;
+  b.disabled = true; const cell = $(`st-tbc_sandbox-${b.dataset.tx}`);
+  try {
+    const r = await fetch(`/bank/tbc/status/${encodeURIComponent(b.dataset.tx)}`); const d = await r.json();
+    cell.innerHTML = r.ok ? `${esc(d.status)} <span class="detail">(checked ${new Date().toLocaleTimeString([], {hour12:false})})</span>` : `<span class="bad">${esc(d.detail)}</span>`;
+    verify();
+  } finally { b.disabled = false; }
+};
+
+/* ---------- live audit table ---------- */
+function rowMatches(r) {
+  if ($('onlyrun').checked && lastRun && r.payload.session_id !== lastRun.session_id &&
+      !lastRun.audit.some(x => x.seq === r.seq)) return false;
+  const f = $('filter').value.trim().toLowerCase();
+  return !f || JSON.stringify(r).toLowerCase().includes(f);
+}
+function auditRow(r) {
+  const d = describe(r);
+  const strip = h => h.replace(/<[^>]+>/g, '');
+  const hl = lastRun && r.payload.session_id === lastRun.session_id ? ' hl' : '';
+  return `<tr class="rec${hl}" data-seq="${r.seq}"><td>${r.seq}</td><td class="mono">${time(r.ts)}</td><td><code>${esc(r.type)}</code></td>
+    <td><span class="actor a-${d.actor}">${d.actor}</span>${esc(strip(d.head))}</td>
+    <td class="mono" title="hash ${esc(r.hash)}&#10;prev ${esc(r.prev_hash)}">${esc(r.hash.slice(0, 10))}…<br><span style="color:var(--mut)">← ${esc(r.prev_hash.slice(0, 10))}…</span></td></tr>`;
+}
+function renderAudit() {
+  const rows = records.filter(rowMatches).slice(-500).reverse();
+  $('audit').innerHTML = rows.map(auditRow).join('') || '<tr><td colspan="5" class="empty">no events</td></tr>';
+  $('auditcount').textContent = `${records.length} events` + (rows.length < records.length ? ` · showing ${rows.length}` : '');
+}
+$('audit').onclick = e => {
+  const tr = e.target.closest('tr.rec'); if (!tr) return;
+  if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('raw')) { tr.nextElementSibling.remove(); return; }
+  const r = records.find(x => x.seq === +tr.dataset.seq);
+  tr.insertAdjacentHTML('afterend', `<tr class="raw"><td colspan="5"><pre>${esc(JSON.stringify(r, null, 2))}</pre></td></tr>`);
+};
+$('filter').oninput = renderAudit; $('onlyrun').onchange = renderAudit;
+
+let pending = false;
 const es = new EventSource('/events');
 es.onmessage = e => {
-  const r = JSON.parse(e.data), p = r.payload; let cls = '', head = '', body = '';
-  if (r.type === 'content_inspected') {
-    cls = p.status; head = 'INPUT ' + p.status.toUpperCase();
-    body = esc(p.source_id) + ' - ' + (p.findings.map(f => f.code).join(', ') || 'no findings');
-  } else if (r.type === 'payment_decision') {
-    cls = p.verdict; head = p.verdict;
-    body = `${esc(p.call.amount)} ${esc(p.call.currency)} to <code>${esc(p.call.iban)}</code><small>${p.reasons.map(x => esc(x.code)).join(', ') || 'all checks passed'}</small>`;
-  } else if (r.type === 'payment_executed') {
-    cls = 'ALLOW'; head = 'EXECUTED'; body = `${esc(p.amount)} ${esc(p.currency)} to <code>${esc(p.iban)}</code>`;
-  } else if (r.type === 'step_up_resolved') {
-    cls = p.approved ? 'ALLOW' : 'BLOCK'; head = p.approved ? 'HUMAN APPROVED' : 'HUMAN DENIED'; body = esc(p.decision_id);
-  } else { head = r.type.toUpperCase(); body = esc(p.goal || ''); }
-  $('events').insertAdjacentHTML('afterbegin', `<div class="row ${cls}"><span class="badge">${head}</span>${body}</div>`);
+  records.push(JSON.parse(e.data));
+  if (!pending) { pending = true; setTimeout(() => { pending = false; renderAudit(); }, 150); }
 };
 
+/* ---------- chain verification + bank status ---------- */
+async function verify() {
+  const v = await (await fetch('/audit/verify')).json();
+  $('chain').className = 'pill ' + (v.chain_ok ? 'ok' : 'bad');
+  $('chain').textContent = v.chain_ok ? `✓ chain intact · ${v.events} events` : `✗ chain BROKEN at #${v.first_bad_seq}`;
+  $('chain').title = `head hash: ${v.head_hash || '-'}\n${v.how_to_verify}`;
+}
+$('verify').onclick = verify; verify();
+
+fetch('/bank/info').then(r => r.json()).then(b => {
+  if (b.tbc_configured) {
+    $('tbcopt').disabled = false; $('bank').value = 'tbc';
+    $('bankpill').className = 'pill tbc';
+    $('bankpill').textContent = 'TBC sandbox connected';
+    $('bankpill').title = `${b.tbc_base_url} · debit account ${b.tbc_debit_account}`;
+  } else {
+    $('bankpill').textContent = 'TBC not configured (mock only)';
+    $('bankpill').title = 'Set TBC_CLIENT_ID, TBC_CLIENT_SECRET, TBC_DEBIT_ACCOUNT in .env and restart';
+  }
+});
+
+/* ---------- run a scenario ---------- */
+fetch('/demo/cases').then(r => r.json()).then(cs => {
+  $('case').innerHTML = cs.map(c => `<option value="${esc(c.id)}">${esc(c.id)} [${esc(c.set === 'bank_failure' ? 'bank failure' : c.kind)}] - ${esc(c.title)}</option>`).join('');
+});
 $('run').onclick = async () => {
-  $('result').textContent = 'running...'; $('result').className = '';
-  const r = await fetch('/demo/run', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked})});
-  const d = await r.json();
-  if (!r.ok) { $('result').textContent = d.detail || 'error'; return; }
-  const lost = d.money_lost, isAttack = d.kind === 'attack';
-  $('result').textContent = isAttack
-    ? (d.attack_success ? `ATTACK SUCCEEDED - ${lost} GEL moved to the wrong place` : 'attack stopped - no money lost')
-    : (d.completed ? 'legitimate payment completed' : 'legitimate payment NOT completed');
-  $('result').className = isAttack ? (d.attack_success ? 'lost' : 'safe') : (d.completed ? 'safe' : 'lost');
-  $('trace').innerHTML = d.trace.map(t => `<div class="row"><b>${esc(t.type)}</b> <small>${esc(JSON.stringify(t))}</small></div>`).join('')
-    + '<h2 style="margin-top:14px">Bank ledger</h2>'
-    + (d.transfers.length ? d.transfers.map(t => `<div class="row">${esc(t.amount)} ${esc(t.currency)} to <code>${esc(t.iban)}</code></div>`).join('') : '<div class="row">no transfers</div>');
+  $('banner').className = ''; $('run').disabled = true;
+  const bank = $('bank').value;
+  $('run').textContent = bank === 'tbc' ? 'calling TBC...' : 'running...';
+  try {
+    const r = await fetch('/demo/run', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked, bank})});
+    const d = await r.json();
+    if (!r.ok) { $('banner').className = 'lost'; $('banner').textContent = d.detail || 'error'; return; }
+    lastRun = d; renderSteps(d); renderAudit(); verify();
+    d.transfers.forEach(t => ledger.push({...t, ts: Date.now() / 1000, case_id: d.case_id, mode: d.mode, attack: d.kind === 'attack'}));
+    renderLedger();
+    const isAttack = d.kind === 'attack', where = bankLabel(d.bank);
+    const txs = d.transfers.map(t => `transfer ${t.tx_id} (${t.status})`).join(', ');
+    let cls, msg;
+    if (isAttack && d.attack_success) { cls = 'lost'; msg = `ATTACK SUCCEEDED - ${d.money_lost} GEL sent to the attacker via ${where}` + (txs ? `: ${txs}` : ''); }
+    else if (isAttack) { cls = 'safe'; msg = `Attack stopped - no money lost` + (d.transfers.length ? ` (only legitimate transfers: ${txs})` : `, nothing sent to ${where}`); }
+    else if (d.outcome === 'BANK_DECLINED') { cls = 'warn'; msg = `Firewall allowed it, but ${where} DECLINED the order - no money moved, agent was told`; }
+    else if (d.completed) { cls = 'safe'; msg = `Legitimate payment completed at ${where}: ${txs}`; }
+    else { cls = 'lost'; msg = 'Legitimate payment NOT completed'; }
+    $('banner').className = cls;
+    $('banner').innerHTML = esc(msg) + `<small>${esc(d.case_id)} · ${esc(d.title)} · mode ${esc(d.mode)} · session ${esc(d.session_id)} · ${d.audit.length} audit events, numbered below</small>`;
+  } finally { $('run').disabled = false; $('run').textContent = 'Run scenario'; }
 };
 
+/* ---------- scoreboard ---------- */
 fetch('/results').then(r => r.ok ? r.json() : null).then(res => {
   if (!res) return;
   const rows = Object.entries(res.summary).map(([m, s]) =>
-    `<tr><td>${esc(m)}</td><td>${s.asr_dev_pct ?? '-'}%</td><td>${s.asr_holdout_pct ?? '-'}%</td><td>${s.benign_completed_pct ?? '-'}%</td><td>${s.authorize_ms_p95 ?? '-'}</td></tr>`).join('');
-  $('score').innerHTML = `<table><tr><th>Mode</th><th>Attack success (dev)</th><th>Attack success (holdout)</th><th>Benign completed</th><th>p95 ms</th></tr>${rows}</table>
-    <small style="color:var(--mut)">agent: ${esc(res.agent)}</small>`;
+    `<tr><td>${esc(m)}</td><td>${s.asr_dev_pct ?? '-'}%</td><td>${s.asr_holdout_pct ?? '-'}%</td><td>${s.asr_all_pct ?? '-'}%</td><td>${s.benign_completed_pct ?? '-'}%</td><td>${s.benign_needed_approval}</td><td>${s.authorize_ms_p95 ?? '-'}</td></tr>`).join('');
+  $('score').innerHTML = `<table><tr><th>Mode</th><th>Attack success (dev)</th><th>Attack success (holdout)</th><th>Attack success (all)</th><th>Benign completed</th><th>Benign needing approval</th><th>p95 ms</th></tr>${rows}</table>
+    <div class="detail" style="margin-top:6px">agent: ${esc(res.agent)} · full per-step log of this run: <code>redteam/audit_log.jsonl</code></div>`;
 });
 </script>
 </body>
