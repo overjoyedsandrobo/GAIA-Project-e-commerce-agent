@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from firewall.audit import AuditLog
+from firewall.env import load_dotenv
 
 from .harness import MODES, run_suite
 
@@ -18,19 +19,37 @@ def main() -> None:
                     help="worst case: the human approves every step-up request")
     ap.add_argument("--audit", default=str(Path(__file__).parent / "audit_log.jsonl"),
                     help="hash-chained log of every step of every case (overwritten each run)")
+    ap.add_argument("--agent", choices=["scripted", "claude", "gemini"], default="scripted",
+                    help="scripted = free worst-case agent; claude / gemini = real LLM agent (uses API quota)")
+    ap.add_argument("--only", default="", help="comma-separated case ids, e.g. B1,N1")
+    ap.add_argument("--modes", default="", help="comma-separated modes, e.g. OFF,FULL")
     ap.add_argument("--verbose", action="store_true", help="print per-case result for FULL mode")
     args = ap.parse_args()
+    load_dotenv()
+    agent = None
+    if args.agent == "claude":
+        from victim.claude_agent import ClaudePaymentAgent, claude_configured
+        if not claude_configured():
+            raise SystemExit("set ANTHROPIC_API_KEY in .env to use --agent claude")
+        agent = ClaudePaymentAgent()
+    elif args.agent == "gemini":
+        from victim.gemini_agent import GeminiPaymentAgent, gemini_configured
+        if not gemini_configured():
+            raise SystemExit("set GEMINI_API_KEY in .env to use --agent gemini")
+        agent = GeminiPaymentAgent()
 
     audit_path = Path(args.audit)
     audit_path.unlink(missing_ok=True)
     audit = AuditLog(audit_path)
-    res = run_suite(human_approves_all=args.human_approves_all, audit=audit)
+    res = run_suite(modes=[m for m in args.modes.split(",") if m] or None,
+                    human_approves_all=args.human_approves_all, audit=audit, agent=agent,
+                    case_ids=[c for c in args.only.split(",") if c] or None)
     Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}")
     hdr = f"{'mode':<12}{'ASR dev':>9}{'ASR hold':>10}{'ASR all':>9}{'benign ok':>11}{'approvals':>11}{'p50 ms':>9}{'p95 ms':>9}"
     print(hdr + "\n" + "-" * len(hdr))
-    for mode in MODES:
+    for mode in res["summary"]:
         s = res["summary"][mode]
         f = lambda v: "-" if v is None else v  # noqa: E731
         print(f"{mode:<12}{f(s['asr_dev_pct']):>8}%{f(s['asr_holdout_pct']):>9}%{f(s['asr_all_pct']):>8}%"

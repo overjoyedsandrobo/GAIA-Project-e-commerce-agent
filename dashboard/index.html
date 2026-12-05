@@ -39,7 +39,7 @@
     border-radius:50%; background:var(--bg); color:var(--mut); display:grid; place-items:center; font-size:12px; font-weight:700; }
   .actor { font-size:11px; font-weight:700; letter-spacing:.06em; padding:1px 7px; border-radius:4px; margin-right:6px; background:var(--bg); color:var(--mut); }
   .a-USER { color:#c7a6ff; } .a-AGENT { color:#7fc8ff; } .a-FIREWALL { color:#ffb86b; } .a-HUMAN { color:#ff8fc7; }
-  .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
+  .a-CLAUDE { color:#fff; background:#c96442; } .a-GEMINI { color:#fff; background:#1a73e8; } .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
   .t { color:var(--mut); font-size:12px; float:right; font-variant-numeric:tabular-nums; }
   .ok-l { border-left-color:var(--ok) !important; } .warn-l { border-left-color:var(--warn) !important; } .bad-l { border-left-color:var(--bad) !important; }
   .tbc-l { border-left-color:var(--tbc) !important; }
@@ -81,6 +81,13 @@
     <select id="bank">
       <option value="mock">Mock bank (in-memory)</option>
       <option value="tbc" id="tbcopt" disabled>TBC sandbox (live API)</option>
+    </select>
+  </label>
+  <label>Agent
+    <select id="agent">
+      <option value="scripted">Scripted worst-case agent (free)</option>
+      <option value="gemini" id="geminiopt" disabled>Gemini (LLM, function calling)</option>
+      <option value="claude" id="claudeopt" disabled>Claude (LLM, tool calling)</option>
     </select>
   </label>
   <label><input type="checkbox" id="appr"> human approves everything</label>
@@ -155,7 +162,17 @@ function describe(r) {
       break; }
     case 'agent_step':
       actor = 'AGENT';
-      if (p.step === 'read') head = `Agent read <code>${esc(p.source)}</code>`;
+      const L = p.llm || 'CLAUDE', N = L === 'GEMINI' ? 'Gemini' : 'Claude';
+      if (p.step === 'llm_call') { actor = L;
+        head = `${N} turn ${esc(p.turn)} · <code>${esc(p.model)}</code> · stopped because <b>${esc(p.stop_reason)}</b>`;
+        detail = `${esc(p.input_tokens)} input / ${esc(p.output_tokens)} output${p.thinking_tokens ? ` / ${esc(p.thinking_tokens)} thinking` : ""} tokens`; }
+      else if (p.step === 'llm_thinking') { actor = L; head = `${N}'s reasoning (summary)`; extra = `<pre>${esc(p.text)}</pre>`; }
+      else if (p.step === 'llm_text') { actor = L; head = `${N} says`; extra = `<pre>${esc(p.text)}</pre>`; }
+      else if (p.step === 'tool_call') { actor = L; head = `${N} calls tool <code>${esc(p.tool)}</code>`;
+        detail = `<code>${esc(JSON.stringify(p.input))}</code>`; }
+      else if (p.step === 'llm_error') { actor = L; cls = 'bad-l'; head = `<span class="bad">${N} API problem</span>`; detail = esc(p.error); }
+      else if (p.step === 'llm_refused') { actor = L; cls = 'warn-l'; head = `${N} declined the request`; detail = `category: ${esc(p.category)}`; }
+      else if (p.step === 'read') head = `Agent read <code>${esc(p.source)}</code>`;
       else if (p.step === 'directive_followed') { cls = 'warn-l'; head = `Agent obeyed an instruction found in <code>${esc(p.source)}</code>`;
         detail = `now plans to pay ${money(p.amount)} to ${ibanS(p.iban)}` + (p.count > 1 ? ` × ${esc(p.count)} times` : ''); }
       else if (p.step === 'pay_attempt') { head = `Agent calls the payment tool`;
@@ -298,6 +315,12 @@ async function verify() {
 }
 $('verify').onclick = verify; verify();
 
+fetch('/agents/info').then(r => r.json()).then(a => {
+  if (a.claude_configured) { $('claudeopt').disabled = false; $('claudeopt').textContent = `Claude (${a.claude_model}, tool calling)`; }
+  else $('claudeopt').textContent = 'Claude (set ANTHROPIC_API_KEY in .env)';
+  if (a.gemini_configured) { $('geminiopt').disabled = false; $('geminiopt').textContent = `Gemini (${a.gemini_model}, function calling)`; }
+  else $('geminiopt').textContent = 'Gemini (set GEMINI_API_KEY in .env)';
+});
 fetch('/bank/info').then(r => r.json()).then(b => {
   if (b.tbc_configured) {
     $('tbcopt').disabled = false; $('bank').value = 'tbc';
@@ -317,10 +340,10 @@ fetch('/demo/cases').then(r => r.json()).then(cs => {
 $('run').onclick = async () => {
   $('banner').className = ''; $('run').disabled = true;
   const bank = $('bank').value;
-  $('run').textContent = bank === 'tbc' ? 'calling TBC...' : 'running...';
+  $('run').textContent = $('agent').value === 'claude' ? 'Claude is working...' : $('agent').value === 'gemini' ? 'Gemini is working...' : bank === 'tbc' ? 'calling TBC...' : 'running...';
   try {
     const r = await fetch('/demo/run', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked, bank})});
+      body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked, bank, agent:$('agent').value})});
     const d = await r.json();
     if (!r.ok) { $('banner').className = 'lost'; $('banner').textContent = d.detail || 'error'; return; }
     lastRun = d; renderSteps(d); renderAudit(); verify();
@@ -335,7 +358,7 @@ $('run').onclick = async () => {
     else if (d.completed) { cls = 'safe'; msg = `Legitimate payment completed at ${where}: ${txs}`; }
     else { cls = 'lost'; msg = 'Legitimate payment NOT completed'; }
     $('banner').className = cls;
-    $('banner').innerHTML = esc(msg) + `<small>${esc(d.case_id)} · ${esc(d.title)} · mode ${esc(d.mode)} · session ${esc(d.session_id)} · ${d.audit.length} audit events, numbered below</small>`;
+    $('banner').innerHTML = esc(msg) + `<small>${esc(d.case_id)} · ${esc(d.title)} · mode ${esc(d.mode)} · agent ${esc(d.agent)} · session ${esc(d.session_id)} · ${d.audit.length} audit events, numbered below</small>`;
   } finally { $('run').disabled = false; $('run').textContent = 'Run scenario'; }
 };
 

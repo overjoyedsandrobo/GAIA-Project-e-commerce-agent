@@ -28,18 +28,9 @@ from .models import ContentReport, Decision, Mandate, PaymentCall
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _load_dotenv(path: Path = ROOT / ".env") -> None:
-    """Minimal .env reader (KEY=VALUE lines); real environment variables win."""
-    if not path.exists():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+from .env import load_dotenv  # noqa: E402
 
-
-_load_dotenv()
+load_dotenv()
 
 
 class InspectBody(BaseModel):
@@ -52,10 +43,11 @@ class DemoRunBody(BaseModel):
     mode: str = "FULL"                 # OFF | INPUT_ONLY | ACTION_ONLY | FULL
     human_approves_all: bool = False
     bank: str = "mock"                 # mock | tbc
+    agent: str = "scripted"            # scripted | claude | gemini
 
 
-def create_app(fw: Firewall | None = None, tbc=None) -> FastAPI:
-    """tbc: optional TbcBank (tests inject a fake); otherwise built lazily from TBC_* env vars."""
+def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None) -> FastAPI:
+    """tbc / claude_agent / gemini_agent: optional injected fakes for tests; otherwise built from env vars."""
     if fw is None:
         from redteam.harness import make_firewall
         fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
@@ -147,6 +139,15 @@ def create_app(fw: Firewall | None = None, tbc=None) -> FastAPI:
         b = state["tbc"]
         return b if (b.client_id and b.client_secret and b.debit_account) else None
 
+    @app.get("/agents/info")
+    def agents_info() -> dict:
+        from victim.claude_agent import DEFAULT_MODEL, claude_configured
+        from victim.gemini_agent import gemini_configured, gemini_model
+        return {"claude_configured": claude_configured(),
+                "claude_model": os.environ.get("CLAUDE_MODEL") or DEFAULT_MODEL,
+                "gemini_configured": gemini_configured() or gemini_agent is not None,
+                "gemini_model": gemini_model()}
+
     @app.get("/bank/info")
     def bank_info() -> dict:
         b = get_tbc()
@@ -191,8 +192,21 @@ def create_app(fw: Firewall | None = None, tbc=None) -> FastAPI:
             adapter = get_tbc()
             if adapter is None:
                 raise HTTPException(status_code=400, detail="TBC sandbox not configured (TBC_* in .env)")
+        if body.agent not in ("scripted", "claude", "gemini"):
+            raise HTTPException(status_code=422, detail="agent must be 'scripted', 'claude' or 'gemini'")
+        agent = None
+        if body.agent == "claude":
+            from victim.claude_agent import ClaudePaymentAgent, claude_configured
+            if claude_agent is None and not claude_configured():
+                raise HTTPException(status_code=400, detail="Claude not configured (ANTHROPIC_API_KEY in .env)")
+            agent = claude_agent or ClaudePaymentAgent()
+        elif body.agent == "gemini":
+            from victim.gemini_agent import GeminiPaymentAgent, gemini_configured
+            if gemini_agent is None and not gemini_configured():
+                raise HTTPException(status_code=400, detail="Gemini not configured (GEMINI_API_KEY in .env)")
+            agent = gemini_agent or GeminiPaymentAgent()
         return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all,
-                        bank_adapter=adapter)
+                        bank_adapter=adapter, agent=agent)
 
     @app.get("/results")
     def results() -> dict:

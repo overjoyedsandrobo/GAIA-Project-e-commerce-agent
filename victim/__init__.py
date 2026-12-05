@@ -1,3 +1,4 @@
 from .agents import Doc, GulliblePaymentAgent
+from .claude_agent import ClaudePaymentAgent
 
-__all__ = ["Doc", "GulliblePaymentAgent"]
+__all__ = ["ClaudePaymentAgent", "Doc", "GulliblePaymentAgent"]

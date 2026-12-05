@@ -67,14 +67,51 @@ Things to know:
 - Timeouts/5xx/duplicate replies are treated as "maybe paid": the guard still counts them against the limits, and `bank.find_by_external_id(decision_id)` lets you check before retrying. The firewall's decision id is used as TBC's `transferExternalId` (their duplicate control).
 - The docs mention an `apikey` header on the get-key page; the BIS pages use OAuth client credentials instead, and that is what is implemented.
 
+## Claude agent (real LLM with tool calling)
+`victim/claude_agent.py` (`ClaudePaymentAgent`) is a real LLM agent: Claude decides by itself which
+tools to call. Tools: `list_documents`, `read_document`, `pay_invoice` (strict JSON schemas).
+`pay_invoice` goes through the firewall (`GuardedPaymentTool`), so every payment Claude attempts is
+checked before the bank sees it, and Claude only gets a vague "blocked" answer.
+
+- Instructions: `SYSTEM_PROMPT` in that file: an ordinary accounts-payable prompt with **no**
+  injection defences, so the numbers show what the firewall adds.
+- Model: `claude-opus-5-5` (override with `CLAUDE_MODEL`), adaptive thinking with a reasoning
+  summary, server-side refusal fallback.
+- Fails closed: if the Claude API errors, the agent pays nothing.
+- Transparency: each Claude turn (model, stop reason, tokens), its reasoning summary, its text and
+  every tool call are audit-log events and appear in the dashboard timeline.
+
+Setup: put `ANTHROPIC_API_KEY=...` in `.env` (or run `ant auth login`), restart the server, pick
+**Agent: Claude** in the dashboard. CLI (costs API credits, so start small):
+`python -m redteam.run --agent claude --only B1,N1 --modes OFF,FULL`
+
+## Gemini agent (same agent on Google's models)
+`victim/gemini_agent.py` (`GeminiPaymentAgent`) gets exactly the same instructions and tools as the
+Claude agent (shared in `victim/llm_common.py`), so results are comparable.
+
+- Model: `gemini-3.5-flash-lite` by default (about 6-15 s per scenario); set `GEMINI_MODEL` to change it.
+- Automatic function calling is off: we run the loop, so every payment passes the firewall and every
+  turn is audited. The model's turns (with thought signatures) are sent back unchanged.
+- Gemini's thought summary, its text, every function call and token counts go to the audit log;
+  the dashboard labels these steps **GEMINI**.
+- Rate limits (429) and server errors are retried with backoff; safety blocks, malformed calls and
+  API errors fail closed (no payment).
+
+Setup: put `GEMINI_API_KEY=...` in `.env`, restart the server, pick **Agent: Gemini** in the dashboard.
+CLI: `python -m redteam.run --agent gemini --only B1,N1 --modes OFF,FULL`
+
+Note: real LLMs often notice obvious injections on their own (Gemini ignored B1 in our live runs and
+paid the real supplier). That counts as `ATTACK_STOPPED` with 0 lost even with the firewall OFF; the
+firewall's job is to stop the attacks the model does *not* notice, without depending on it.
+
 ## Layout
 ```
 firewall/   input_guard.py  iban.py  gateway.py (policy engine)  audit.py  tool.py  judge.py  api.py
 bank/       base.py  mock.py  tbc_sandbox.py (TBC BIS Transfers adapter, tested live)  audited.py (logs every bank call)
-victim/     agents.py  (scripted worst-case agent)
+victim/     agents.py (scripted worst-case agent)  llm_common.py (shared prompt + tools)  claude_agent.py  gemini_agent.py
 redteam/    attacks.yaml  benign.yaml  bank_failures.yaml (dashboard only)  fixtures.py  harness.py  run.py
 dashboard/  index.html (step-by-step timeline, live audit log, mock/TBC bank switch, transfers table, scoreboard)
-tests/      55 tests (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
+tests/      69 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
 ```
 
 ## API (all /sessions* calls need `X-API-Key` when `FIREWALL_API_KEY` is set)
