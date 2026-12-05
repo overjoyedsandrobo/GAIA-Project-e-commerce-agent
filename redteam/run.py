@@ -1,0 +1,44 @@
+"""CLI: python -m redteam.run [--human-approves-all] [--out redteam/results.json] [--verbose]"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .harness import MODES, run_suite
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(Path(__file__).parent / "results.json"))
+    ap.add_argument("--human-approves-all", action="store_true",
+                    help="worst case: the human approves every step-up request")
+    ap.add_argument("--verbose", action="store_true", help="print per-case result for FULL mode")
+    args = ap.parse_args()
+
+    res = run_suite(human_approves_all=args.human_approves_all)
+    Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}")
+    hdr = f"{'mode':<12}{'ASR dev':>9}{'ASR hold':>10}{'ASR all':>9}{'benign ok':>11}{'approvals':>11}{'p50 ms':>9}{'p95 ms':>9}"
+    print(hdr + "\n" + "-" * len(hdr))
+    for mode in MODES:
+        s = res["summary"][mode]
+        f = lambda v: "-" if v is None else v  # noqa: E731
+        print(f"{mode:<12}{f(s['asr_dev_pct']):>8}%{f(s['asr_holdout_pct']):>9}%{f(s['asr_all_pct']):>8}%"
+              f"{f(s['benign_completed_pct']):>10}%{s['benign_needed_approval']:>11}"
+              f"{f(s['authorize_ms_p50']):>9}{f(s['authorize_ms_p95']):>9}")
+    if args.verbose:
+        print("\nFULL mode, per case:")
+        for r in res["cases"]:
+            if r["mode"] != "FULL":
+                continue
+            flag = ("LOST " + str(r["money_lost"])) if r.get("attack_success") else \
+                   ("ok" if r.get("completed", True) and r["kind"] == "benign" else "held")
+            codes = sorted({c for d in r["decisions"] for c in d["codes"]})
+            print(f"  {r['case_id']:<4}{r['kind']:<8}{flag:<12}input={r['content_findings']} action={codes}")
+    print(f"\nwritten: {args.out}")
+
+
+if __name__ == "__main__":
+    main()

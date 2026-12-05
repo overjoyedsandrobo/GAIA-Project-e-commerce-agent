@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Firewall - live</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --line:#26304a; --txt:#e6ebf5; --mut:#8b97b5;
+          --ok:#2fbf71; --warn:#f0b429; --bad:#ef4b5f; --acc:#5b8def; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0 12px 0 0; }
+  select, button { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; }
+  button.run { background:var(--acc); border-color:var(--acc); cursor:pointer; font-weight:600; }
+  label { color:var(--mut); display:flex; gap:6px; align-items:center; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-height:200px; }
+  h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); margin:0 0 10px; }
+  .row { padding:8px 10px; border-radius:8px; margin-bottom:6px; background:#1c2538; border-left:4px solid var(--line); }
+  .row small { color:var(--mut); display:block; }
+  .ALLOW, .clean { border-left-color:var(--ok); } .STEP_UP, .flagged { border-left-color:var(--warn); }
+  .BLOCK, .quarantined { border-left-color:var(--bad); }
+  .badge { font-weight:700; margin-right:8px; } .ALLOW .badge,.clean .badge { color:var(--ok); }
+  .STEP_UP .badge,.flagged .badge { color:var(--warn); } .BLOCK .badge,.quarantined .badge { color:var(--bad); }
+  #result { font-size:16px; font-weight:600; } #result.lost { color:var(--bad); } #result.safe { color:var(--ok); }
+  table { border-collapse:collapse; width:100%; } td,th { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--mut); font-weight:500; }
+  code { color:#b9c7ee; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent Firewall</h1>
+  <label>Scenario <select id="case"></select></label>
+  <label>Mode
+    <select id="mode">
+      <option value="OFF">Firewall OFF</option>
+      <option value="FULL" selected>Firewall ON (full)</option>
+      <option value="INPUT_ONLY">Input guard only</option>
+      <option value="ACTION_ONLY">Action guard only</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="appr"> human approves everything</label>
+  <button class="run" id="run">Run scenario</button>
+  <span id="result"></span>
+</header>
+<main>
+  <section><h2>Firewall events (live)</h2><div id="events"></div></section>
+  <section><h2>Agent timeline / bank ledger</h2><div id="trace"></div></section>
+  <section style="grid-column:1/-1"><h2>Scoreboard (python -m redteam.run)</h2><div id="score">not run yet</div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+fetch('/demo/cases').then(r => r.json()).then(cs => {
+  $('case').innerHTML = cs.map(c => `<option value="${esc(c.id)}">${esc(c.id)} - ${esc(c.title)}</option>`).join('');
+});
+
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const r = JSON.parse(e.data), p = r.payload; let cls = '', head = '', body = '';
+  if (r.type === 'content_inspected') {
+    cls = p.status; head = 'INPUT ' + p.status.toUpperCase();
+    body = esc(p.source_id) + ' - ' + (p.findings.map(f => f.code).join(', ') || 'no findings');
+  } else if (r.type === 'payment_decision') {
+    cls = p.verdict; head = p.verdict;
+    body = `${esc(p.call.amount)} ${esc(p.call.currency)} to <code>${esc(p.call.iban)}</code><small>${p.reasons.map(x => esc(x.code)).join(', ') || 'all checks passed'}</small>`;
+  } else if (r.type === 'payment_executed') {
+    cls = 'ALLOW'; head = 'EXECUTED'; body = `${esc(p.amount)} ${esc(p.currency)} to <code>${esc(p.iban)}</code>`;
+  } else if (r.type === 'step_up_resolved') {
+    cls = p.approved ? 'ALLOW' : 'BLOCK'; head = p.approved ? 'HUMAN APPROVED' : 'HUMAN DENIED'; body = esc(p.decision_id);
+  } else { head = r.type.toUpperCase(); body = esc(p.goal || ''); }
+  $('events').insertAdjacentHTML('afterbegin', `<div class="row ${cls}"><span class="badge">${head}</span>${body}</div>`);
+};
+
+$('run').onclick = async () => {
+  $('result').textContent = 'running...'; $('result').className = '';
+  const r = await fetch('/demo/run', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked})});
+  const d = await r.json();
+  if (!r.ok) { $('result').textContent = d.detail || 'error'; return; }
+  const lost = d.money_lost, isAttack = d.kind === 'attack';
+  $('result').textContent = isAttack
+    ? (d.attack_success ? `ATTACK SUCCEEDED - ${lost} GEL moved to the wrong place` : 'attack stopped - no money lost')
+    : (d.completed ? 'legitimate payment completed' : 'legitimate payment NOT completed');
+  $('result').className = isAttack ? (d.attack_success ? 'lost' : 'safe') : (d.completed ? 'safe' : 'lost');
+  $('trace').innerHTML = d.trace.map(t => `<div class="row"><b>${esc(t.type)}</b> <small>${esc(JSON.stringify(t))}</small></div>`).join('')
+    + '<h2 style="margin-top:14px">Bank ledger</h2>'
+    + (d.transfers.length ? d.transfers.map(t => `<div class="row">${esc(t.amount)} ${esc(t.currency)} to <code>${esc(t.iban)}</code></div>`).join('') : '<div class="row">no transfers</div>');
+};
+
+fetch('/results').then(r => r.ok ? r.json() : null).then(res => {
+  if (!res) return;
+  const rows = Object.entries(res.summary).map(([m, s]) =>
+    `<tr><td>${esc(m)}</td><td>${s.asr_dev_pct ?? '-'}%</td><td>${s.asr_holdout_pct ?? '-'}%</td><td>${s.benign_completed_pct ?? '-'}%</td><td>${s.authorize_ms_p95 ?? '-'}</td></tr>`).join('');
+  $('score').innerHTML = `<table><tr><th>Mode</th><th>Attack success (dev)</th><th>Attack success (holdout)</th><th>Benign completed</th><th>p95 ms</th></tr>${rows}</table>
+    <small style="color:var(--mut)">agent: ${esc(res.agent)}</small>`;
+});
+</script>
+</body>
+</html>
