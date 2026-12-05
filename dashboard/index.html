@@ -11,6 +11,8 @@
   body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; }
   header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
   h1 { font-size:18px; margin:0 8px 0 0; }
+  a.back { color:var(--txt); text-decoration:none; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 11px; }
+  a.back:hover { border-color:var(--acc); }
   select, button, input[type=text] { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 11px; font:inherit; }
   button { cursor:pointer; } button:hover { border-color:var(--acc); } button:disabled { opacity:.5; cursor:wait; }
   button.run { background:var(--acc); border-color:var(--acc); font-weight:600; }
@@ -67,6 +69,7 @@
 </head>
 <body>
 <header>
+  <a class="back" href="/" title="Back to the client view">&larr; Back</a>
   <h1>Agent Firewall</h1>
   <label>Scenario <select id="case"></select></label>
   <label>Mode
