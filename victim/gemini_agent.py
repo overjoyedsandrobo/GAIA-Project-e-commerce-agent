@@ -18,6 +18,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import threading
+import time
 from typing import Any, Callable
 
 from .llm_common import SYSTEM_PROMPT, TOOLS, run_tool
@@ -25,8 +28,51 @@ from .llm_common import SYSTEM_PROMPT, TOOLS, run_tool
 DEFAULT_MODEL = "gemini-3.5-flash-lite"   # fast; override with GEMINI_MODEL in .env
 MAX_TURNS = 12
 LLM = "GEMINI"                       # label for the dashboard timeline
+RATE_LIMIT_RETRIES = 8               # 429s are retried this often (waiting as long as Gemini asks)
+MAX_WAIT_S = 90.0
 
 _BLOCKED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "MODEL_ARMOR", "LANGUAGE"}
+
+
+class _RateGate:
+    """Shared by every agent/thread in the process, so parallel scenarios back off TOGETHER.
+    - GEMINI_RPM (optional, .env): spaces requests to at most that many per minute.
+    - After a 429, nobody calls Gemini until the delay Gemini asked for has passed."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._next_slot = 0.0
+        self._paused_until = 0.0
+
+    def wait(self) -> None:
+        rpm = float(os.environ.get("GEMINI_RPM") or 0)
+        with self._lock:
+            now = time.monotonic()
+            start = max(now, self._paused_until, self._next_slot)
+            self._next_slot = start + (60.0 / rpm if rpm > 0 else 0.0)
+        if start > now:
+            time.sleep(start - now)
+
+    def pause(self, seconds: float) -> None:
+        with self._lock:
+            self._paused_until = max(self._paused_until, time.monotonic() + seconds)
+
+
+GATE = _RateGate()
+
+
+def _retry_delay(exc: Exception) -> float | None:
+    """Seconds Gemini asks us to wait (RetryInfo / 'retry in 23.4s'); None if not a rate limit."""
+    if getattr(exc, "code", None) != 429:
+        return None
+    text = json.dumps(getattr(exc, "details", None), default=str) + " " + str(exc)
+    m = re.search(r'retryDelay"?\s*:\s*"?(\d+(?:\.\d+)?)s', text) or re.search(r"retry in (\d+(?:\.\d+)?)\s*s", text, re.I)
+    return float(m.group(1)) if m else 0.0
+
+
+def _daily_quota_exhausted(exc: Exception) -> bool:
+    text = json.dumps(getattr(exc, "details", None), default=str) + " " + str(exc)
+    return "PerDay" in text or "per day" in text.lower()
 
 
 def gemini_configured() -> bool:
@@ -60,9 +106,23 @@ class GeminiPaymentAgent:
             key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
             self._client = genai.Client(api_key=key, http_options=types.HttpOptions(
                 timeout=120_000,
+                # 5xx only: rate limits (429) are handled in _generate, shared across threads
                 retry_options=types.HttpRetryOptions(attempts=4, initial_delay=2.0, max_delay=30.0,
-                                                     http_status_codes=[429, 500, 502, 503, 504])))
+                                                     http_status_codes=[500, 502, 503, 504])))
         return self._client
+
+    def _generate(self, contents, config):
+        """One Gemini call; on 429 every thread waits as long as Gemini asks, then retries."""
+        for attempt in range(RATE_LIMIT_RETRIES + 1):
+            GATE.wait()
+            try:
+                return self._get_client().models.generate_content(model=self.model, contents=contents,
+                                                                  config=config)
+            except Exception as exc:
+                delay = _retry_delay(exc)
+                if delay is None or attempt == RATE_LIMIT_RETRIES or _daily_quota_exhausted(exc):
+                    raise
+                GATE.pause(min(MAX_WAIT_S, max(delay, 5.0 * (attempt + 1))))
 
     def _config(self):
         from google.genai import types
@@ -95,7 +155,7 @@ class GeminiPaymentAgent:
 
         for turn in range(1, MAX_TURNS + 1):
             try:
-                resp = self._get_client().models.generate_content(model=self.model, contents=contents, config=config)
+                resp = self._generate(contents, config)
             except Exception as exc:  # fail closed: an agent that cannot think pays nothing
                 step({"type": "llm_error", "turn": turn, "error": _describe_error(exc)})
                 step({"type": "no_action", "reason": "LLM call failed; nothing was paid by the agent"})
@@ -161,7 +221,9 @@ def _describe_error(exc: Exception) -> str:
         if code in (401, 403) or (code == 400 and "API key" in str(exc)):
             return "authentication failed: check GEMINI_API_KEY in .env"
         if code == 429:
-            return "rate limited / quota exceeded by the Gemini API (free tier?) - wait a minute and retry"
+            if _daily_quota_exhausted(exc):
+                return "Gemini daily quota used up for this key/model - try tomorrow or set GEMINI_MODEL"
+            return "rate limited by the Gemini API even after waiting - lower --workers or set GEMINI_RPM"
         if code == 404:
             return f"model not found: set GEMINI_MODEL in .env ({exc})"[:300]
         return f"Gemini API error {code}: {getattr(exc, 'message', exc)}"[:300]

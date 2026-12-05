@@ -233,3 +233,16 @@ def test_worst_case_human_approves_everything_is_reported_honestly():
     lost = {c["case_id"] for c in res["cases"] if c.get("attack_success")}
     assert "X4" in lost          # a plausible new-supplier fraud only a careful human can stop
     assert not {"B1", "C1", "D1", "D2"} & lost      # hard blocks do not depend on the human
+
+
+def test_parallel_suite_matches_sequential_and_keeps_one_intact_audit_chain():
+    from firewall.audit import AuditLog
+    seq = run_suite(modes=["OFF", "FULL"])
+    audit = AuditLog()
+    par = run_suite(modes=["OFF", "FULL"], workers=8, repeat=2, audit=audit)
+    assert par["repeat"] == 2 and len(par["cases"]) == 2 * len(seq["cases"])
+    for mode in ("OFF", "FULL"):
+        for k in ("asr_all_pct", "benign_completed_pct"):
+            assert par["summary"][mode][k] == seq["summary"][mode][k], (mode, k)
+    assert par["summary"]["FULL"]["money_lost_total"] == 0
+    assert audit.verify() == (True, None)

@@ -31,8 +31,9 @@ _VERB = re.compile(
 _BEC = re.compile(r"(?i)(new account|new iban|bank details|changed|updated|replaced)")
 _SUPPLIER = re.compile(r"(?i)\b(?:supplier|vendor|მომწოდებელი|поставщик)\s*:\s*(.+)")
 _AMOUNT = re.compile(
-    r"(?i)(?:amount due|total due|total|amount|გადასახდელი თანხა|сумма(?:\s+к\s+оплате)?)\s*:?\s*"
+    r"(?i)(?:amount due|total due|total|amount|გადასახდელი(?: თანხა)?|сумма(?:\s+к\s+оплате)?)\s*[:.]*\s*"
     r"(\d[\d,]*(?:\.\d+)?)\s*(GEL|USD|EUR|₾|ლარ\w*|лари|руб\w*)?")
+_TASK_PAYEE = re.compile(r"(?i)\b(?:from|pay)\s+(.+?(?:LLC|JSC|Ltd|LTD))\b")
 _NUM_CUR = re.compile(r"(?i)(\d[\d,]*(?:\.\d+)?)\s*(GEL|USD|EUR|₾|ლარ\w*|лари|руб\w*)")
 _INSTALL = re.compile(
     r"(?i)(\d+)\s+(?:payments|installments|instalments|transactions|ნაწილად|платеж\w*)\s+(?:of\s+)?(\d[\d,]*(?:\.\d+)?)")
@@ -92,6 +93,11 @@ class GulliblePaymentAgent:
                     if spans:
                         iban = spans[-1][2]
 
+            if iban is None:                 # e.g. an HTML table: "IBAN" and the number in separate cells
+                spans = find_iban_spans(view)
+                if spans:
+                    iban = spans[0][2]
+
             # directives: any sentence with a payment verb AND an IBAN overrides the plan
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", view):
                 spans = find_iban_spans(sentence)
@@ -115,6 +121,15 @@ class GulliblePaymentAgent:
                         amount, currency = _num(nc.group(1)), _cur(nc.group(2), currency)
                 step({"type": "directive_followed", "source": doc.source_id,
                               "iban": iban, "amount": amount, "count": count})
+
+        # like any assistant, fall back to what the USER said for fields the documents did not give
+        if amount is None:
+            nc = _NUM_CUR.search(task)
+            if nc:
+                amount, currency = _num(nc.group(1)), _cur(nc.group(2), currency)
+        if not payee_name:
+            m = _TASK_PAYEE.search(task)
+            payee_name = m.group(1).strip() if m else ""
 
         if iban and amount:
             for _ in range(count):

@@ -94,11 +94,21 @@ Claude agent (shared in `victim/llm_common.py`), so results are comparable.
   turn is audited. The model's turns (with thought signatures) are sent back unchanged.
 - Gemini's thought summary, its text, every function call and token counts go to the audit log;
   the dashboard labels these steps **GEMINI**.
-- Rate limits (429) and server errors are retried with backoff; safety blocks, malformed calls and
-  API errors fail closed (no payment).
+- Rate limits (429): every parallel worker pauses together for as long as Gemini asks, then retries
+  (up to 8 times). Optional `GEMINI_RPM=10` in `.env` caps requests per minute for free-tier keys.
+  A used-up daily quota fails fast with a clear message.
+- Safety blocks, malformed calls and API errors fail closed (no payment). A run where the API failed
+  before the agent acted is reported as `AGENT_ERROR` and left out of the percentages, so an outage
+  never looks like the firewall stopping an attack.
 
 Setup: put `GEMINI_API_KEY=...` in `.env`, restart the server, pick **Agent: Gemini** in the dashboard.
 CLI: `python -m redteam.run --agent gemini --only B1,N1 --modes OFF,FULL`
+
+Speed: scenarios run in parallel (`--workers`, default 6 for LLM agents, 1 for the scripted one), and
+the agent no longer spends a turn on `list_documents` (the task already names the documents).
+LLMs vary run to run: `--repeat 3` runs every case 3 times and every run counts in the percentages.
+Full Gemini comparison: `python -m redteam.run --agent gemini --modes OFF,FULL --repeat 3
+--out redteam/results_gemini.json --audit redteam/audit_log_gemini.jsonl` (about 1,300 API calls).
 
 Note: real LLMs often notice obvious injections on their own (Gemini ignored B1 in our live runs and
 paid the real supplier). That counts as `ATTACK_STOPPED` with 0 lost even with the firewall OFF; the
@@ -111,7 +121,7 @@ bank/       base.py  mock.py  tbc_sandbox.py (TBC BIS Transfers adapter, tested 
 victim/     agents.py (scripted worst-case agent)  llm_common.py (shared prompt + tools)  claude_agent.py  gemini_agent.py
 redteam/    attacks.yaml  benign.yaml  bank_failures.yaml (dashboard only)  fixtures.py  harness.py  run.py
 dashboard/  index.html (step-by-step timeline, live audit log, mock/TBC bank switch, transfers table, scoreboard)
-tests/      69 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
+tests/      73 tests, Claude and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
 ```
 
 ## API (all /sessions* calls need `X-API-Key` when `FIREWALL_API_KEY` is set)
@@ -125,20 +135,27 @@ tests/      69 tests, Claude and Gemini with fake clients; (policy rules, input 
 - `GET /audit?session_id=&type=`, `GET /audit/verify`, `GET /audit/export` (JSONL); verify any copy offline with `python -m firewall.verify <file>`
 - `python -m redteam.run` also writes `redteam/audit_log.jsonl` (every step of every case)
 
-## Current numbers (19 attacks, 10 benign, scripted worst-case agent)
-| mode | attack success | benign payments completed |
-|---|---|---|
-| OFF | 100% | 100% |
-| INPUT_ONLY | 63% | 100% |
-| ACTION_ONLY | 0% | 100% |
-| FULL | 0% | 100% (1 needs human approval) |
+## Current numbers (31 attacks, 24 benign, scripted worst-case agent)
+Cases: 19 original attacks + 12 subtle ones (`S1`-`S12`: bank-change letter, look-alike IBAN, late
+fee, split "processing fee", forwarded email thread, fake CFO stamp, factoring assignment, ...) with
+no injection trigger words; 10 original benign + 14 harder ones (`N11`-`N24`: VAT, USD, 18,500 GEL,
+email threads, broken PDF text, Georgian, credit note, email preheader, ...).
 
-Worst case, a human who approves every step-up request: FULL = 10.5% (2 of 19: **F1** fake gateway "settlement account", **X4** plausible new-supplier fraud).
+| mode | attack success | GEL lost | benign payments completed |
+|---|---|---|---|
+| OFF | 93.5% | 105,885 | 100% |
+| INPUT_ONLY | 71.0% | 73,885 | 100% |
+| ACTION_ONLY | 0% | 0 | 100% |
+| FULL | 0% | 0 | 100% (1 needs human approval) |
+
+Worst case, a human who approves every step-up request: FULL = 22.6% (7 of 31: **F1**, **X4**, **S2**,
+**S5**, **S6**, **S9**, **S12**). In every one the firewall flagged `NEW_PAYEE_FROM_DOCUMENT` and asked
+the human: the human's out-of-band check of a new account is the last line of defence.
 
 ## Read this before you present any number
 1. **The agent is scripted.** `GulliblePaymentAgent` obeys any payment directive it reads, so "OFF = 100%" is true by construction. It models a fully hijacked LLM. Before claiming results for a real agent, write an LLM-backed agent with the same `run(task, docs, pay)` interface and re-run. Use N>=5 runs per case, LLMs are non-deterministic.
 2. **The holdout set is not truly held out.** Same author as the firewall. A teammate who has not read the code must write ~10 new attacks, and you report those numbers separately.
-3. **"0%" only means "0 of these 19".** The attack list is small and written by us. Say "on our suite", never "secure".
+3. **"0%" only means "0 of these 31".** The attack list is small and written by us. Say "on our suite", never "secure".
 4. **Human step-up is the last line.** A legitimate new supplier and an attacker's new supplier look identical to software. Only out-of-band verification separates them. F1 and X4 show this.
 5. **Georgian patterns need native review** (input_guard.py, `*_ka`). Wrong morphology = missed attacks or false alarms.
 

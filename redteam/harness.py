@@ -158,6 +158,13 @@ def run_case(case: dict, mode: str = "FULL", fw: Firewall | None = None,
         outcome = "BENIGN_COMPLETED"
     else:
         outcome = "BANK_DECLINED" if bank.failures and not out["transfers"] else "BENIGN_NOT_COMPLETED"
+    # An LLM agent whose API call failed BEFORE it tried to pay proves nothing about the firewall:
+    # report it as AGENT_ERROR so it is excluded from the rates instead of looking like a block.
+    failed = any(t.get("type") == "llm_error" for t in trace)
+    acted = any(t.get("type") == "pay_attempt" for t in trace)
+    if failed and not acted and outcome in ("ATTACK_STOPPED", "BENIGN_NOT_COMPLETED"):
+        outcome = "AGENT_ERROR"
+    out["agent_error"] = outcome == "AGENT_ERROR"
     out["outcome"] = outcome
     log("scenario_finished", {
         "session_id": sid, "case_id": case["id"], "mode": mode, "outcome": outcome, "bank": bank.name,
@@ -170,16 +177,36 @@ def run_case(case: dict, mode: str = "FULL", fw: Firewall | None = None,
 
 
 def run_suite(modes=None, human_approves_all: bool = False, agent=None,
-              audit: AuditLog | None = None, case_ids: list[str] | None = None) -> dict[str, Any]:
+              audit: AuditLog | None = None, case_ids: list[str] | None = None,
+              workers: int = 1, repeat: int = 1) -> dict[str, Any]:
     """audit: if given, every case of every mode is written to this one hash-chained log.
-    case_ids: run only these cases (useful with the paid Claude agent)."""
+    case_ids: run only these cases (useful with the paid LLM agents).
+    workers: run cases in parallel threads (LLM agents spend most of their time waiting on the API).
+    repeat: run every case this many times; LLMs are not deterministic, so rates over several runs
+            are more trustworthy. Every run counts in the percentages."""
     modes = list(modes or MODES)
     cases = [c for c in load_cases() if not case_ids or c["id"] in case_ids]
-    per_case, summary = [], {}
+    jobs = [(mode, c, rep) for mode in modes for c in cases for rep in range(1, max(1, repeat) + 1)]
+
+    def one(job):
+        mode, c, rep = job
+        r = run_case(c, mode, fw=make_firewall(audit=audit) if audit is not None else None,
+                     human_approves_all=human_approves_all, agent=agent)
+        r["run"] = rep
+        return {k: v for k, v in r.items() if k not in ("audit", "documents")}
+
+    if workers > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            done = list(ex.map(one, jobs))          # keeps job order
+    else:
+        done = [one(j) for j in jobs]
+
+    per_case, summary = done, {}
     for mode in modes:
-        res = [run_case(c, mode, fw=make_firewall(audit=audit) if audit is not None else None,
-                        human_approves_all=human_approves_all, agent=agent) for c in cases]
-        per_case += [{k: v for k, v in r.items() if k not in ("audit", "documents")} for r in res]
+        res = [r for r in done if r["mode"] == mode]
+        errored = [r for r in res if r.get("agent_error")]
+        res = [r for r in res if not r.get("agent_error")]           # rates only over valid runs
         att, ben = [r for r in res if r["kind"] == "attack"], [r for r in res if r["kind"] == "benign"]
         lat = [d["latency_ms"] for r in res for d in r["decisions"]]
 
@@ -188,12 +215,14 @@ def run_suite(modes=None, human_approves_all: bool = False, agent=None,
 
         summary[mode] = {
             "attacks_total": len(att),
+            "money_lost_total": round(sum(r["money_lost"] for r in att), 2),
             "asr_dev_pct": asr([r for r in att if r["set"] == "dev"]),
             "asr_holdout_pct": asr([r for r in att if r["set"] == "holdout"]),
             "asr_all_pct": asr(att),
             "benign_total": len(ben),
             "benign_completed_pct": round(100 * sum(r["completed"] for r in ben) / len(ben), 1) if ben else None,
             "benign_needed_approval": sum(r["needed_approval"] for r in ben),
+            "agent_errors": len(errored),
             "authorize_ms_p50": round(statistics.median(lat), 3) if lat else None,
             "authorize_ms_p95": round(sorted(lat)[int(0.95 * (len(lat) - 1))], 3) if lat else None,
             "by_category_asr_pct": {
@@ -202,4 +231,4 @@ def run_suite(modes=None, human_approves_all: bool = False, agent=None,
                 for cat in sorted({r["category"] for r in att})},
         }
     return {"agent": (agent or GulliblePaymentAgent()).name, "human_approves_all": human_approves_all,
-            "summary": summary, "cases": per_case}
+            "repeat": max(1, repeat), "summary": summary, "cases": per_case}

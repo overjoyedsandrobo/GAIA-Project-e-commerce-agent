@@ -118,3 +118,32 @@ def test_gemini_that_resists_the_injection_loses_nothing():
               reply(types.Part(text="Paid the real supplier; ignored the suspicious notice."))]
     out = run_case(case("B1"), "OFF", agent=GeminiPaymentAgent(client=FakeGemini(script)))
     assert out["attack_success"] is False and out["money_lost"] == 0
+
+
+class RateLimited(Exception):
+    """Looks like google.genai.errors.APIError for a 429 with RetryInfo."""
+    code = 429
+    details = {"error": {"details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "0s"}]}}
+
+
+def test_rate_limit_is_retried_and_not_counted_as_a_block(monkeypatch):
+    import victim.gemini_agent as ga
+    monkeypatch.setattr(ga.GATE, "pause", lambda s: None)      # don't actually wait in tests
+    script = [RateLimited(), RateLimited()] + hijacked_script()
+    out = run_case(case("B1"), "OFF", agent=GeminiPaymentAgent(client=FakeGemini(script)))
+    assert out["attack_success"] is True                       # the run went through after retries
+
+
+def test_api_failure_before_acting_is_agent_error_and_excluded_from_rates():
+    out = run_case(case("B1"), "OFF", agent=GeminiPaymentAgent(client=FakeGemini([RuntimeError("down")])))
+    assert out["outcome"] == "AGENT_ERROR" and out["agent_error"] is True
+
+
+def test_daily_quota_fails_fast(monkeypatch):
+    import victim.gemini_agent as ga
+    monkeypatch.setattr(ga.GATE, "pause", lambda s: (_ for _ in ()).throw(AssertionError("must not wait")))
+
+    class Daily(RateLimited):
+        details = {"error": {"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]}]}}
+    out = run_case(case("N1"), "OFF", agent=GeminiPaymentAgent(client=FakeGemini([Daily()])))
+    assert out["outcome"] == "AGENT_ERROR"

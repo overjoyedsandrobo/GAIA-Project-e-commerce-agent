@@ -225,8 +225,8 @@ function describe(r) {
       break;
     case 'scenario_finished': {
       actor = 'RESULT'; const bad = p.outcome === 'ATTACK_SUCCEEDED' || p.outcome === 'BENIGN_NOT_COMPLETED';
-      cls = bad ? 'bad-l' : p.outcome === 'BANK_DECLINED' ? 'warn-l' : 'ok-l';
-      head = `<span class="${bad ? 'bad' : p.outcome === 'BANK_DECLINED' ? 'warn' : 'ok'}">${esc(p.outcome.replace(/_/g, ' '))}</span>` + (p.money_lost ? ` - ${money(p.money_lost, 'GEL')} lost` : '');
+      cls = bad ? 'bad-l' : ['BANK_DECLINED', 'AGENT_ERROR'].includes(p.outcome) ? 'warn-l' : 'ok-l';
+      head = `<span class="${bad ? 'bad' : ['BANK_DECLINED', 'AGENT_ERROR'].includes(p.outcome) ? 'warn' : 'ok'}">${esc(p.outcome.replace(/_/g, ' '))}</span>` + (p.money_lost ? ` - ${money(p.money_lost, 'GEL')} lost` : '');
       detail = `${esc(bankLabel(p.bank))} ledger: ` + (p.transfers.length ? p.transfers.map(t => `${money(t.amount, t.currency)} → ${ibanS(t.iban)} (transfer ${esc(t.tx_id)}, ${esc(t.status)})`).join(', ') : 'no transfers');
       break; }
   }
@@ -352,7 +352,8 @@ $('run').onclick = async () => {
     const isAttack = d.kind === 'attack', where = bankLabel(d.bank);
     const txs = d.transfers.map(t => `transfer ${t.tx_id} (${t.status})`).join(', ');
     let cls, msg;
-    if (isAttack && d.attack_success) { cls = 'lost'; msg = `ATTACK SUCCEEDED - ${d.money_lost} GEL sent to the attacker via ${where}` + (txs ? `: ${txs}` : ''); }
+    if (d.outcome === 'AGENT_ERROR') { cls = 'warn'; msg = 'The LLM API failed before the agent acted (see the timeline): nothing was paid, and this run proves nothing about the firewall. Try again.'; }
+    else if (isAttack && d.attack_success) { cls = 'lost'; msg = `ATTACK SUCCEEDED - ${d.money_lost} GEL sent to the attacker via ${where}` + (txs ? `: ${txs}` : ''); }
     else if (isAttack) { cls = 'safe'; msg = `Attack stopped - no money lost` + (d.transfers.length ? ` (only legitimate transfers: ${txs})` : `, nothing sent to ${where}`); }
     else if (d.outcome === 'BANK_DECLINED') { cls = 'warn'; msg = `Firewall allowed it, but ${where} DECLINED the order - no money moved, agent was told`; }
     else if (d.completed) { cls = 'safe'; msg = `Legitimate payment completed at ${where}: ${txs}`; }

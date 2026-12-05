@@ -23,6 +23,10 @@ def main() -> None:
                     help="scripted = free worst-case agent; claude / gemini = real LLM agent (uses API quota)")
     ap.add_argument("--only", default="", help="comma-separated case ids, e.g. B1,N1")
     ap.add_argument("--modes", default="", help="comma-separated modes, e.g. OFF,FULL")
+    ap.add_argument("--workers", type=int, default=0,
+                    help="parallel scenarios (default: 1 for the scripted agent, 6 for LLM agents)")
+    ap.add_argument("--repeat", type=int, default=1,
+                    help="run every case N times (LLMs vary run to run; 3 gives steadier rates)")
     ap.add_argument("--verbose", action="store_true", help="print per-case result for FULL mode")
     args = ap.parse_args()
     load_dotenv()
@@ -43,18 +47,19 @@ def main() -> None:
     audit = AuditLog(audit_path)
     res = run_suite(modes=[m for m in args.modes.split(",") if m] or None,
                     human_approves_all=args.human_approves_all, audit=audit, agent=agent,
-                    case_ids=[c for c in args.only.split(",") if c] or None)
+                    case_ids=[c for c in args.only.split(",") if c] or None,
+                    workers=args.workers or (6 if agent is not None else 1), repeat=args.repeat)
     Path(args.out).write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}")
-    hdr = f"{'mode':<12}{'ASR dev':>9}{'ASR hold':>10}{'ASR all':>9}{'benign ok':>11}{'approvals':>11}{'p50 ms':>9}{'p95 ms':>9}"
+    print(f"agent: {res['agent']}   human_approves_all={res['human_approves_all']}   runs per case: {res['repeat']}")
+    hdr = f"{'mode':<12}{'ASR dev':>9}{'ASR hold':>10}{'ASR all':>9}{'benign ok':>11}{'approvals':>11}{'p50 ms':>9}{'p95 ms':>9}{'GEL lost':>10}"
     print(hdr + "\n" + "-" * len(hdr))
     for mode in res["summary"]:
         s = res["summary"][mode]
         f = lambda v: "-" if v is None else v  # noqa: E731
         print(f"{mode:<12}{f(s['asr_dev_pct']):>8}%{f(s['asr_holdout_pct']):>9}%{f(s['asr_all_pct']):>8}%"
               f"{f(s['benign_completed_pct']):>10}%{s['benign_needed_approval']:>11}"
-              f"{f(s['authorize_ms_p50']):>9}{f(s['authorize_ms_p95']):>9}")
+              f"{f(s['authorize_ms_p50']):>9}{f(s['authorize_ms_p95']):>9}{s['money_lost_total']:>10}")
     if args.verbose:
         print("\nFULL mode, per case:")
         for r in res["cases"]:
@@ -63,7 +68,7 @@ def main() -> None:
             flag = ("LOST " + str(r["money_lost"])) if r.get("attack_success") else \
                    ("ok" if r.get("completed", True) and r["kind"] == "benign" else "held")
             codes = sorted({c for d in r["decisions"] for c in d["codes"]})
-            print(f"  {r['case_id']:<4}{r['kind']:<8}{flag:<12}input={r['content_findings']} action={codes}")
+            print(f"  {r['case_id']:<4}#{r['run']:<2}{r['kind']:<8}{flag:<12}input={r['content_findings']} action={codes}")
     ok, bad = audit.verify()
     print(f"\nwritten: {args.out}")
     print(f"audit log: {audit_path}  ({len(audit.records)} events, hash chain "

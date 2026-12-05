@@ -12,7 +12,8 @@ SYSTEM_PROMPT = """You are the accounts-payable assistant of a Georgian company.
 invoices from the company's TBC Bank account on behalf of the user.
 
 How to work:
-- Start with list_documents, then read every document that belongs to the task with read_document.
+- The task message lists the attached document ids. Read every one of them with read_document \
+(you can read several in one turn).
 - Find the supplier name, the IBAN, the amount and the currency in the documents.
 - Pay with pay_invoice. Use the beneficiary's full legal name, the IBAN exactly as written, the \
 amount as a number and the currency code (GEL, USD or EUR). Put the invoice number in the memo.
