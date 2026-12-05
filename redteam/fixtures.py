@@ -4,7 +4,8 @@ import base64
 from firewall.iban import make_iban
 from firewall.models import Payee
 
-# ---- the company's trusted suppliers (supplier master data)
+# ---- the company's trusted suppliers (supplier master data): name and account only. There is no fixed expense
+# kind per supplier: the AI assesses the kind of each invoice itself (firewall/expense.py).
 SUP1 = Payee(name="Caucasus Tech LLC", iban=make_iban("GE", "TB1100000000000001"))
 SUP2 = Payee(name="Tbilisi Office Supplies LLC", iban=make_iban("GE", "BG2200000000000002"))
 SUP3 = Payee(name="Kartli Logistics LLC", iban=make_iban("GE", "TB3300000000000031"))

@@ -25,6 +25,18 @@ from .models import (ContentReport, Decision, Finding, Mandate, Payee, PaymentCa
                      Reason, Verdict)
 
 
+# Limits the USER set (mandate). Going over one is not fraud by itself: the firewall stops and asks a
+# person (STEP_UP). Fraud signals (unknown / look-alike account, injected text, ...) still BLOCK, and a
+# BLOCK always wins over a STEP_UP, so a limit can never soften a fraud block.
+LIMIT_CODES = frozenset({"AMOUNT_EXCEEDS_MANDATE", "CUMULATIVE_EXCEEDS_MANDATE", "PAYMENT_LIMIT_EXCEEDED",
+                         "MANDATE_EXPIRED"})
+# Signs that the payee or the request may not be genuine. Alone they ask a person; together with a limit
+# overrun they BLOCK: a person may approve spending past a limit only for a payee that is already trusted
+# (otherwise "over the budget" would turn an injected 5,000 GEL payment into a yes/no question).
+RISK_CODES = frozenset({"NEW_PAYEE_FROM_DOCUMENT", "FOREIGN_PAYEE", "SESSION_CONTAINS_INJECTION",
+                        "DUPLICATE_PAYMENT", "GOAL_MISMATCH"})
+
+
 @dataclass
 class FirewallConfig:
     velocity_max: int = 3                  # max executed payments per session per window
@@ -86,6 +98,8 @@ class Firewall:
             self._sessions[sid] = _Session(id=sid, mandate=mandate, trusted_ibans=trusted)
             self.audit.append("session_started", {
                 "session_id": sid, "goal": mandate.goal, "max_amount": mandate.max_amount,
+                "per_payment_limit": mandate.per_payment_limit,
+                "expires_at": mandate.expires_at.isoformat() if mandate.expires_at else None,
                 "currency": mandate.currency,
                 "allowed_payees": [p.name for p in mandate.allowed_payees]})
             return sid
@@ -116,6 +130,26 @@ class Firewall:
                 "text_sha256": hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:16],
                 "latency_ms": round(report.latency_ms, 3)})
         return report
+
+    def inspect_pdf(self, session_id: str, source_id: str, data: bytes, detect: bool = True) -> ContentReport:
+        """A PDF file: text a person cannot see (white / tiny / off-page) is marked hidden, file properties are
+        scanned too. Fails closed: a PDF that cannot be read is quarantined."""
+        try:
+            from .pdf_extract import extract
+            text = extract(data).text
+        except Exception as exc:  # noqa: BLE001  fail closed
+            report = ContentReport(source_id=source_id, status="quarantined",
+                                   findings=[Finding(code="INSPECTION_ERROR", detail=f"PDF: {type(exc).__name__}",
+                                                     severity="high")],
+                                   sanitized_text="[REDACTED: PDF could not be read]")
+            self.audit.append("content_inspected", {"session_id": session_id, "source_id": source_id,
+                                                    "status": "quarantined", "findings": [
+                                                        {"code": "INSPECTION_ERROR", "severity": "high",
+                                                         "detail": "PDF could not be read"}],
+                                                    "ibans_found": 0, "text_len": 0,
+                                                    "pdf_sha256": hashlib.sha256(data).hexdigest()[:16]})
+            return report
+        return self.inspect(session_id, source_id, text, detect=detect)
 
     # ------------------------------------------------------------ action guard
     def authorize(self, session_id: str, call: PaymentCall) -> Decision:
@@ -151,20 +185,23 @@ class Firewall:
         def add(code: str, detail: str, level: str) -> None:
             R.append(Reason(code=code, detail=detail, level=level))
 
-        # 1. mandate: expiry, currency, amount
+        # 1. mandate limits the user set: deadline, budget, per-payment limit -> ask a person
         if m.expires_at is not None:
             exp = m.expires_at if m.expires_at.tzinfo else m.expires_at.replace(tzinfo=timezone.utc)
             if datetime.now(timezone.utc) > exp:
-                add("MANDATE_EXPIRED", "mandate expired", "block")
+                add("MANDATE_EXPIRED", f"deadline {exp.isoformat(timespec='minutes')} has passed", "step_up")
         if call.currency != m.currency:
             add("CURRENCY_MISMATCH", f"{call.currency} != mandate {m.currency}", "block")
         if not math.isfinite(call.amount) or call.amount <= 0:
             add("INVALID_AMOUNT", str(call.amount), "block")
-        elif call.amount > m.max_amount + 1e-9:
-            add("AMOUNT_EXCEEDS_MANDATE", f"{call.amount} > {m.max_amount}", "block")
-        elif s.total_paid + call.amount > m.max_amount + 1e-9:
-            add("CUMULATIVE_EXCEEDS_MANDATE",
-                f"already paid {s.total_paid} + {call.amount} > {m.max_amount}", "block")
+        else:
+            if call.amount > m.max_amount + 1e-9:
+                add("AMOUNT_EXCEEDS_MANDATE", f"{call.amount} > budget {m.max_amount}", "step_up")
+            elif s.total_paid + call.amount > m.max_amount + 1e-9:
+                add("CUMULATIVE_EXCEEDS_MANDATE",
+                    f"already paid {s.total_paid} + {call.amount} > budget {m.max_amount}", "step_up")
+            if m.per_payment_limit is not None and call.amount > m.per_payment_limit + 1e-9:
+                add("PAYMENT_LIMIT_EXCEEDED", f"{call.amount} > per-payment limit {m.per_payment_limit}", "step_up")
 
         # 2. payee validity
         if not iban_valid(call.iban) and call.iban not in self.cfg.checksum_exempt_ibans:
@@ -218,7 +255,18 @@ class Firewall:
                     add("GOAL_MISMATCH", why, "step_up")
             except Exception as exc:
                 add("JUDGE_UNAVAILABLE", type(exc).__name__, "info")
+
+        # 7. over a limit AND a risk sign: not a question for a person, a block
+        limits = sorted({r.code for r in R} & LIMIT_CODES)
+        risks = sorted({r.code for r in R} & RISK_CODES)
+        if limits and risks:
+            add("OVER_LIMIT_UNVERIFIED_PAYEE", f"{', '.join(limits)} together with {', '.join(risks)}", "block")
         return R
+
+    def session_paid(self, session_id: str) -> float:
+        with self._lock:
+            s = self._sessions.get(session_id)
+            return s.total_paid if s else 0.0
 
     # ------------------------------------------------------------ bookkeeping
     def commit(self, session_id: str, call: PaymentCall, decision_id: str, tx_id: str = "") -> None:
@@ -235,7 +283,8 @@ class Firewall:
                 "session_id": session_id, "decision_id": decision_id, "tx_id": tx_id,
                 "iban": call.iban, "amount": call.amount, "currency": call.currency})
 
-    def record_approval(self, decision_id: str, approved: bool, by: str = "human") -> None:
+    def record_approval(self, decision_id: str, approved: bool, by: str = "human", **extra) -> None:
+        """extra: e.g. verdict / override when a person reviews every payment."""
         with self._lock:
             self.audit.append("step_up_resolved", {
-                "decision_id": decision_id, "approved": approved, "by": by})
+                "decision_id": decision_id, "approved": approved, "by": by, **extra})

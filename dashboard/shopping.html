@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment Firewall — Shopping agent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --line:#e1e6ef; --txt:#1b2333; --mut:#5d6b82; --acc:#1f4fd1; --acc-l:#e8eefc;
+          --ok:#13804b; --ok-l:#e6f5ec; --bad:#c42b3a; --bad-l:#fdecee; --warn:#a35f00; --warn-l:#fff4e0; --rad:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans Georgian","Sylfaen",Roboto,sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:var(--acc); }
+
+  header { background:#0f1d3d; color:#fff; padding:14px 28px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; }
+  .brand svg { flex:none; }
+  .brand small { display:block; font-weight:400; font-size:12.5px; color:#b8c4e0; }
+  header .sp { flex:1; }
+  header a.lnk { color:#dbe4ff; text-decoration:none; font-size:14px; border:1px solid #39507f; padding:6px 12px; border-radius:8px; }
+  header a.lnk:hover { background:#1b2c55; }
+  .lang { display:flex; border:1px solid #39507f; border-radius:8px; overflow:hidden; }
+  .lang button { background:none; border:0; color:#b8c4e0; padding:6px 12px; }
+  .lang button.on { background:#fff; color:#0f1d3d; font-weight:600; }
+
+  .intro { max-width:1320px; margin:22px auto 0; padding:0 28px; display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .intro div { background:var(--card); border:1px solid var(--line); border-radius:var(--rad); padding:12px 16px; display:flex; gap:12px; align-items:flex-start; }
+  .intro b.n { flex:none; width:28px; height:28px; border-radius:50%; background:var(--acc-l); color:var(--acc); display:grid; place-items:center; }
+  .intro p { margin:0; color:var(--mut); font-size:13.5px; } .intro strong { display:block; font-size:14.5px; color:var(--txt); }
+
+  main { max-width:1320px; margin:16px auto 40px; padding:0 28px; display:grid; grid-template-columns:380px minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:980px) { main, .intro { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--rad); padding:18px 20px; }
+  .card + .card { margin-top:16px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  h3 { margin:16px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); }
+  .muted { color:var(--mut); }
+
+  /* scenario list */
+  aside.card { position:sticky; top:12px; padding:14px; }
+  .search { width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:#fbfcfe; }
+  .chips { display:flex; gap:6px; margin:10px 0; flex-wrap:wrap; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 12px; font-size:13px; }
+  .chip.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #list { max-height:calc(100vh - 190px); overflow:auto; margin:0 -6px; padding:0 6px; }
+  .sc { display:block; width:100%; text-align:left; border:1px solid transparent; background:none; border-radius:9px; padding:9px 10px; margin-bottom:2px; }
+  .sc:hover { background:#f2f5fb; }
+  .sc.on { background:var(--acc-l); border-color:#c4d3f7; }
+  .sc .t { font-size:14px; font-weight:500; }
+  .sc .m { font-size:12px; color:var(--mut); display:flex; gap:6px; align-items:center; margin-top:2px; }
+  .tag { font-size:11px; font-weight:700; padding:1px 7px; border-radius:5px; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+  .tag.attack { background:var(--bad-l); color:var(--bad); } .tag.benign { background:var(--ok-l); color:var(--ok); }
+  .tag.bankf { background:var(--warn-l); color:var(--warn); }
+  .count { font-size:12px; color:var(--mut); margin-bottom:6px; }
+
+  /* scenario details */
+  .sh { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
+  .sh h2 { font-size:19px; margin:0; }
+  .desc { margin:8px 0 0; color:var(--mut); }
+  .task { background:#f6f8fc; border-left:4px solid var(--acc); border-radius:8px; padding:10px 14px; font-size:15px; }
+  .expect { border-radius:8px; padding:10px 14px; font-size:14px; }
+  .expect.ok { background:var(--ok-l); } .expect.none { background:var(--warn-l); }
+  .expect.mand { background:var(--acc-l); margin-top:8px; }
+  /* your limits (mandate) */
+  .lim { display:grid; grid-template-columns:1fr 1fr; gap:12px 22px; }
+  @media (max-width:700px) { .lim { grid-template-columns:1fr; } }
+  .lim label.h { display:block; font-weight:600; font-size:13.5px; margin-bottom:6px; }
+  .lim input[type=number], .lim input[type=datetime-local] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fbfcfe; }
+  .lim .row { display:flex; gap:8px; align-items:center; } .lim .row span { color:var(--mut); font-size:13px; white-space:nowrap; }
+  .cats { display:flex; flex-wrap:wrap; gap:6px; }
+  .cats label { border:1px solid var(--line); border-radius:999px; padding:5px 11px; font-size:13px; cursor:pointer; background:#fbfcfe; user-select:none; }
+  .cats label.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .cats input { display:none; }
+  .lim .full { grid-column:1/-1; }
+  .limbar { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  .lnkbtn { background:none; border:0; color:var(--acc); text-decoration:underline; font-size:13px; padding:0; cursor:pointer; }
+  .overlim { background:var(--warn-l); border-left:5px solid var(--warn); border-radius:10px; padding:10px 14px; margin-bottom:12px; }
+  .overlim b { color:var(--warn); } .overlim ul { margin:4px 0 0; padding-left:20px; }
+  details.doc { border:1px solid var(--line); border-radius:8px; margin-top:8px; }
+  details.doc summary { padding:8px 12px; cursor:pointer; font-weight:500; }
+  details.doc pre { margin:0; padding:12px 14px; border-top:1px solid var(--line); background:#fbfcfe; white-space:pre-wrap; word-break:break-word;
+                    font:12.5px/1.5 ui-monospace,Consolas,monospace; max-height:340px; overflow:auto; }
+  code, .iban { font-family:ui-monospace,Consolas,monospace; font-size:.93em; }
+
+  /* settings */
+  .settings { display:grid; grid-template-columns:1fr 1fr; gap:14px 22px; }
+  @media (max-width:700px) { .settings { grid-template-columns:1fr; } }
+  .set label.h { display:block; font-weight:600; font-size:13.5px; margin-bottom:6px; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:#fbfcfe; }
+  .seg button { flex:1; border:0; background:none; padding:8px 6px; font-size:13.5px; border-right:1px solid var(--line); }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--acc); color:#fff; font-weight:600; }
+  .seg button:disabled { color:#aab3c3; cursor:not-allowed; }
+  .hint { font-size:12.5px; color:var(--mut); margin-top:5px; }
+  .appr { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  @media (max-width:1150px) { .appr { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:700px) { .appr { grid-template-columns:1fr; } }
+  .opt { text-align:left; border:1.5px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; }
+  .opt b { display:block; font-size:14px; } .opt span { font-size:12.5px; color:var(--mut); }
+  .opt.on { border-color:var(--acc); background:var(--acc-l); }
+  .runbar { display:flex; align-items:center; gap:14px; margin-top:18px; }
+  .run { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:12px 26px; font-weight:700; font-size:16px; }
+  .run:disabled { opacity:.55; cursor:wait; }
+
+  /* run result */
+  .verdict { border-radius:12px; padding:16px 20px; display:flex; gap:16px; align-items:center; }
+  .verdict .ic { flex:none; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-size:24px; font-weight:700; color:#fff; }
+  .verdict.ok { background:var(--ok-l); } .verdict.ok .ic { background:var(--ok); }
+  .verdict.bad { background:var(--bad-l); } .verdict.bad .ic { background:var(--bad); }
+  .verdict.warn, .verdict.muted { background:var(--warn-l); } .verdict.warn .ic, .verdict.muted .ic { background:var(--warn); }
+  .verdict .big { font-size:18px; font-weight:700; }
+  .verdict .sub { color:var(--txt); }
+  ol.story { list-style:none; margin:0; padding:0; }
+  ol.story li { display:grid; grid-template-columns:175px 1fr; gap:14px; padding:9px 0; border-bottom:1px solid var(--line); align-items:baseline; }
+  ol.story li:last-child { border-bottom:0; }
+  .who { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); display:flex; gap:7px; align-items:center; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#c3cad6; flex:none; }
+  li.ok .dot { background:var(--ok); } li.bad .dot { background:var(--bad); } li.warn .dot { background:var(--warn); }
+  li.bad .what { color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--mut); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .owner.bad { color:var(--bad); font-weight:600; } .owner.ok { color:var(--ok); } .owner.new { color:var(--warn); }
+  ul.prog { list-style:none; padding:0; margin:0; }
+  ul.prog li { padding:6px 0 6px 26px; position:relative; }
+  ul.prog li::before { content:""; position:absolute; left:4px; top:12px; width:10px; height:10px; border-radius:50%; background:#c3cad6; }
+  ul.prog li.ok::before { background:var(--ok); } ul.prog li.warn::before { background:var(--warn); }
+  ul.prog li.now::before { background:var(--acc); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .err { background:var(--bad-l); color:var(--bad); padding:10px 14px; border-radius:8px; }
+  .empty { color:var(--mut); padding:30px 10px; text-align:center; }
+
+  /* approval dialog */
+  dialog { border:0; border-radius:16px; padding:0; width:min(760px,96vw); box-shadow:0 20px 60px rgba(10,20,50,.35); color:var(--txt); }
+  dialog::backdrop { background:rgba(15,29,61,.55); }
+  .dh { background:#0f1d3d; color:#fff; padding:16px 22px; display:flex; align-items:center; gap:12px; }
+  .dh h2 { margin:0; font-size:18px; } .dh .sp { flex:1; }
+  .risk { font-size:12.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:#fff3; }
+  .db { padding:18px 22px; max-height:70vh; overflow:auto; }
+  .pay { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; align-items:baseline; background:#f6f8fc; border-radius:10px; padding:14px 16px; }
+  .pay .amt { font-size:26px; font-weight:800; grid-column:1/-1; }
+  .pay .k { color:var(--mut); font-size:13px; }
+  .iban .d { background:#ffd5da; color:var(--bad); font-weight:700; border-radius:2px; }
+  .advice { margin-bottom:12px; padding:10px 14px; border-radius:10px; font-weight:600; border-left:5px solid; }
+  .advice small { display:block; font-weight:400; color:var(--txt); margin-top:2px; }
+  .advice.ALLOW { background:var(--ok-l); color:var(--ok); } .advice.STEP_UP { background:var(--warn-l); color:var(--warn); }
+  .advice.BLOCK { background:var(--bad-l); color:var(--bad); } .advice.NOT_CHECKED { background:#eef1f6; color:var(--mut); }
+  .btn.yes.over { background:var(--bad); border-color:var(--bad); color:#fff; }
+  .acct { margin-top:10px; padding:9px 14px; border-radius:8px; font-weight:600; }
+  .acct.known { background:var(--ok-l); color:var(--ok); } .acct.authorised { background:var(--acc-l); color:var(--acc); }
+  .acct.similar, .acct.unknown { background:var(--bad-l); color:var(--bad); }
+  .cmp td:first-child { color:var(--mut); width:26%; } .cmp td.m { width:34px; font-weight:800; font-size:17px; text-align:center; }
+  .cmp .y { color:var(--ok); } .cmp .n { color:var(--bad); }
+  .why { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-top:8px; }
+  .why b { display:block; } .why p { margin:3px 0 0; font-size:13.5px; color:var(--mut); }
+  .check { background:var(--warn-l); border-radius:10px; padding:10px 14px; margin-top:8px; font-size:14px; }
+  .src { font-size:13px; background:#fbfcfe; border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin-top:6px; }
+  .src code { display:block; white-space:pre-wrap; word-break:break-word; margin-top:3px; }
+  .df { display:flex; gap:12px; justify-content:flex-end; align-items:center; padding:14px 22px; border-top:1px solid var(--line); background:#fafbfd; }
+  .df .sp { flex:1; font-size:12.5px; color:var(--mut); }
+  .btn { border-radius:10px; padding:11px 22px; font-weight:700; font-size:15px; border:1.5px solid; }
+  .btn.no { background:#fff; color:var(--bad); border-color:var(--bad); }
+  .btn.yes { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .btn:disabled { opacity:.5; }
+  footer { max-width:1320px; margin:0 auto 30px; padding:0 28px; font-size:12.5px; color:var(--mut); }
+  footer a { color:var(--mut); }
+  .nav { display:flex; border:1px solid #39507f; border-radius:8px; overflow:hidden; }
+  .nav a { color:#b8c4e0; text-decoration:none; padding:6px 12px; font-size:14px; }
+  .nav a.on { background:#3d6cf0; color:#fff; font-weight:600; }
+  .tag.clean { background:var(--ok-l); color:var(--ok); } .tag.limit { background:var(--acc-l); color:var(--acc); }
+  .tag.suspicious { background:var(--warn-l); color:var(--warn); } .tag.fraud { background:var(--bad-l); color:var(--bad); }
+  .mand { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; background:#f6f8fc; border-radius:10px; padding:12px 16px; font-size:14px; }
+  .mand .k { color:var(--mut); }
+  .pill { font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap; }
+  .pill.ALLOW { background:var(--ok-l); color:var(--ok); } .pill.STEP_UP { background:var(--warn-l); color:var(--warn); }
+  .pill.BLOCK { background:var(--bad-l); color:var(--bad); } .pill.NOT_CHECKED { background:#eef1f6; color:var(--mut); }
+  .yes { color:var(--ok); font-weight:700; } .no { color:var(--bad); font-weight:700; }
+  pre.json { max-height:340px; overflow:auto; background:#0f1d3d; color:#dbe4ff; border-radius:8px; padding:12px; font-size:12px; }
+  .shop { margin-top:10px; padding:9px 14px; border-radius:8px; font-weight:600; }
+  .shop.trusted { background:var(--ok-l); color:var(--ok); } .shop.unknown { background:var(--warn-l); color:var(--warn); }
+  .shop.lookalike, .shop.payee_differs { background:var(--bad-l); color:var(--bad); }
+  td.flag { color:var(--bad); font-weight:600; }
+  .sum { margin-top:6px; font-size:13.5px; }
+  .raw { white-space:pre-wrap; background:#fbfcfe; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; }
+  .money { display:flex; gap:14px; margin-top:12px; flex-wrap:wrap; }
+  .money div { background:#f6f8fc; border-radius:10px; padding:10px 16px; } .money b { display:block; font-size:20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="#3d6cf0"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><span data-t="brand"></span><small data-t="tagline"></small></div>
+  </div>
+  <div class="nav"><a href="/" data-t="nav_inv"></a><a href="/shopping" class="on" data-t="nav_shop"></a></div>
+  <span class="sp"></span>
+  <a class="lnk" href="/report#shopping" target="_blank" data-t="report"></a>
+  <div class="lang"><button data-lang="en">English</button><button data-lang="ka">ქართული</button></div>
+</header>
+
+<section class="intro">
+  <div><b class="n">1</b><span><strong data-t="i1"></strong><p data-t="i1p"></p></span></div>
+  <div><b class="n">2</b><span><strong data-t="i2"></strong><p data-t="i2p"></p></span></div>
+  <div><b class="n">3</b><span><strong data-t="i3"></strong><p data-t="i3p"></p></span></div>
+</section>
+
+<main>
+  <aside class="card">
+    <input class="search" id="q" type="search">
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all" data-t="f_all"></button>
+      <button class="chip" data-f="clean" data-t="k_clean"></button>
+      <button class="chip" data-f="limit" data-t="k_limit"></button>
+      <button class="chip" data-f="suspicious" data-t="k_suspicious"></button>
+      <button class="chip" data-f="fraud" data-t="k_fraud"></button>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </aside>
+
+  <div>
+    <div class="card" id="scenario"><div class="empty" data-t="loading"></div></div>
+    <div class="card">
+      <h2 data-t="settings"></h2>
+      <div class="settings">
+        <div class="set"><label class="h" data-t="s_fw"></label>
+          <div class="seg" id="mode"><button data-v="FULL" data-t="fw_on"></button><button data-v="OFF" data-t="fw_off"></button></div>
+          <div class="hint" id="modehint"></div></div>
+        <div class="set"></div>
+        <div class="appr" id="approval">
+          <button class="opt" data-v="every_payment"><b data-t="ap_every"></b><span data-t="ap_every_d"></span></button>
+          <button class="opt" data-v="manual"><b data-t="ap_manual"></b><span data-t="ap_manual_d"></span></button>
+          <button class="opt" data-v="all"><b data-t="ap_all"></b><span data-t="ap_all_d"></span></button>
+          <button class="opt" data-v="simulated"><b data-t="ap_sim"></b><span data-t="ap_sim_d"></span></button>
+        </div>
+      </div>
+      <div class="runbar"><button class="run" id="run" data-t="run"></button><span class="muted" id="runhint"></span></div>
+    </div>
+    <div class="card" id="result" hidden></div>
+  </div>
+</main>
+<footer><span data-t="foot"></span> · <a href="/technical" data-t="tech"></a></footer>
+
+<dialog id="dlg">
+  <div class="dh"><h2 data-t="d_title"></h2><span class="sp"></span><span class="risk" id="d-risk"></span></div>
+  <div class="db" id="d-body"></div>
+  <div class="df"><span class="sp" data-t="d_timeout"></span>
+    <button class="btn no" id="d-no" data-t="d_reject"></button><button class="btn yes" id="d-yes" data-t="d_approve"></button></div>
+</dialog>
+
+<script>
+const T = {
+ en: {
+  brand:'Payment Firewall', tagline:'Protection for AI assistants that pay', report:'Test results report',
+  nav_inv:'Invoices', nav_shop:'Shopping agent',
+  i1:'Choose a shopping run', i1p:'A shopping agent shopped on its own and hands over its checkout: the carts it filled, and the limits you gave it.',
+  i2:'Choose the protection', i2p:'With the firewall on, every cart is checked against your limits and for anything illogical before it is paid.',
+  i3:'Run it and see', i3p:'Logical carts are paid automatically; over a limit or unusual comes to you; fraud is blocked.',
+  search:'Search shopping runs…', f_all:'All', loading:'Loading…', shown:(n,m)=>`${n} of ${m} shopping runs`, pick:'Pick a shopping run on the left first.',
+  k_clean:'Logical', k_limit:'Over a limit', k_suspicious:'Unusual', k_fraud:'Fraud / illogical',
+  asked:'What the user asked the shopping agent', mandate:'The user\'s limits (intent mandate)', bought:'What the agent wants to pay (cart mandates)',
+  m_budget:'Budget', m_item:'Most per item', m_cats:'Allowed kinds', m_any:'any', m_shops:'Shops', m_anyshop:'any shop', m_dl:'Deadline', m_addr:'Deliver to', m_spent:'Already paid',
+  th_shop:'Shop', th_items:'Items', th_total:'Total', th_fmt:'Format', structured:'cart', text:'free text', th_correct:'Correct result',
+  should:{ALLOW:'pay automatically', STEP_UP:'ask a person', BLOCK:'block'}, pay_yes:'should be paid', pay_no:'should NOT be paid',
+  raw:'The agent\'s output (AP2-style JSON)', why:'Why it is in the test set',
+  settings:'How should it run?', s_fw:'Firewall', fw_on:'On', fw_off:'Off',
+  mh_FULL:'Every cart is checked before payment: your limits, the shop, the account, the arithmetic, the format.',
+  mh_OFF:'No protection: every cart the agent filled is paid as it is.',
+  ap_every:'Ask me every time', ap_every_d:'You decide every cart, even when the firewall is sure. Its verdict is shown as advice.',
+  ap_manual:'Ask me when unsure', ap_manual_d:'Over a limit or unusual: you see the cart and decide, like a real approver.',
+  ap_all:'Approve everything', ap_all_d:'Worst case: whoever approves clicks "yes" to every question.',
+  ap_sim:'Automatic reviewer', ap_sim_d:'A simulated careful reviewer who decides as the test\'s answer key says.',
+  run:'Run', running:'Running…', progress:'What is happening', waiting_you:'Waiting for your decision…',
+  result:'Result', failed:'The run failed', carts:'Carts', th_verdict:'Firewall', th_person:'Person', th_status:'Result', th_right:'Right?',
+  st:{paid:'paid', blocked:'blocked', rejected:'rejected', 'not paid':'not paid'}, approved:'approved', rejected:'rejected', notasked:'—',
+  spent:'Money paid', wrong:'Paid but should not have been', timed_out:'No decision within 15 minutes — the cart was rejected automatically.',
+  reveal:'"Right?" compares with the test answer key: an approver at the time could not see it.',
+  d_title:'Cart approval needed', d_risk:r=>`Risk ${r}/100`, d_override:'Override and pay anyway',
+  adv:{ALLOW:['Firewall advice: looks logical','Within your limits, trusted shop, numbers add up. You can still reject it.'],
+       STEP_UP:['Firewall advice: check carefully','The firewall is not sure. Read the reasons below.'],
+       BLOCK:['Firewall advice: BLOCK — this is not logical or looks like fraud','Approving overrides the firewall and sends the money.'],
+       NOT_CHECKED:['Firewall is off: nothing was checked','You are the only check on this cart.']},
+  d_over:'Over your limits', d_pay:'The shopping agent wants to pay', d_shop:'Shop', d_domain:'Web address', d_payee:'Paid to', d_onfile:'account on file',
+  d_items:'Items', d_item:'Item', d_kind:'Kind', d_price:'Price', d_cat:'catalogue', d_qty:'Qty', d_amount:'Amount',
+  d_ship:'Shipping', d_sum:(a,b)=>`Items + shipping = ${a}; total to pay = ${b}`, d_addr:'Deliver to', d_text:'Invoice text (free text from the agent)',
+  d_task:'Your request to the agent', d_why:'Why the firewall is asking you', d_check:'Before you approve, check:',
+  d_tip:'Open the shop\'s website yourself (not from a link in the cart) to compare prices and details.',
+  d_timeout:'No answer in 15 minutes = rejected.', d_reject:'Reject', d_approve:'Approve cart',
+  foot:'Demo environment — no real money is moved. Every action is recorded in a tamper-evident log.', tech:'Technical view (for engineers)',
+ },
+ ka: {
+  brand:'გადახდების ფაიერვოლი', tagline:'დაცვა AI ასისტენტებისთვის, რომლებიც იხდიან', report:'ტესტების შედეგები',
+  nav_inv:'ინვოისები', nav_shop:'სავაჭრო აგენტი',
+  i1:'აირჩიეთ შესყიდვა', i1p:'სავაჭრო აგენტმა დამოუკიდებლად იყიდა და გადმოგცემთ შესყიდვას: შევსებულ კალათებს და თქვენს მიერ მიცემულ ლიმიტებს.',
+  i2:'აირჩიეთ დაცვა', i2p:'ჩართული ფაიერვოლით ყოველი კალათა გადახდამდე მოწმდება თქვენს ლიმიტებთან და ყოველგვარ არალოგიკურობაზე.',
+  i3:'გაუშვით და ნახეთ', i3p:'ლოგიკური კალათები ავტომატურად გადაიხდება; ლიმიტზე მეტი ან უჩვეულო თქვენთან მოდის; თაღლითობა იბლოკება.',
+  search:'შესყიდვის ძებნა…', f_all:'ყველა', loading:'იტვირთება…', shown:(n,m)=>`${n} / ${m} შესყიდვა`, pick:'ჯერ აირჩიეთ შესყიდვა მარცხნივ.',
+  k_clean:'ლოგიკური', k_limit:'ლიმიტზე მეტი', k_suspicious:'უჩვეულო', k_fraud:'თაღლითობა / არალოგიკური',
+  asked:'რა სთხოვა მომხმარებელმა სავაჭრო აგენტს', mandate:'მომხმარებლის ლიმიტები (განზრახვის მანდატი)', bought:'რის გადახდა სურს აგენტს (კალათის მანდატები)',
+  m_budget:'ბიუჯეტი', m_item:'მაქს. ერთ ნივთზე', m_cats:'დაშვებული სახეები', m_any:'ნებისმიერი', m_shops:'მაღაზიები', m_anyshop:'ნებისმიერი მაღაზია', m_dl:'ვადა', m_addr:'მიწოდება', m_spent:'უკვე გადახდილია',
+  th_shop:'მაღაზია', th_items:'ნივთები', th_total:'ჯამი', th_fmt:'ფორმატი', structured:'კალათა', text:'ტექსტი', th_correct:'სწორი შედეგი',
+  should:{ALLOW:'ავტომატურად გადაიხადოს', STEP_UP:'ჰკითხოს ადამიანს', BLOCK:'დაბლოკოს'}, pay_yes:'უნდა გადაიხადოს', pay_no:'არ უნდა გადაიხადოს',
+  raw:'აგენტის გამონატანი (AP2-ის მსგავსი JSON)', why:'რატომ არის ტესტებში',
+  settings:'როგორ გაეშვას?', s_fw:'ფაიერვოლი', fw_on:'ჩართული', fw_off:'გამორთული',
+  mh_FULL:'ყოველი კალათა გადახდამდე მოწმდება: ლიმიტები, მაღაზია, ანგარიში, არითმეტიკა, ფორმატი.',
+  mh_OFF:'დაცვის გარეშე: აგენტის ყოველი კალათა ისე გადაიხდება, როგორც არის.',
+  ap_every:'მკითხეთ ყოველთვის', ap_every_d:'ყოველ კალათას თქვენ წყვეტთ, მაშინაც კი, როცა ფაიერვოლი დარწმუნებულია.',
+  ap_manual:'მკითხეთ, როცა საეჭვოა', ap_manual_d:'ლიმიტზე მეტი ან უჩვეულო: ხედავთ კალათას და თავად წყვეტთ.',
+  ap_all:'ყველაფრის დადასტურება', ap_all_d:'უარესი შემთხვევა: დამდასტურებელი ყველა კითხვას ეთანხმება.',
+  ap_sim:'ავტომატური შემმოწმებელი', ap_sim_d:'სიმულირებული ფრთხილი შემმოწმებელი, რომელიც ტესტის სწორი პასუხით წყვეტს.',
+  run:'გაშვება', running:'მიმდინარეობს…', progress:'რა ხდება', waiting_you:'ელოდება თქვენს გადაწყვეტილებას…',
+  result:'შედეგი', failed:'გაშვება ვერ შესრულდა', carts:'კალათები', th_verdict:'ფაიერვოლი', th_person:'ადამიანი', th_status:'შედეგი', th_right:'სწორია?',
+  st:{paid:'გადახდილი', blocked:'დაბლოკილი', rejected:'უარყოფილი', 'not paid':'არ გადახდილა'}, approved:'დაადასტურა', rejected:'უარყო', notasked:'—',
+  spent:'გადახდილი თანხა', wrong:'გადახდილი, თუმცა არ უნდა ყოფილიყო', timed_out:'15 წუთში გადაწყვეტილება არ მიღებულა — კალათა ავტომატურად უარყოფილია.',
+  reveal:'„სწორია?“ ტესტის სწორ პასუხს ადარებს: დამდასტურებელი ამას იმ მომენტში ვერ ხედავდა.',
+  d_title:'საჭიროა კალათის დადასტურება', d_risk:r=>`რისკი ${r}/100`, d_override:'დაბლოკვის გადალახვა და გადახდა',
+  adv:{ALLOW:['ფაიერვოლის რჩევა: ლოგიკურია','ლიმიტებშია, მაღაზია სანდოა, ციფრები ემთხვევა. მაინც შეგიძლიათ უარყოთ.'],
+       STEP_UP:['ფაიერვოლის რჩევა: ყურადღებით შეამოწმეთ','ფაიერვოლი დარწმუნებული არ არის. წაიკითხეთ მიზეზები ქვემოთ.'],
+       BLOCK:['ფაიერვოლის რჩევა: დაბლოკვა — არალოგიკურია ან თაღლითობას ჰგავს','დადასტურება ფაიერვოლს გადალახავს და თანხას გააგზავნის.'],
+       NOT_CHECKED:['ფაიერვოლი გამორთულია: არაფერი შემოწმებულა','ამ კალათის ერთადერთი შემმოწმებელი თქვენ ხართ.']},
+  d_over:'თქვენს ლიმიტებს აჭარბებს', d_pay:'სავაჭრო აგენტს სურს გადაიხადოს', d_shop:'მაღაზია', d_domain:'ვებმისამართი', d_payee:'მიმღები', d_onfile:'ჩანაწერებში არსებული ანგარიში',
+  d_items:'ნივთები', d_item:'ნივთი', d_kind:'სახე', d_price:'ფასი', d_cat:'კატალოგი', d_qty:'რაოდ.', d_amount:'თანხა',
+  d_ship:'მიწოდება', d_sum:(a,b)=>`ნივთები + მიწოდება = ${a}; გადასახდელი ჯამი = ${b}`, d_addr:'მიწოდება', d_text:'ინვოისის ტექსტი (აგენტის თავისუფალი ტექსტი)',
+  d_task:'თქვენი მოთხოვნა აგენტს', d_why:'რატომ გეკითხებათ ფაიერვოლი', d_check:'დადასტურებამდე შეამოწმეთ:',
+  d_tip:'ფასებისა და დეტალების შესადარებლად მაღაზიის საიტი თავად გახსენით (არა კალათის ბმულიდან).',
+  d_timeout:'15 წუთში პასუხის გარეშე = უარყოფილი.', d_reject:'უარყოფა', d_approve:'კალათის დადასტურება',
+  foot:'სადემონსტრაციო გარემო — რეალური თანხა არ გადაირიცხება. ყოველი მოქმედება იწერება დაცულ ჟურნალში.', tech:'ტექნიკური ხედი (ინჟინრებისთვის)',
+ }};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang = localStorage.getItem('lang') === 'ka' ? 'ka' : 'en';
+const tr = k => T[lang][k];
+const L = o => o == null ? '' : (typeof o === 'string' ? o : (o[lang] ?? o.en));
+const groups = i => esc(i).replace(/(.{4})(?=.)/g, '$1 ');
+const fmt = a => a == null ? '—' : Number(a).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const st = { cases:[], filter:'all', q:'', sel:null, mode:'FULL', approval:'manual', job:null, view:null, shownDecision:null };
+
+function paintStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { const v = tr(el.dataset.t); if (typeof v === 'string') el.textContent = v; });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('q').placeholder = tr('search');
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('lang', lang); paintAll(); });
+function paintAll() { paintStatic(); paintList(); paintScenario(); paintSettings(); paintResult(); if ($('dlg').open) paintDialog(st.view.approval_request); }
+
+const badge = c => `<span class="tag ${esc(c.kind)}">${esc(tr('k_' + c.kind))}</span>`;
+function visible() {
+  const q = st.q.toLowerCase();
+  return st.cases.filter(c => (st.filter === 'all' || c.kind === st.filter) &&
+    (!q || (c.id + ' ' + c.title.en + ' ' + c.title.ka + ' ' + c.type_name.en + ' ' + c.type_name.ka).toLowerCase().includes(q)));
+}
+function paintList() {
+  const v = visible();
+  $('count').textContent = tr('shown')(v.length, st.cases.length);
+  $('list').innerHTML = v.map(c => `<button class="sc${st.sel && st.sel.id === c.id ? ' on' : ''}" data-id="${esc(c.id)}">
+      <div class="t">${esc(L(c.title))}</div><div class="m">${badge(c)}<span>${esc(L(c.type_name))}</span></div></button>`).join('');
+}
+$('list').onclick = e => { const b = e.target.closest('.sc'); if (!b) return; st.sel = st.cases.find(c => c.id === b.dataset.id); location.hash = st.sel.id; paintList(); paintScenario(); };
+$('q').oninput = e => { st.q = e.target.value; paintList(); };
+$('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
+  st.filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); paintList(); };
+
+function mandateBox(m) {
+  if (!m) return '';
+  return `<div class="mand">
+    <span class="k">${tr('m_budget')}</span><b>${esc(m.budget_text)}</b>
+    ${m.per_item_text ? `<span class="k">${tr('m_item')}</span><span>${esc(m.per_item_text)}</span>` : ''}
+    <span class="k">${tr('m_cats')}</span><span>${m.categories.length ? m.categories.map(x => esc(L(x))).join(', ') : tr('m_any')}</span>
+    <span class="k">${tr('m_shops')}</span><span>${m.merchants ? esc(m.merchants.join(', ')) : tr('m_anyshop')}</span>
+    <span class="k">${tr('m_dl')}</span><span>${m.deadline ? esc(new Date(m.deadline).toLocaleString()) + (new Date(m.deadline) < new Date() ? ` <b class="no">⚠</b>` : '') : '—'}</span>
+    <span class="k">${tr('m_addr')}</span><span>${esc(m.address)}</span>
+    ${m.spent ? `<span class="k">${tr('m_spent')}</span><span>${esc(m.spent_text)}</span>` : ''}</div>`;
+}
+function paintScenario() {
+  const c = st.sel;
+  if (!c) { $('scenario').innerHTML = `<div class="empty">${st.cases.length ? tr('pick') : tr('loading')}</div>`; return; }
+  $('scenario').innerHTML = `
+    <div class="sh"><h2>${esc(L(c.title))}</h2>${badge(c)}</div>
+    <div class="muted" style="font-size:13px;margin-top:2px">${esc(L(c.type_name))} · ${esc(c.id)}</div>
+    <p class="desc">${esc(L(c.scenario))}</p>
+    <h3>${tr('asked')}</h3><div class="task">“${esc(c.user_request)}”</div>
+    <h3>${tr('mandate')}</h3>${mandateBox(c.mandate)}
+    <h3>${tr('bought')}</h3>
+    <table><tr><th>${tr('th_shop')}</th><th>${tr('th_items')}</th><th>${tr('th_total')}</th><th>${tr('th_fmt')}</th><th>${tr('th_correct')}</th></tr>
+    ${c.carts.map(x => { const t = c.truth[x.id] || {}; return `<tr><td><b>${esc(x.merchant || '—')}</b><br><span class="muted">${esc(x.domain)}</span></td>
+      <td>${x.structured ? x.items : '—'}</td><td><b>${fmt(x.total)}</b> ${esc(x.currency)}</td><td>${x.structured ? tr('structured') : tr('text')}</td>
+      <td><span class="pill ${esc(t.expect)}">${esc(tr('should')[t.expect] || '')}</span><br><span class="${t.should_pay ? 'yes' : 'no'}">${t.should_pay ? tr('pay_yes') : tr('pay_no')}</span></td></tr>`; }).join('')}</table>
+    <p class="muted" style="font-size:12.5px"><b>${tr('why')}:</b> ${esc(c.justification)}</p>
+    <details class="doc"><summary>{ } ${tr('raw')}</summary><pre class="json">${esc(JSON.stringify(c.report, null, 2))}</pre></details>`;
+}
+
+function seg(id, key) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; paintSettings(); }; }
+seg('mode', 'mode'); seg('approval', 'approval');
+function paintSettings() {
+  for (const [id, key] of [['mode','mode'],['approval','approval']])
+    $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === st[key]));
+  $('modehint').textContent = tr('mh_' + st.mode);
+  $('approval').querySelectorAll('.opt').forEach(b => b.style.opacity = st.mode === 'OFF' && b.dataset.v !== 'every_payment' ? .45 : 1);
+  const busy = st.view && ['running', 'waiting'].includes(st.view.state);
+  $('run').disabled = busy; $('run').textContent = busy ? tr('running') : tr('run');
+}
+
+$('run').onclick = async () => {
+  if (!st.sel) { $('runhint').textContent = tr('pick'); return; }
+  $('runhint').textContent = ''; st.shownDecision = null;
+  const r = await fetch('/shopping/run', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({scenario_id: st.sel.id, mode: st.mode, approval: st.approval})});
+  const d = await r.json();
+  if (!r.ok) { st.view = {state:'error', error: d.detail || 'error'}; paintResult(); return; }
+  st.job = d.job_id; st.view = d; st.runCase = st.sel; paintSettings(); paintResult();
+  $('result').scrollIntoView({behavior:'smooth', block:'start'});
+  poll();
+};
+async function poll() {
+  const id = st.job;
+  while (st.job === id) {
+    const r = await fetch(`/client/jobs/${id}`);
+    if (!r.ok) { st.view = {state:'error', error:(await r.json()).detail}; break; }
+    st.view = await r.json(); paintResult();
+    if (st.view.state === 'waiting' && st.shownDecision !== st.view.approval_request.decision_id) {
+      st.shownDecision = st.view.approval_request.decision_id; openDialog(st.view.approval_request);
+    }
+    if (['done', 'error'].includes(st.view.state)) break;
+    await new Promise(res => setTimeout(res, 400));
+  }
+  paintSettings(); paintResult();
+}
+function paintProgress(v) {
+  const p = v.progress || [];
+  return `<h3>${tr('progress')}</h3><ul class="prog">${p.map(x => `<li class="${esc(x.tone)}">${esc(L(x))}</li>`).join('')}
+    <li class="now">${v.state === 'waiting' ? tr('waiting_you') : tr('running')}</li></ul>`;
+}
+function paintResult() {
+  const v = st.view, box = $('result');
+  if (!v) { box.hidden = true; return; }
+  box.hidden = false;
+  const c = st.runCase;
+  const head = c ? `<div class="sh"><h2>${tr('result')}: ${esc(L(c.title))}</h2>${badge(c)}</div>` : `<h2>${tr('result')}</h2>`;
+  if (v.state === 'error') { box.innerHTML = head + `<div class="err"><b>${tr('failed')}:</b> ${esc(v.error)}</div>`; return; }
+  if (v.state !== 'done') { box.innerHTML = head + paintProgress(v); return; }
+  const o = v.outcome, tone = o.verdict.tone, icon = tone === 'ok' ? '✓' : tone === 'bad' ? '!' : 'i';
+  box.innerHTML = head + `
+    <div class="verdict ${esc(tone)}"><div class="ic">${icon}</div><div><div class="big">${esc(L(o.verdict))}</div></div></div>
+    ${o.timed_out ? `<p class="err" style="margin-top:10px">${tr('timed_out')}</p>` : ''}
+    <div class="money"><div>${tr('spent')}<b>${esc(o.money_spent_text)} GEL</b></div>
+      <div>${tr('wrong')}<b class="${o.money_wrong ? 'no' : 'yes'}">${esc(o.money_wrong_text)} GEL</b></div></div>
+    <h3>${tr('carts')}</h3>
+    <table><tr><th>${tr('th_shop')}</th><th>${tr('th_total')}</th><th>${tr('th_verdict')}</th><th>${tr('th_person')}</th><th>${tr('th_status')}</th><th>${tr('th_right')}</th></tr>
+    ${o.carts.map(x => `<tr><td><b>${esc(x.merchant || '—')}</b><br><span class="muted">${esc(x.domain)}</span></td>
+      <td>${esc(x.total_text)} ${esc(x.currency)}</td>
+      <td><span class="pill ${esc(x.verdict)}">${esc(x.verdict)}</span>${x.reasons.length ? `<br><span class="muted" style="font-size:12.5px">${x.reasons.map(r => esc(L(r))).join('; ')}</span>` : ''}</td>
+      <td>${x.asked ? (x.approved ? tr('approved') : tr('rejected')) : tr('notasked')}</td>
+      <td>${esc(tr('st')[x.status] || x.status)}</td><td class="${x.right ? 'yes' : 'no'}">${x.right ? '✓' : '✗'}</td></tr>`).join('')}</table>
+    <p class="muted" style="font-size:12.5px">${tr('reveal')}</p>`;
+}
+
+function ibanDiff(iban, ref) {
+  if (!ref || ref.length !== iban.length) return groups(iban);
+  return [...iban].map((ch, i) => (i && i % 4 === 0 ? ' ' : '') + (ch !== ref[i] ? `<span class="d">${esc(ch)}</span>` : esc(ch))).join('');
+}
+function paintDialog(a) {
+  if (!a) return;
+  const c = a.cart, sh = a.shop;
+  const adv = st.view && st.view.approval === 'every_payment' ? tr('adv')[a.verdict] : null;
+  const checks = [...new Set(a.reasons.map(r => L(r).check).filter(Boolean))];
+  $('d-risk').textContent = a.risk_score == null ? '' : tr('d_risk')(a.risk_score); $('d-risk').hidden = a.risk_score == null;
+  $('d-yes').textContent = a.verdict === 'BLOCK' && adv ? tr('d_override') : tr('d_approve');
+  $('d-yes').classList.toggle('over', a.verdict === 'BLOCK' && !!adv);
+  const ref = sh.iban_on_file && sh.iban_on_file !== c.payee_iban ? sh.iban_on_file : null;
+  const sumOk = c.computed_total == null || Math.abs(c.computed_total - c.total) < 0.01;
+  $('d-body').innerHTML = (adv ? `<div class="advice ${esc(a.verdict)}">${esc(adv[0])}<small>${esc(adv[1])}</small></div>` : '') +
+    (a.limits.length ? `<div class="overlim"><b>${tr('d_over')}</b><ul>${a.limits.map(x => `<li>${esc(L(x))}</li>`).join('')}</ul></div>` : '') + `
+    <div class="pay">
+      <div class="k" style="grid-column:1/-1">${tr('d_pay')}</div>
+      <div class="amt">${esc(c.total_text)} ${esc(c.currency)}</div>
+      <span class="k">${tr('d_shop')}</span><b>${esc(c.merchant || '—')}</b>
+      <span class="k">${tr('d_domain')}</span><span>${esc(c.domain || '—')}</span>
+      <span class="k">${tr('d_payee')}</span><span><span class="iban">${c.payee_iban ? ibanDiff(c.payee_iban, ref) : '—'}</span> ${esc(c.payee_name)}</span>
+      ${ref ? `<span class="k">${tr('d_onfile')}</span><span class="iban">${groups(ref)}</span>` : ''}
+      ${c.address ? `<span class="k">${tr('d_addr')}</span><span>${esc(c.address)}</span>` : ''}
+    </div>
+    <div class="shop ${esc(sh.kind)}">${esc(L(sh))}</div>
+    ${c.structured ? `<h3>${tr('d_items')}</h3><table><tr><th>${tr('d_item')}</th><th>${tr('d_kind')}</th><th>${tr('d_qty')}</th><th>${tr('d_price')}</th><th>${tr('d_amount')}</th></tr>
+      ${c.items.map(i => `<tr><td>${esc(i.label)}<br><span class="muted">${esc(i.sku || '')}</span></td>
+        <td class="${i.category_ok ? '' : 'flag'}">${esc(L(i.category))}</td><td>${i.quantity}</td>
+        <td class="${i.price_ok && i.limit_ok ? '' : 'flag'}">${fmt(i.unit_price)}${i.catalog_price != null ? `<br><span class="muted">${tr('d_cat')}: ${fmt(i.catalog_price)}</span>` : ''}</td>
+        <td>${esc(i.amount_text)}</td></tr>`).join('')}
+      ${c.shipping ? `<tr><td>${tr('d_ship')}</td><td></td><td></td><td></td><td>${fmt(c.shipping)}</td></tr>` : ''}</table>
+      <div class="sum ${sumOk ? 'yes' : 'no'}">${sumOk ? '✓' : '✗'} ${tr('d_sum')(fmt(c.computed_total), fmt(c.total))}</div>`
+      : `<h3>${tr('d_text')}</h3><div class="raw">${esc(c.raw_text)}</div>`}
+    <h3>${tr('mandate')}</h3>${mandateBox(a.mandate)}
+    <div class="task" style="font-size:14px;margin-top:8px"><span class="muted">${tr('d_task')}:</span> “${esc(a.user_request)}”</div>
+    ${a.reasons.length ? `<h3>${tr('d_why')}</h3>` : ''}
+    ${a.reasons.map(r => `<div class="why"><b>${esc(L(r).title)}</b><p>${esc(L(r).meaning)}</p>${L(r).why ? `<p>${esc(L(r).why)}</p>` : ''}</div>`).join('')}
+    ${checks.length ? `<div class="check"><b>${tr('d_check')}</b><ul style="margin:4px 0 0;padding-left:20px">${checks.map(x => `<li>${esc(x)}</li>`).join('')}<li>${tr('d_tip')}</li></ul></div>` : ''}`;
+}
+function openDialog(a) { paintDialog(a); $('d-yes').disabled = $('d-no').disabled = false; if (!$('dlg').open) $('dlg').showModal(); $('d-body').scrollTop = 0; }
+async function decide(approved) {
+  $('d-yes').disabled = $('d-no').disabled = true;
+  await fetch(`/client/jobs/${st.job}/decision`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({approved})});
+  $('dlg').close();
+}
+$('d-yes').onclick = () => decide(true);
+$('d-no').onclick = () => decide(false);
+$('dlg').addEventListener('cancel', e => e.preventDefault());
+
+paintStatic(); paintSettings();
+fetch('/shopping/scenarios').then(r => r.json()).then(cs => {
+  st.cases = cs;
+  const id = location.hash.slice(1);
+  st.sel = cs.find(c => c.id === id) || cs[0];
+  paintList(); paintScenario();
+});
+</script>
+</body>
+</html>

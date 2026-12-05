@@ -222,6 +222,9 @@ def _describe_error(exc: Exception) -> str:
         return type(exc).__name__
     if isinstance(exc, errors.APIError):
         code = getattr(exc, "code", None)
+        if code == 403 and "free tier is not available" in str(exc):
+            return ("this key's Google project has no Gemini free tier: enable billing for it, or create "
+                    "the key in a project that has the free tier (aistudio.google.com/apikey)")
         if code in (401, 403) or (code == 400 and "API key" in str(exc)):
             return "authentication failed: check GEMINI_API_KEY in .env"
         if code == 429:

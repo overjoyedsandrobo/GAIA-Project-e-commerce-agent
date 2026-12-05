@@ -5,3 +5,11 @@ __pycache__/
 *.pyc
 audit.jsonl
 redteam/*.partial.jsonl
+
+# Solana Devnet wallet (private key) - never commit
+devnet-wallet.json
+*-wallet.json
+
+# public datasets (licence unstated: do not commit)
+data/
+mcp_audit.jsonl

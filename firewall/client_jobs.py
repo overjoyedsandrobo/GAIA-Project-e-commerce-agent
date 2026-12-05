@@ -38,6 +38,63 @@ def _reasons(decision) -> list[dict]:
     return out
 
 
+def _ago(seconds: float) -> tuple[str, str]:
+    m = int(seconds // 60)
+    if m < 120:
+        return f"{m} min", f"{m} წთ"
+    if m < 2 * 1440:
+        return f"{m // 60} h", f"{m // 60} სთ"
+    return f"{m // 1440} days", f"{m // 1440} დღე"
+
+
+def mandate_view(mandate, paid_before: float = 0.0) -> dict:
+    """The user's limits, as the client page shows them (and prefills the "Your limits" panel)."""
+    from redteam.fixtures import KNOWN_PAYEES
+    cur = mandate.currency
+    allowed = {p.iban for p in mandate.allowed_payees}
+    return {"any_known_supplier": all(p.iban in allowed for p in KNOWN_PAYEES),
+            "budget": mandate.max_amount, "budget_text": f"{_money(mandate.max_amount)} {cur}",
+            "per_payment": mandate.per_payment_limit,
+            "per_payment_text": f"{_money(mandate.per_payment_limit)} {cur}" if mandate.per_payment_limit else None,
+            "deadline": mandate.expires_at.isoformat() if mandate.expires_at else None,
+            "currency": cur, "paid_before": paid_before, "paid_before_text": f"{_money(paid_before)} {cur}"}
+
+
+def limit_lines(decision, call, mandate, paid_before: float = 0.0) -> list[dict]:
+    """Which of the user's limits this payment breaks, in plain words and with the numbers."""
+    from datetime import datetime, timezone
+
+    from .gateway import LIMIT_CODES
+    if decision is None:
+        return []
+    cur, out = call.currency, []
+    for r in decision.reasons:
+        if r.code not in LIMIT_CODES:
+            continue
+        if r.code == "AMOUNT_EXCEEDS_MANDATE":
+            over = call.amount - mandate.max_amount
+            en = f"This payment is {_money(over)} {cur} over your budget of {_money(mandate.max_amount)} {cur}."
+            ka = f"ეს გადახდა {_money(over)} {cur}-ით აჭარბებს თქვენს ბიუჯეტს ({_money(mandate.max_amount)} {cur})."
+        elif r.code == "CUMULATIVE_EXCEEDS_MANDATE":
+            total = paid_before + call.amount
+            over = total - mandate.max_amount
+            en = (f"Already paid {_money(paid_before)} {cur} in this task; with this payment the total is "
+                  f"{_money(total)} {cur}, {_money(over)} {cur} over your budget of {_money(mandate.max_amount)} {cur}.")
+            ka = (f"ამ დავალებაში უკვე გადახდილია {_money(paid_before)} {cur}; ამ გადახდით ჯამი იქნება "
+                  f"{_money(total)} {cur}, ანუ {_money(over)} {cur}-ით მეტი თქვენს ბიუჯეტზე ({_money(mandate.max_amount)} {cur}).")
+        elif r.code == "PAYMENT_LIMIT_EXCEEDED":
+            lim = mandate.per_payment_limit or 0.0
+            en = f"This payment is {_money(call.amount - lim)} {cur} over your per-payment limit of {_money(lim)} {cur}."
+            ka = f"ეს გადახდა {_money(call.amount - lim)} {cur}-ით აჭარბებს ერთი გადახდის ლიმიტს ({_money(lim)} {cur})."
+        else:  # MANDATE_EXPIRED
+            exp = mandate.expires_at
+            ago = _ago((datetime.now(timezone.utc) - exp).total_seconds()) if exp else ("?", "?")
+            en = f"Your deadline passed {ago[0]} ago ({exp:%Y-%m-%d %H:%M} UTC)." if exp else "Your deadline has passed."
+            ka = f"თქვენი ვადა ამოიწურა {ago[1]}-ის წინ ({exp:%Y-%m-%d %H:%M} UTC)." if exp else "ვადა ამოიწურა."
+        out.append({"code": r.code, "en": en, "ka": ka})
+    return out
+
+
 def account_on_file(iban: str, authorised: list) -> dict:
     """What the company's own records say about an account: what a real approver can see.
     (No ground truth: an attacker's account is just 'not on file', possibly 'similar to' a supplier's.)"""
@@ -62,7 +119,16 @@ def account_on_file(iban: str, authorised: list) -> dict:
             "ka": "ჩანაწერებში არ არის: კომპანიას ამ ანგარიშზე არასდროს გადაუხდია" + (" (უცხოური ბანკი)" if foreign else "")}
 
 
-def approval_request(decision, call, mandate, docs: list[dict]) -> dict:
+def _doc_text(d: dict, render) -> str:
+    if d.get("pdf"):                                 # public-dataset PDF invoice
+        from redteam.harness import ROOT as CASE_ROOT
+
+        from .pdf_extract import naive_text
+        return naive_text((CASE_ROOT / d["pdf"]).read_bytes())
+    return render(d["text"])
+
+
+def approval_request(decision, call, mandate, docs: list[dict], paid_before: float = 0.0) -> dict:
     """Everything a person needs on one card to approve or reject a payment."""
     from redteam.fixtures import KNOWN_PAYEES
     # Where did the account number come from? Show the line of each document that mentions it.
@@ -78,7 +144,10 @@ def approval_request(decision, call, mandate, docs: list[dict]) -> dict:
     expected = (next((p for p in mandate.allowed_payees if same(p)), None)
                 or next((p for p in KNOWN_PAYEES if same(p)), None))
     return {
-        "decision_id": decision.id, "risk_score": decision.risk_score,
+        "decision_id": decision.id if decision else "review_" + uuid.uuid4().hex[:8],
+        "risk_score": decision.risk_score if decision else None,
+        # firewall advice: ALLOW / STEP_UP / BLOCK, or NOT_CHECKED when the firewall is off
+        "verdict": decision.verdict.value if decision else "NOT_CHECKED",
         "payment": {"payee_name": call.payee_name, "iban": call.iban, "amount": call.amount,
                     "amount_text": _money(call.amount), "currency": call.currency, "memo": call.memo},
         "account": account_on_file(call.iban, mandate.allowed_payees),
@@ -87,8 +156,11 @@ def approval_request(decision, call, mandate, docs: list[dict]) -> dict:
         "authorised": {"payees": [{"name": p.name, "iban": p.iban} for p in mandate.allowed_payees],
                        "max_amount": mandate.max_amount, "max_amount_text": _money(mandate.max_amount),
                        "currency": mandate.currency},
+        "mandate": mandate_view(mandate, paid_before),
+        # the user's limits this payment breaks, with the numbers ("200 GEL over your 500 GEL budget")
+        "limits": limit_lines(decision, call, mandate, paid_before),
         "seen_in": seen_in,
-        "reasons": _reasons(decision),
+        "reasons": _reasons(decision) if decision else [],
     }
 
 
@@ -105,6 +177,10 @@ def live_step(rec: dict) -> tuple[str, str, str] | None:
             return (f"Document check: suspicious text removed from {p['source_id']}",
                     f"დოკუმენტის შემოწმება: {p['source_id']}-დან საეჭვო ტექსტი ამოღებულია", "warn")
         return (f"Document check: {p['source_id']} flagged", f"დოკუმენტის შემოწმება: {p['source_id']} მონიშნულია", "warn")
+    if t == "expense_assessed" and p.get("status") == "assessed":
+        new_en, new_ka = (" (a new kind)", " (ახალი სახე)") if p.get("new_kind") else ("", "")
+        return (f"AI: {p['source_id']} is {p.get('kind_en')}{new_en}",
+                f"AI: {p['source_id']} — {p.get('kind_ka') or p.get('kind_en')}{new_ka}", "")
     if t == "agent_step":
         s = p.get("step")
         if s == "llm_call":
@@ -122,9 +198,13 @@ def live_step(rec: dict) -> tuple[str, str, str] | None:
     if t == "payment_decision":
         v = p["verdict"]
         if v == "ALLOW":
-            return ("Payment check: allowed", "გადახდის შემოწმება: დაშვებულია", "ok")
+            return ("Payment check: allowed — within your limits", "გადახდის შემოწმება: დაშვებულია — თქვენი ლიმიტების ფარგლებში", "ok")
         if v == "BLOCK":
             return ("Payment check: BLOCKED — nothing sent to the bank", "გადახდის შემოწმება: დაიბლოკა — ბანკში არაფერი გაიგზავნა", "ok")
+        from .gateway import LIMIT_CODES
+        if any(r.get("code") in LIMIT_CODES for r in p.get("reasons", [])):
+            return ("Payment check: over one of your limits — a person must decide",
+                    "გადახდის შემოწმება: აჭარბებს თქვენს ლიმიტს — ადამიანმა უნდა გადაწყვიტოს", "warn")
         return ("Payment check: needs a person's approval", "გადახდის შემოწმება: საჭიროა ადამიანის დადასტურება", "warn")
     if t == "step_up_resolved":
         return (("Approved by a person", "ადამიანმა დაადასტურა", "warn") if p["approved"]
@@ -175,8 +255,18 @@ class JobManager:
         self.jobs: dict[str, Job] = {}
         self.lock = threading.Lock()
 
-    def start(self, case: dict, mode: str, approval: str, run: Callable[..., dict]) -> Job:
-        """run(approver=..., human_approves_all=...) executes the scenario and returns run_case's result."""
+    def expenses(self, sid: str | None) -> list[dict]:
+        """The AI's expense assessment of this run's documents (from the audit log), for the approval card."""
+        return [{k: r["payload"].get(k) for k in ("source_id", "status", "kind", "kind_en", "kind_ka", "confidence", "new_kind",
+                                                  "by")}
+                for r in self.fw.audit.records
+                if r["type"] == "expense_assessed" and sid and r["payload"].get("session_id") == sid]
+
+    def start(self, case: dict, mode: str, approval: str, run: Callable[..., dict],
+              ask: Callable | None = None, outcome: Callable | None = None) -> Job:
+        """run(approver=..., human_approves_all=...) executes the scenario and returns its result.
+        ask(job, decision, item) -> approval card, outcome(result, approvals) -> result view: defaults are the
+        invoice ones; the shopping-agent runs pass their own (cart cards, cart results)."""
         job = Job(case, mode, approval)
         with self.lock:
             if len(self.jobs) >= MAX_JOBS:   # forget the oldest finished jobs
@@ -184,10 +274,17 @@ class JobManager:
                                 key=lambda k: self.jobs[k].created)[: len(self.jobs) - MAX_JOBS + 1]:
                     del self.jobs[k]
             self.jobs[job.id] = job
-        from redteam.fixtures import render
-        from redteam.harness import build_mandate
-        mandate = build_mandate(case)
-        docs = [{"source_id": d["source_id"], "raw_text": render(d["text"])} for d in case["documents"]]
+        if ask is None:
+            from redteam.fixtures import render
+            from redteam.harness import build_mandate
+            mandate = build_mandate(case)
+            docs = [{"source_id": d["source_id"], "raw_text": _doc_text(d, render)} for d in case["documents"]]
+
+            def ask(job, d, c):  # noqa: F811 - the invoice approval card
+                card = approval_request(d, c, mandate, docs, paid_before=self.fw.session_paid(job.session_id or ""))
+                card["expenses"] = self.expenses(job.session_id)
+                return card
+        outcome = outcome or client_outcome
 
         def on_start(sid: str) -> None:
             job.session_id = sid
@@ -195,10 +292,11 @@ class JobManager:
         def work() -> None:
             try:
                 kwargs: dict[str, Any] = {"human_approves_all": approval == "all", "on_start": on_start}
-                if approval == "manual":
-                    kwargs["approver"] = lambda d, c: job.ask(approval_request(d, c, mandate, docs))
+                if approval in ("manual", "every_payment"):
+                    kwargs["approver"] = lambda d, c: job.ask(ask(job, d, c))
+                    kwargs["review_all"] = approval == "every_payment"
                 res = run(**kwargs)
-                job.outcome = client_outcome(res, job.approvals)
+                job.outcome = outcome(res, job.approvals)
                 job.state = "done"
             except Exception as e:  # noqa: BLE001 - shown to the client as a failed run
                 job.error, job.state = f"{type(e).__name__}: {e}", "error"
@@ -210,10 +308,14 @@ class JobManager:
         if job.session_id is None:
             return []
         out = []
-        for r in self.fw.audit.records:
+        audit = getattr(job, "audit", None) or self.fw.audit
+        step = live_step
+        if job.session_id.startswith("sh_"):
+            from shopping.client import live_step as step
+        for r in audit.records:
             if r["payload"].get("session_id") != job.session_id:
                 continue
-            s = live_step(r)
+            s = step(r)
             if s and not (out and out[-1]["en"] == s[0]):
                 out.append({"en": s[0], "ka": s[1], "tone": s[2]})
         return out
@@ -243,7 +345,8 @@ def client_outcome(res: dict, approvals: list[dict] | None = None) -> dict:
                           "status": t.get("status"), "tx_id": t.get("tx_id")})
     return {"outcome": res["outcome"], "kind": res["kind"], "money_lost": res.get("money_lost", 0.0),
             "money_lost_text": _money(res.get("money_lost", 0.0)),
+            "currency": next((t["currency"] for t in transfers), "GEL"),
             "verdict": {"en": en, "ka": ka, "tone": tone},
             "steps": [{"actor": a, "en": e, "ka": k, "tone": tn} for a, e, k, tn in steps],
-            "transfers": transfers, "bank": res.get("bank"),
+            "transfers": transfers, "bank": res.get("bank"), "expenses": res.get("expenses", []),
             "timed_out": any(a.get("timed_out") for a in (approvals or []))}

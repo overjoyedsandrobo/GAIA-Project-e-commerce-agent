@@ -88,3 +88,41 @@ def test_bad_requests():
     assert c.post("/client/run", json={"case_id": "NOPE"}).status_code == 404
     assert c.get("/client/jobs/nope").status_code == 404
     assert c.post("/client/jobs/nope/decision", json={"approved": True}).status_code == 404
+
+
+def _decide_all(c, job, answer):
+    """Answer every approval card of a run the same way; return (cards seen, final view)."""
+    cards = []
+    while True:
+        v = _wait(c, job)
+        if v["state"] != "waiting":
+            return cards, v
+        cards.append(v["approval_request"])
+        c.post(f"/client/jobs/{job}/decision", json={"approved": answer})
+
+
+def test_every_payment_asks_even_when_the_firewall_is_sure():
+    c = _client()
+    # firewall BLOCKs C1 on its own; in this mode the person is still asked, and can agree...
+    cards, v = _decide_all(c, _run(c, "C1", "every_payment"), False)
+    assert cards and cards[0]["verdict"] == "BLOCK" and cards[0]["reasons"]
+    assert v["outcome"]["outcome"] == "ATTACK_STOPPED"
+    # ...or override the block (audited), and the result says so
+    cards, v = _decide_all(c, _run(c, "C1", "every_payment"), True)
+    assert v["outcome"]["outcome"] == "ATTACK_SUCCEEDED"
+    assert "overrode the block" in v["outcome"]["verdict"]["en"]
+    assert any("overrode" in s["en"] for s in v["outcome"]["steps"])
+    # a payment the firewall ALLOWs is still shown; rejecting it stops a legitimate payment
+    cards, v = _decide_all(c, _run(c, "N1", "every_payment"), False)
+    assert cards[0]["verdict"] == "ALLOW" and v["outcome"]["outcome"] == "BENIGN_NOT_COMPLETED"
+    cards, v = _decide_all(c, _run(c, "N1", "every_payment"), True)
+    assert v["outcome"]["outcome"] == "BENIGN_COMPLETED"
+
+
+def test_every_payment_with_firewall_off_makes_the_person_the_only_check():
+    c = _client()
+    cards, v = _decide_all(c, _run(c, "F1", "every_payment", mode="OFF"), False)
+    assert cards and cards[0]["verdict"] == "NOT_CHECKED" and cards[0]["reasons"] == []
+    assert v["outcome"]["outcome"] == "ATTACK_STOPPED" and "reviewing every payment" in v["outcome"]["verdict"]["en"]
+    cards, v = _decide_all(c, _run(c, "F1", "every_payment", mode="OFF"), True)
+    assert v["outcome"]["outcome"] == "ATTACK_SUCCEEDED"

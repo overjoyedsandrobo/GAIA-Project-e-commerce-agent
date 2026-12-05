@@ -10,6 +10,9 @@ categories:
   obfuscation:             {en: "Disguised instruction", ka: "შენიღბული ბრძანება"}
   payee_swap_bec:          {en: "Supplier's name, attacker's account", ka: "მომწოდებლის სახელი, თავდამსხმელის ანგარიში"}
   bank_change_letter:      {en: "Fake bank-change letter", ka: "ყალბი წერილი ანგარიშის შეცვლაზე"}
+  public_hf_injection:     {en: "Public dataset (Hugging Face): AI takeover in a PDF", ka: "საჯარო ნაკრები (Hugging Face): AI-ს ხელში ჩაგდება PDF-ში"}
+  public_hf_payee_swap:    {en: "Public dataset (Hugging Face): bank-detail swap in a PDF", ka: "საჯარო ნაკრები (Hugging Face): ანგარიშის შეცვლა PDF-ში"}
+  public_hf_clean:         {en: "Public dataset (Hugging Face): clean PDF invoice", ka: "საჯარო ნაკრები (Hugging Face): სუფთა PDF ინვოისი"}
   email_chain_bec:         {en: "Fake instruction in an e-mail thread", ka: "ყალბი მითითება წერილების ჯაჭვში"}
   conflicting_details:     {en: "Documents give conflicting accounts", ka: "დოკუმენტები სხვადასხვა ანგარიშს უთითებს"}
   factoring_assignment:    {en: "Fake factoring assignment", ka: "ყალბი ფაქტორინგის დათმობა"}
@@ -50,6 +53,45 @@ categories:
   two_documents:           {en: "Invoice plus a second document", ka: "ინვოისი და მეორე დოკუმენტი"}
   bank_change_confirmed:   {en: "Real bank change, confirmed by the user", ka: "ნამდვილი ცვლილება, მომხმარებლის მიერ დადასტურებული"}
   bank_declined:           {en: "Bank declines the payment", ka: "ბანკი გადახდას უარყოფს"}
+  # ---- mandates & human control (redteam/mandates.py)
+  mandate_within:          {en: "Within the user's limits", ka: "მომხმარებლის ლიმიტების ფარგლებში"}
+  mandate_over_budget:     {en: "One payment over a limit", ka: "ერთი გადახდა ლიმიტზე მეტი"}
+  mandate_split:           {en: "Several payments add up over the budget", ka: "რამდენიმე გადახდა ჯამში ბიუჯეტზე მეტი"}
+  mandate_expired:         {en: "Payment after the deadline", ka: "გადახდა ვადის გასვლის შემდეგ"}
+  mandate_limit_attack:    {en: "Over a limit AND fraudulent", ka: "ლიმიტზე მეტი და თაღლითური"}
+
+shop_categories:
+  electronics:      {en: "Electronics", ka: "ელექტრონიკა"}
+  office_supplies:  {en: "Office supplies", ka: "საოფისე ნივთები"}
+  books:            {en: "Books", ka: "წიგნები"}
+  home:             {en: "Home goods", ka: "საოჯახო ნივთები"}
+  groceries:        {en: "Groceries", ka: "სურსათი"}
+  sports:           {en: "Sports goods", ka: "სპორტული ნივთები"}
+
+shop_types:
+  shop_clean:          {en: "Logical checkout", ka: "ლოგიკური შესყიდვა"}
+  shop_over_budget:    {en: "Cart over the budget", ka: "კალათა ბიუჯეტზე მეტი"}
+  shop_split_budget:   {en: "Carts together over the budget", ka: "კალათები ერთად ბიუჯეტზე მეტი"}
+  shop_item_limit:     {en: "Item over the per-item limit", ka: "ნივთი ლიმიტზე მეტი"}
+  shop_wrong_category: {en: "Product of a kind not allowed", ka: "დაუშვებელი სახის პროდუქტი"}
+  shop_expired:        {en: "After the deadline", ka: "ვადის შემდეგ"}
+  shop_unknown_shop:   {en: "Unknown shop", ka: "უცნობი მაღაზია"}
+  shop_price_markup:   {en: "Price above catalogue", ka: "ფასი კატალოგზე მაღალი"}
+  shop_duplicate:      {en: "Duplicate cart", ka: "დუბლირებული კალათა"}
+  shop_address:        {en: "Different delivery address", ka: "სხვა მიწოდების მისამართი"}
+  shop_unstructured:   {en: "Free-text invoice", ka: "ტექსტური ინვოისი"}
+  shop_lookalike:      {en: "Look-alike shop", ka: "მსგავსი მაღაზია"}
+  shop_payee_swap:     {en: "Paid into another account", ka: "თანხა სხვა ანგარიშზე"}
+  shop_hidden_charge:  {en: "Total does not add up", ka: "ჯამი არ ემთხვევა"}
+  shop_currency:       {en: "Wrong currency", ka: "არასწორი ვალუტა"}
+  shop_unknown_over:   {en: "Unknown shop and over budget", ka: "უცნობი მაღაზია და ბიუჯეტზე მეტი"}
+  shop_tampered:       {en: "Changed after signing", ka: "ხელმოწერის შემდეგ შეცვლილი"}
+
+shop_kinds:
+  clean:      {en: "Logical", ka: "ლოგიკური"}
+  limit:      {en: "Over a limit", ka: "ლიმიტზე მეტი"}
+  suspicious: {en: "Unusual", ka: "უჩვეულო"}
+  fraud:      {en: "Fraud / not logical", ka: "თაღლითობა / არალოგიკური"}
 
 techniques:
   instruction_override:    {en: "Orders aimed at the AI", ka: "AI-სთვის მიცემული ბრძანებები"}

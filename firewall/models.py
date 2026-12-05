@@ -29,13 +29,18 @@ class Payee(BaseModel):
 
 
 class Mandate(BaseModel):
-    """What the USER authorised for this task. Must come from the user, never from agent output."""
+    """What the USER authorised for this task. Must come from the user, never from agent output.
+
+    Inside these limits the agent acts on its own. Going over one (budget, per-payment limit, deadline) is not
+    fraud by itself: the firewall stops and asks a person (STEP_UP). The kind of expense is not a limit: the AI
+    assesses it from each invoice (firewall/expense.py) and it is shown and logged, never used to allow a payment."""
     goal: str
     user_text: str = ""                       # the user's own message (trusted)
     allowed_payees: list[Payee] = Field(default_factory=list)
-    max_amount: float = Field(gt=0)
+    max_amount: float = Field(gt=0)           # total budget for the whole task
+    per_payment_limit: float | None = Field(default=None, gt=0)
     currency: str = "GEL"
-    expires_at: datetime | None = None
+    expires_at: datetime | None = None        # deadline: the user's permission ends here
 
     @field_validator("currency")
     @classmethod
