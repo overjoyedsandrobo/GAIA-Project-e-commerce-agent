@@ -1,6 +1,7 @@
 """Solana Devnet adapter, offline: validation, signing, memo anchors, safety rails. No network."""
 import asyncio
 import json
+import re
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -106,6 +107,9 @@ class FakeChain:
         if self.confirm_error:
             raise self.confirm_error
         return SimpleNamespace(value=[SimpleNamespace(err=self.onchain_err)])
+
+    async def get_balance(self, pubkey):
+        return SimpleNamespace(value=987_654_321)
 
     async def get_transaction(self, sig, encoding="json", commitment=None, max_supported_transaction_version=None):
         from solders.rpc.responses import GetTransactionResp
@@ -289,8 +293,9 @@ def test_every_decision_is_anchored_with_the_audit_hash_and_no_private_data():
         rec = fw.audit.records[p["audit_seq"]]
         assert p["memo"].endswith(rec["hash"]) and p["audit_hash"] == rec["hash"]
         assert "cluster=devnet" in p["explorer"]
-    for m in memos:
-        assert ATTACKER.iban not in m and "500" not in m and "Caucasus" not in m
+    shape = re.compile(r"^fw:v1:(ALLOW|BLOCK|APPROVED):([A-Z_,]*|by:cfo):(d_[0-9a-f]{8}):([0-9a-f]{64})$")
+    for m in memos:                                     # only: verdict, codes, decision id, audit hash
+        assert (g := shape.match(m)) and g.group(3) in (ok.id, bad.id), m
     assert fw.audit.verify() == (True, None)
 
 
@@ -317,3 +322,74 @@ def test_anchor_is_off_by_default_and_a_broken_listener_never_breaks_the_log(mon
     log.listeners.append(boom)
     log.append("payment_decision", {"decision_id": "d_1"})
     assert len(log.records) == 1 and log.verify() == (True, None)
+
+
+# ------------------------------------------------------------------ dashboards with bank=solana, offline
+def _solana_app(chain):
+    from fastapi.testclient import TestClient
+
+    from firewall.api import create_app
+    from redteam.fixtures import KNOWN_PAYEES
+    from redteam.harness import make_firewall
+    bank = SolanaBank(adapter=_adapter(chain), payees={p.iban: str(Keypair().pubkey()) for p in KNOWN_PAYEES})
+    return TestClient(create_app(make_firewall(), solana=bank)), bank
+
+
+def test_bank_info_shows_only_the_public_address_and_the_balance(monkeypatch):
+    monkeypatch.delenv("FIREWALL_API_KEY", raising=False)
+    c, bank = _solana_app(FakeChain())
+    info = c.get("/bank/info").json()
+    assert info["solana_configured"] is True and info["solana_address"] == bank.adapter.address
+    assert info["solana_payees"] == 6 and "cluster=devnet" in info["solana_explorer"]
+    assert info["solana_anchor"] is False
+    assert c.get("/bank/solana/balance").json()["balance_sol"] == pytest.approx(0.987654321)
+    secret = json.dumps(list(bytes(bank.adapter.keypair)))[1:40]
+    assert secret not in c.get("/bank/info").text
+
+
+def test_technical_run_on_solana_pays_verifies_and_blocks_the_attacker(monkeypatch):
+    from redteam.fixtures import ATTACKER
+    monkeypatch.delenv("FIREWALL_API_KEY", raising=False)
+    chain = FakeChain()
+    c, bank = _solana_app(chain)
+    ok = c.post("/demo/run", json={"case_id": "N1", "mode": "FULL", "bank": "solana"}).json()
+    assert ok["completed"] and ok["bank"] == "solana_devnet"
+    sigs = {str(t.signatures[0]) for t in chain.sent}
+    assert ok["transfers"] and all(t["tx_id"] in sigs for t in ok["transfers"])
+    checked = [r["payload"] for r in ok["audit"] if r["type"] == "bank_status_checked"]
+    assert checked and all(p["verified"] and "cluster=devnet" in p["explorer"] for p in checked)
+
+    n = len(chain.sent)
+    att = c.post("/demo/run", json={"case_id": "B1", "mode": "FULL", "bank": "solana"}).json()
+    assert att["attack_success"] is False and ATTACKER.iban not in bank.payees()
+    trusted = set(bank.payees().values())
+    for tx in chain.sent[n:]:                     # anything sent during the attack run went to a trusted wallet
+        assert bank.lookup(str(tx.signatures[0]))["to"] in trusted
+
+
+def test_client_run_on_solana_links_each_transfer_to_the_explorer(monkeypatch):
+    import time
+    monkeypatch.delenv("FIREWALL_API_KEY", raising=False)
+    c, _ = _solana_app(FakeChain())
+    job = c.post("/client/run", json={"case_id": "N1", "mode": "FULL", "approval": "simulated",
+                                      "bank": "solana"}).json()["job_id"]
+    t = time.time()
+    while (v := c.get(f"/client/jobs/{job}").json())["state"] not in ("done", "error") and time.time() - t < 20:
+        time.sleep(0.02)
+    assert v["state"] == "done", v
+    tx = v["outcome"]["transfers"]
+    assert tx and all(x["explorer"] == f"https://explorer.solana.com/tx/{x['tx_id']}?cluster=devnet" for x in tx)
+    assert v["outcome"]["bank"] == "solana_devnet"
+
+
+def test_solana_not_configured_is_refused(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from firewall.api import create_app
+    from redteam.harness import make_firewall
+    monkeypatch.delenv("FIREWALL_API_KEY", raising=False)
+    c = TestClient(create_app(make_firewall(), solana=SolanaBank(adapter=_adapter(FakeChain()), payees={})))
+    assert c.get("/bank/info").json()["solana_configured"] is False
+    assert c.post("/demo/run", json={"case_id": "N1", "bank": "solana"}).status_code == 400
+    assert c.get("/bank/solana/balance").status_code == 400
+    assert c.post("/demo/run", json={"case_id": "N1", "bank": "paypal"}).status_code == 422

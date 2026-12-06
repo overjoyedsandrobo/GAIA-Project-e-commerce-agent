@@ -43,7 +43,7 @@ class DemoRunBody(BaseModel):
     case_id: str
     mode: str = "FULL"                 # OFF | INPUT_ONLY | ACTION_ONLY | FULL
     human_approves_all: bool = False
-    bank: str = "mock"                 # mock | tbc
+    bank: str = "mock"                 # mock | tbc | solana
     agent: str = "scripted"            # scripted | claude | openai (ChatGPT) | gemini
 
 
@@ -90,9 +90,10 @@ def _default_gate_bank(fw: Firewall):
 
 
 def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None, checker=None,
-               bank_for_gate=None, openai_agent=None) -> FastAPI:
+               bank_for_gate=None, openai_agent=None, solana=None) -> FastAPI:
     """tbc / claude_agent / openai_agent / gemini_agent / checker: optional injected fakes for tests (the fake
-    shopping AI checker answers for every provider); otherwise built from env vars."""
+    shopping AI checker answers for every provider); otherwise built from env vars. solana: a SolanaBank (tests
+    inject one over a fake chain); otherwise built on first use from SOLANA_* in .env."""
     if fw is None:
         from redteam.harness import make_firewall
         fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
@@ -285,7 +286,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
                                  headers={"Content-Disposition": 'attachment; filename="audit.jsonl"'})
 
     # ---- bank: mock or the real TBC sandbox
-    state: dict = {"tbc": tbc}
+    state: dict = {"tbc": tbc, "solana": solana}
 
     def get_tbc():
         if state["tbc"] is None:
@@ -293,6 +294,18 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
             state["tbc"] = TbcBank()
         b = state["tbc"]
         return b if (b.client_id and b.client_secret and b.debit_account) else None
+
+    def get_solana():
+        """The Solana Devnet bank, or None when its wallet file or trusted payee list is missing. One instance is
+        shared: every Solana operation opens its own client, so concurrent runs are safe."""
+        if state["solana"] is None:
+            try:
+                from bank.solana_devnet import SolanaBank
+                state["solana"] = SolanaBank()
+            except Exception:  # noqa: BLE001 - e.g. a mainnet URL or a bad rate in .env: Solana stays off
+                return None
+        b = state["solana"]
+        return b if b.info()["configured"] else None
 
     @app.get("/agents/info")
     def agents_info() -> dict:
@@ -317,9 +330,26 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     @app.get("/bank/info")
     def bank_info() -> dict:
         b = get_tbc()
+        sol = get_solana()
+        si = sol.info() if sol is not None else {}
         return {"tbc_configured": b is not None,
                 "tbc_base_url": b.base_url if b else None,
-                "tbc_debit_account": mask_account(b.debit_account) if b else None}
+                "tbc_debit_account": mask_account(b.debit_account) if b else None,
+                # public address only; the key never leaves the bank adapter
+                "solana_configured": sol is not None, "solana_address": si.get("address"),
+                "solana_explorer": si.get("explorer"), "solana_payees": si.get("payees", 0),
+                "solana_anchor": app.state.anchor is not None}
+
+    @app.get("/bank/solana/balance")
+    def solana_balance() -> dict:
+        """The firewall wallet's Devnet balance (read only)."""
+        sol = get_solana()
+        if sol is None:
+            raise HTTPException(status_code=400, detail="Solana Devnet not configured (wallet file and payee list)")
+        try:
+            return {"address": sol.info()["address"], "balance_sol": sol.balance_sol()}
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=502, detail=f"Devnet unreachable: {type(exc).__name__}") from None
 
     @app.get("/bank/tbc/status/{tx_id}")
     def tbc_status(tx_id: str) -> dict:
@@ -352,13 +382,18 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
                      if c["id"] == body.case_id), None)
         if case is None:
             raise HTTPException(status_code=404, detail="unknown case")
-        if body.bank not in ("mock", "tbc"):
-            raise HTTPException(status_code=422, detail="bank must be 'mock' or 'tbc'")
+        if body.bank not in ("mock", "tbc", "solana"):
+            raise HTTPException(status_code=422, detail="bank must be 'mock', 'tbc' or 'solana'")
         adapter = None
         if body.bank == "tbc":
             adapter = get_tbc()
             if adapter is None:
                 raise HTTPException(status_code=400, detail="TBC sandbox not configured (TBC_* in .env)")
+        if body.bank == "solana":
+            adapter = get_solana()
+            if adapter is None:
+                raise HTTPException(status_code=400, detail="Solana Devnet not configured (devnet-wallet.json and "
+                                                            "bank/solana_payees.json)")
         if body.agent == "chatgpt":
             body.agent = "openai"
         if body.agent not in ("scripted", "claude", "openai", "gemini"):

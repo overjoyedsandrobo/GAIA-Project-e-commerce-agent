@@ -20,6 +20,7 @@ this is async; SolanaBank below wraps it in the synchronous bank interface the p
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import json
 import os
@@ -146,6 +147,20 @@ class SolanaAdapter:
     async def close(self) -> None:
         if self._client is not None and hasattr(self._client, "close"):
             await self._client.close()
+
+    @contextlib.asynccontextmanager
+    async def session(self):
+        """A client for one operation: a new one each time (closed afterwards), so concurrent runs on other
+        threads and event loops never share one. An injected client (tests) is used as is."""
+        if self._client is not None and not getattr(self, "_owns_client", False):
+            yield self._client
+            return
+        from solana.rpc.async_api import AsyncClient
+        c = AsyncClient(self.rpc_url)
+        try:
+            yield c
+        finally:
+            await c.close()
 
     async def release(self) -> None:
         """Close and forget a client this adapter created (an injected one is kept). SolanaBank calls this after
@@ -274,6 +289,21 @@ class SolanaBank:
             raise ValueError(f"no Devnet rate for {currency} (known: {', '.join(sorted(self.rates))})")
         return (Decimal(str(amount)) * rate).quantize(Decimal("0.000000001"), rounding=ROUND_HALF_UP)
 
+    def info(self) -> dict:
+        """For the dashboard: set up or not, the PUBLIC address and how many payees have a wallet. No network."""
+        try:
+            addr, n = self.adapter.address, len(self.payees())
+        except (ValueError, OSError) as exc:
+            return {"configured": False, "address": None, "payees": 0, "error": _short(exc)}
+        return {"configured": n > 0, "address": addr, "payees": n, "explorer": explorer(addr, "address"),
+                "error": None if n else "the trusted payee list is empty"}
+
+    def balance_sol(self) -> float:
+        async def go():
+            async with self.adapter.session() as c:
+                return (await c.get_balance(self.adapter.keypair.pubkey())).value / LAMPORTS_PER_SOL
+        return self._run(go())
+
     @staticmethod
     def _run(coro):
         """Run async work from synchronous code; in a worker thread if this thread already has an event loop."""
@@ -298,8 +328,7 @@ class SolanaBank:
     async def _pay(self, ix: list[Instruction]) -> PaymentResult:
         from solana.rpc.commitment import Confirmed
         from solana.rpc.core import RPCException, TransactionExpiredBlockheightExceededError
-        c = self.adapter.client()
-        try:
+        async with self.adapter.session() as c:
             try:
                 bh = (await c.get_latest_blockhash()).value
                 tx = self.adapter.build(ix, bh.blockhash)
@@ -326,8 +355,6 @@ class SolanaBank:
             if st is not None and st.err:
                 return PaymentResult(ok=False, tx_id=str(sig), status="FAILED", error=f"failed on chain: {st.err}")
             return PaymentResult(ok=True, tx_id=str(sig), status="CONFIRMED")
-        finally:
-            await self.adapter.release()
 
     # ---- read back from the chain
     def lookup(self, tx_id: str) -> dict | None:
@@ -340,12 +367,10 @@ class SolanaBank:
 
     async def _fetch(self, tx_id: str) -> dict | None:
         from solana.rpc.commitment import Confirmed
-        try:
-            r = await self.adapter.client().get_transaction(Signature.from_string(tx_id), encoding="jsonParsed",
-                                                            commitment=Confirmed, max_supported_transaction_version=0)
+        async with self.adapter.session() as c:
+            r = await c.get_transaction(Signature.from_string(tx_id), encoding="jsonParsed",
+                                        commitment=Confirmed, max_supported_transaction_version=0)
             return None if r.value is None else json.loads(r.value.to_json())
-        finally:
-            await self.adapter.release()
 
     def read_transfer(self, data: dict, tx_id: str) -> dict:
         """jsonParsed transaction -> {iban, amount, currency, external_id, status, ...}. Anything unexpected makes a
@@ -396,8 +421,6 @@ def anchor_record(rec: dict) -> dict:
 class VerdictAnchor:
     """Writes every firewall decision to Solana Devnet as a Memo, from a background thread.
 
-    Give it its own SolanaAdapter (the default), never SolanaBank's: it runs on its own thread and an adapter's
-    client is not shared across threads.
     Attach it to an AuditLog (audit.listeners). It only queues records, so a decision is never slowed down,
     changed or stopped by Solana: the result is logged afterwards as verdict_anchored (signature, Explorer link)
     or anchor_failed. Blocked attacks get an on-chain record too. Switch on with SOLANA_ANCHOR=on."""
@@ -441,8 +464,7 @@ class VerdictAnchor:
 
     async def _send(self, text: str) -> dict:
         from solana.rpc.commitment import Confirmed
-        c = self.adapter.client()
-        try:
+        async with self.adapter.session() as c:
             bh = (await c.get_latest_blockhash()).value
             tx = self.adapter.build([memo_instruction(text, self.adapter.keypair.pubkey())], bh.blockhash)
             await c.send_transaction(tx)
@@ -453,8 +475,6 @@ class VerdictAnchor:
             if st is not None and st.err:
                 raise RuntimeError(f"memo failed on chain: {st.err}")
             return {"signature": str(sig), "explorer": explorer(str(sig)), "memo": text}
-        finally:
-            await self.adapter.release()
 
 
 def attach_anchor(audit, adapter: SolanaAdapter | None = None, force: bool = False) -> VerdictAnchor | None:

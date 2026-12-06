@@ -15,7 +15,6 @@ Audit records go to solana_audit.jsonl (override with --audit).
 from __future__ import annotations
 
 import argparse
-import asyncio
 
 from bank import AuditedBank, MockBank
 from firewall import Firewall, Mandate, PaymentCall
@@ -26,16 +25,9 @@ from redteam.fixtures import ATTACKER, KNOWN_PAYEES, SUP1
 
 
 def balance(bank) -> str:
-    ad = getattr(bank, "adapter", None)
-    if ad is None:
+    if not hasattr(bank, "balance_sol"):
         return "n/a (mock)"
-
-    async def go():
-        try:
-            return await ad.balance_sol()
-        finally:
-            await ad.release()
-    return f"{asyncio.run(go())} SOL"
+    return f"{bank.balance_sol()} SOL"
 
 
 def main() -> None:

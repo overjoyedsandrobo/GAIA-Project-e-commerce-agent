@@ -1,5 +1,17 @@
 {
   "_note": "Trusted payee wallets for PAYMENT_BANK=solana (Devnet, public addresses only). The firewall approves the IBAN; the bank pays the wallet listed here. Written by the operator, never by the agent.",
-  "_payee": "Caucasus Tech LLC",
-  "GE97ZT1100000000000001": "H4HKvRtqpkP88N14LXxsKcVy672TKLtKT1W3yTmgC3am"
+  "GE97ZT1100000000000001": "H4HKvRtqpkP88N14LXxsKcVy672TKLtKT1W3yTmgC3am",
+  "GE08ZB2200000000000002": "A2o4XoSxWBQwH6S5e7rFYPqnJgpGt6VuhutA3gUAMe3o",
+  "GE09ZT3300000000000031": "DfjaiQ95Bwicy8MXgJvs7q6ihinmm4LonvJyNFg2sVYW",
+  "GE27ZB5500000000000045": "HDV9KE25mLbsXoYJQapStnt7PCd7gWURPbdJkTeVvCD4",
+  "GE29ZT6600000000000056": "5f3aSMURXt8W5DjQv6xB7bftN7nrPd7Tttqig2tDEKuj",
+  "GE02ZL7700000000000067": "79cQC46zbqkPA7rHvk8pXv9kLgeNZ2jFMwnyaKa9iXLE",
+  "_payees": {
+    "GE97ZT1100000000000001": "Caucasus Tech LLC (recipient-wallet.json)",
+    "GE08ZB2200000000000002": "Tbilisi Office Supplies LLC (wallets/sup2-wallet.json)",
+    "GE09ZT3300000000000031": "Kartli Logistics LLC (wallets/sup3-wallet.json)",
+    "GE27ZB5500000000000045": "Batumi Port Services JSC (wallets/sup4-wallet.json)",
+    "GE29ZT6600000000000056": "Rustavi Metal Works Ltd (wallets/sup5-wallet.json)",
+    "GE02ZL7700000000000067": "Imereti Catering LLC (wallets/sup6-wallet.json)"
+  }
 }

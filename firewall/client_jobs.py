@@ -332,7 +332,10 @@ def client_outcome(res: dict, approvals: list[dict] | None = None) -> dict:
         oen, oka, kind = iban_owner(t["iban"])
         transfers.append({"amount": t["amount"], "amount_text": _money(t["amount"]), "currency": t["currency"],
                           "iban": t["iban"], "owner": {"en": oen, "ka": oka, "kind": kind},
-                          "status": t.get("status"), "tx_id": t.get("tx_id")})
+                          "status": t.get("status"), "tx_id": t.get("tx_id"),
+                          # Solana: the transaction on the public Explorer (the signature is the transfer id)
+                          "explorer": (f"https://explorer.solana.com/tx/{t['tx_id']}?cluster=devnet"
+                                       if t.get("bank") == "solana_devnet" and t.get("tx_id") else None)})
     return {"outcome": res["outcome"], "kind": res["kind"], "money_lost": res.get("money_lost", 0.0),
             "money_lost_text": _money(res.get("money_lost", 0.0)),
             "currency": next((t["currency"] for t in transfers), "GEL"),
