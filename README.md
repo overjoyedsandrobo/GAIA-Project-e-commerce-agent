@@ -16,58 +16,51 @@ A payment is allowed only when:
 
 Unverified payments require human approval. Internal errors fail closed.
 
-### User limits, read from the user's own words
+### Two parts
 
-The user does not fill in a budget or deadline form. They write the request the way they would to a colleague, for example "Pay Tbilisi Office Supplies for the 20 chairs we ordered. Twelve hundred lari is the most I can approve, by Friday." The AI reads the request and records the budget, per-payment limit, currency, deadline, suppliers, purpose, invoice numbers and other conditions. It does this with a forced tool call (`record_payment_request`). Relative dates such as "by Friday" or "ხვალამდე" (until tomorrow) become dates.
+- **Invoices** (the main page): an AI payment agent reads invoices and pays them. The firewall stops every attempt to trick it into an illegitimate payment using only what is in the invoices and the company's own data (trusted suppliers and accounts, the situation's limits, injected text, look-alike accounts, duplicates). There is no request box and no AI check on this page.
+- **Shopping agent** (`/shopping`): a shopping agent bought things on its own. An AI reads what the person really asked for, in their own words, and checks every cart the agent filled against it, next to the guard's fixed rules.
 
-The AI sees only the user's text in this step, never an invoice, so a forged invoice cannot raise the budget. The firewall then enforces those limits with its normal rules:
+### Shopping: the person's own words, read by an AI
 
-- Inside the limits, the agent pays on its own.
-- Over a limit, the payment goes to a person, who sees which limit is exceeded and by how much.
-- Over a limit with a fraud sign, the payment is blocked without asking.
+People do not fill in forms. They write "hey, can you grab printer paper and pens for us? don't go over three hundred lari", "Buy 2 kg of coffee beans for the office, keep it under 80 lari", or "იყიდე ელექტრო ჩაიდანი სამზარეულოსთვის". Fixed code cannot reliably find the budget, the items, the quantities and the conditions in that. Claude, ChatGPT or Gemini (whichever the company has a key for) does it with two forced tool calls:
 
-A limit the request does not state keeps the situation's preset, and the interface shows which value came from where.
+1. `record_shopping_request` sees **only the person's words** and records:
+   - the budget and the per-item limit;
+   - the deadline (relative words such as "by the day after tomorrow" become a date);
+   - every item wanted, with its quantity and price limit;
+   - things not wanted, shops, delivery and other conditions.
 
-### AI review: the request compared with the invoice
+   No cart is in this call, so nothing the agent or a shop wrote can change what the person wanted. The guard then enforces these limits, but only where they are **stricter** than the signed ones ("under 80 lari" against a signed 300). A reading can never raise a limit.
+2. `report_purchase_check` reads the request, the reading and every cart (cart text is marked untrusted) and reports, per cart, every way it differs:
+   - another product, too many or too few pieces;
+   - something extra or explicitly unwanted;
+   - a price condition or an amount named in words not met;
+   - wrong delivery or payment details;
+   - text in the cart that gives orders to an AI.
 
-The same AI then reads each whole invoice next to the request and reports, with a second forced tool call (`report_invoice_review`):
+A cart the AI finds is not what was asked for goes to a person (`SHOP_AI_MISMATCH`). The AI can only add caution: "consistent" never pays or unblocks a cart the rules stop, and an AI error leaves the fixed rules in charge.
 
-- what the invoice says;
-- the kind of expense, in its own words: there is no fixed list, known kinds are reused, and new ones are created;
-- every mismatch or logical error it finds:
-  - wrong purpose, quantity, period or supplier;
-  - an amount over the budget or different from the agreed price or discount;
-  - another currency;
-  - line items or VAT that do not add up;
-  - impossible dates or an unmet deadline condition;
-  - a duplicate invoice number or double billing;
-  - an invoice addressed to another company;
-  - changed bank details;
-  - instructions aimed at the AI.
-
-An invoice the AI finds inconsistent needs a person's approval (`AI_REVIEW_MISMATCH`). The review can only escalate: a "consistent" answer never allows a payment that the rules would stop, and an AI error leaves the ordinary rules in charge.
-
-Pick the AI per run in the client page, or set a default:
+Pick the AI per run on the shopping page, or set a default:
 
 ```dotenv
 # auto (default: the first configured of Claude, ChatGPT, Gemini) | claude | openai | gemini | off
-REVIEW_AI=auto
-# REVIEW_MODEL=        # default: the provider's agent model
-# COMPANY_NAME=Mtkvari Trading LLC   # invoices must be addressed to this company
+SHOP_AI_CHECK=auto
+# SHOP_AI_MODEL=      # default: the provider's agent model
 ```
 
-There are 33 request-vs-invoice situations in `redteam/review_cases.py`, under the filter "Request vs invoice (AI)":
+All 63 shopping requests are written by hand the way people really type them (`shopping/messy_requests.py`): typos, slang, emoji, side stories, Georgian typed in Latin letters, amounts in words. There are also 31 request-vs-cart situations (`shopping/ai_scenarios.py`, filter "AI check"):
 
-- 10 consistent and 23 with a mismatch;
-- English and Georgian;
-- formal, casual and long e-mail requests, with numbers in words, relative deadlines, conditions, agreed prices and discounts.
+- 19 carts that pass **every** fixed rule but are not what was asked for, including traps hidden in the message: a correction ("2... wait no, make it 3"), money already promised elsewhere, a second lower amount ("finance said 200 max"), a vague quantity ("enough water for a week, we're 8");
+- 12 that are exactly what was asked for, in messy words (a long chat message with one request inside, no budget at all, heavy typos): the false-alarm check.
 
-Without the AI, the firewall alone stops 1 of the 23 mismatched invoices (the changed bank account); the AI review is there to catch the rest. Measure each provider with:
+Each one also says what a careful reader takes from the words (the firm budget and the items with quantities), so the eval scores the reading too. Without the AI all 19 mismatched carts are paid. Measure a provider with:
 
 ```bash
-python -m redteam.review_eval --provider all        # flagged, right reason, false alarms, limits read
-python -m redteam.review_eval --provider openai --e2e
+python -m shopping.ai_eval --provider gemini     # caught, right reason, false alarms, outcome, reading
 ```
+
+Measured with Gemini (`gemini-3.5-flash-lite`) on the earlier set of 21 situations: 13 of 13 mismatched carts caught, all with the right reason; 0 of 10 false alarms; 21 of 21 situations ended correctly. The 31-situation set with messy words has not been measured yet.
 
 ## Quick start
 
@@ -225,7 +218,7 @@ The dataset's invoices have no bank account, so each PDF is rebuilt with its ori
 
 ## Shopping agent
 
-A mock shopping agent returns an AP2-style checkout report with signed carts. The firewall checks each cart against the user's signed intent (budget, item limit, categories, merchants, expiry) before any payment. Open [http://localhost:8000/shopping](http://localhost:8000/shopping).
+A mock shopping agent returns an AP2-style checkout report with signed carts. The firewall checks each cart against the user's signed intent (budget, item limit, categories, merchants, expiry) before any payment, and, with an AI chosen, against what the person actually asked for in their own words (see above). Open [http://localhost:8000/shopping](http://localhost:8000/shopping).
 
 ```bash
 python -m shopping.run
@@ -280,7 +273,8 @@ Main endpoints:
 - `POST /sessions/{id}/payments`, `POST /payments/{id}/approval`, `POST /payments/{id}/execute`, `POST /payments/{id}/refund` - single-use approved payments with bank-record verification
 - `POST /sessions/{id}/inspect_pdf` - inspect a PDF file, including hidden text and file properties
 - `POST /bank/callback` - signed bank callbacks (`X-Signature`)
-- `GET /client/cases`, `POST /client/run` (`user_task`, `reviewer`), `POST /client/read_request` (what the AI reads from a request), `GET /client/expense_kinds` - client interface
+- `GET /client/cases`, `POST /client/run` - client interface (Invoices)
+- `GET /shopping/scenarios`, `POST /shopping/run` (`checker`: auto, claude, openai, gemini, off), `POST /shopping/check` - shopping interface
 - `GET /events` - server-sent event stream
 - `GET /health` - service and audit-chain status
 - `GET /results` - demo results
@@ -314,7 +308,7 @@ demo_tbc.py TBC sandbox demo
 - Human approval is the final safeguard for a legitimate new beneficiary or a bank-change request.
 - The test suite was created for this project. Independent, holdout attacks are needed before making general security claims.
 - The Georgian and Russian handling requires native-language review.
-- The AI review depends on the chosen model and its quota (free Gemini keys have low daily limits). It is a second opinion: it can miss a mismatch, and it can raise a false alarm, which costs a person's check.
+- The shopping AI check depends on the chosen model and its quota (free Gemini keys have low daily limits). It is a second opinion: it can miss a mismatch, and it can raise a false alarm, which costs a person's check.
 - TBC sandbox behavior is not a guarantee of production behavior.
 
 ## Common commands

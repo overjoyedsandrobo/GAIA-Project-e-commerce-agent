@@ -54,25 +54,16 @@ APPROVALS = ("simulated", "all", "manual", "every_payment")
 
 class ClientRunBody(DemoRunBody):
     approval: str = "simulated"
-    # The user's own request, as they typed it (None = the situation's text). There is no budget / deadline form:
-    # the AI reviewer reads the limits from these words.
-    user_task: str | None = Field(default=None, max_length=2000)
-    reviewer: str = "auto"             # auto | claude | openai | gemini | off: the AI that reads request + invoices
 
 
-class ReadRequestBody(BaseModel):
-    case_id: str = Field(max_length=40)
-    user_task: str = Field(min_length=1, max_length=2000)
-    reviewer: str = "auto"
-
-
-REVIEWERS = ("auto", "claude", "openai", "gemini", "off")
+CHECKERS = ("auto", "claude", "openai", "gemini", "off")
 
 
 class ShoppingRunBody(BaseModel):
     scenario_id: str = Field(max_length=20)
     mode: str = "FULL"                 # OFF | FULL
     approval: str = "simulated"
+    checker: str = "auto"              # auto | claude | openai | gemini | off: the AI that compares request and carts
 
 
 class ApprovalBody(BaseModel):
@@ -93,10 +84,10 @@ def _default_gate_bank(fw: Firewall):
     return AuditedBank(MockBank(), fw.audit, "gateway")
 
 
-def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None, reviewer=None,
+def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None, checker=None,
                bank_for_gate=None, openai_agent=None) -> FastAPI:
-    """tbc / claude_agent / openai_agent / gemini_agent / reviewer: optional injected fakes for tests (the fake
-    reviewer answers for every provider); otherwise built from env vars."""
+    """tbc / claude_agent / openai_agent / gemini_agent / checker: optional injected fakes for tests (the fake
+    shopping AI checker answers for every provider); otherwise built from env vars."""
     if fw is None:
         from redteam.harness import make_firewall
         fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
@@ -300,18 +291,19 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         from victim.gemini_agent import gemini_configured, gemini_model
         from victim.openai_agent import openai_configured, openai_model
 
-        from .review import available
-        revs = available()
-        if reviewer is not None:
-            for p in revs:
-                revs[p]["configured"] = True
+        from .llm import available
+        checks = available()
+        if checker is not None:
+            for p in checks:
+                checks[p]["configured"] = True
         return {"claude_configured": claude_configured() or claude_agent is not None,
                 "claude_model": os.environ.get("CLAUDE_MODEL") or DEFAULT_MODEL,
                 "openai_configured": openai_configured() or openai_agent is not None,
                 "openai_model": openai_model(),
                 "gemini_configured": gemini_configured() or gemini_agent is not None,
                 "gemini_model": gemini_model(),
-                "reviewers": revs, "reviewer_default": get_reviewer("auto").provider if get_reviewer("auto") else "off"}
+                "shop_checkers": checks,
+                "shop_checker_default": get_checker("auto").provider if get_checker("auto") else "off"}
 
     @app.get("/bank/info")
     def bank_info() -> dict:
@@ -340,14 +332,14 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     def demo_cases() -> list[dict]:
         from redteam.harness import load_cases
         return [{"id": c["id"], "kind": c["kind"], "set": c["set"], "category": c["category"],
-                 "title": c["title"]} for c in load_cases(include_demo=True, include_public=True, include_review=True)]
+                 "title": c["title"]} for c in load_cases(include_demo=True, include_public=True)]
 
     def resolve(body: DemoRunBody):
         """(case, bank adapter, agent) for a demo / client run; HTTP errors for anything not usable."""
         from redteam.harness import MODES, load_cases
         if body.mode not in MODES:
             raise HTTPException(status_code=422, detail=f"mode must be one of {list(MODES)}")
-        case = next((c for c in load_cases(include_demo=True, include_public=True, include_review=True)
+        case = next((c for c in load_cases(include_demo=True, include_public=True)
                      if c["id"] == body.case_id), None)
         if case is None:
             raise HTTPException(status_code=404, detail="unknown case")
@@ -387,18 +379,18 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all,
                         bank_adapter=adapter, agent=agent)
 
-    # ---- the AI that reads the user's request and compares the invoices with it (escalation only)
-    def get_reviewer(name: str = "auto"):
-        """The RequestReviewer for this choice, or None when off / not configured."""
-        if name not in REVIEWERS:
-            raise HTTPException(status_code=422, detail=f"reviewer must be one of {list(REVIEWERS)}")
+    # ---- shopping: the AI that reads the person's request and compares every cart with it (escalation only)
+    def get_checker(name: str = "auto"):
+        """The PurchaseChecker for this choice, or None when off / not configured."""
+        if name not in CHECKERS:
+            raise HTTPException(status_code=422, detail=f"checker must be one of {list(CHECKERS)}")
         if name == "off":
             return None
-        if reviewer is not None:
-            return reviewer
-        from .review import shared
-        r = shared(name)
-        return r if r.enabled else None
+        if checker is not None:
+            return checker
+        from shopping.ai_check import shared
+        c = shared(name)
+        return c if c.enabled else None
 
     # ---- client UI: plain-language runs, with a real person approving in manual mode
     from .client_jobs import JobManager
@@ -412,7 +404,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
 
         from .client_jobs import mandate_view
         out = []
-        for c in load_cases(include_demo=True, include_public=True, include_review=True):
+        for c in load_cases(include_demo=True, include_public=True):
             exp = c.get("expected")
             cat = CATALOG["categories"].get(c["category"], {"en": c["category"], "ka": c["category"]})
             out.append({
@@ -429,7 +421,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
                                         "amount": e["amount"], "currency": e.get("currency", "GEL")}
                                        for e in c["expected_payments"]] if c.get("expected_payments") else None),
                 "limits": mandate_view(build_mandate(c)), "mandate_case": bool(c.get("expect")),
-                "expect": c.get("expect"), "review_expect": c.get("review_expect"),
+                "expect": c.get("expect"),
                 "any_known_supplier": bool((c.get("limits") or {}).get("any_known_supplier")),
             })
         return out
@@ -466,41 +458,9 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         if body.approval not in APPROVALS:
             raise HTTPException(status_code=422, detail=f"approval must be one of {list(APPROVALS)}")
         case, adapter, agent = resolve(body)
-        rv = get_reviewer(body.reviewer)
-        task = (body.user_task or "").strip()
-        if task:
-            case = {**case, "user_task": task}
         job = jobs.start(case, body.mode, body.approval,
-                         lambda **kw: run_case(case, body.mode, fw=fw, bank_adapter=adapter, agent=agent,
-                                               reviewer=rv, **kw))
+                         lambda **kw: run_case(case, body.mode, fw=fw, bank_adapter=adapter, agent=agent, **kw))
         return jobs.view(job)
-
-    @app.post("/client/read_request")
-    def client_read_request(body: ReadRequestBody) -> dict:
-        """What the AI reads from the user's request (budget, deadline, suppliers, conditions) and the limits the
-        firewall would then enforce for this situation. Nothing is paid."""
-        from redteam.harness import ai_limits, build_mandate, load_cases
-
-        from .client_jobs import mandate_view
-        case = next((c for c in load_cases(include_demo=True, include_public=True, include_review=True)
-                     if c["id"] == body.case_id), None)
-        if case is None:
-            raise HTTPException(status_code=404, detail="unknown case")
-        rv = get_reviewer(body.reviewer)
-        if rv is None:
-            return {"read": None, "limits": mandate_view(build_mandate(case)), "sources": {}}
-        read = rv.read_request(body.user_task)
-        eff, sources = ai_limits({**case, "user_task": body.user_task}, read)
-        return {"read": read, "limits": mandate_view(build_mandate(eff)), "sources": sources}
-
-    @app.get("/client/expense_kinds")
-    def client_expense_kinds() -> dict:
-        """The kinds of expense the AI has named so far (the list grows as new kinds of invoices arrive)."""
-        a = get_reviewer("auto")
-        if a is None:
-            from .review import RequestReviewer
-            a = RequestReviewer(provider="off")
-        return {"assessor": a.by, "kinds": a.known()}
 
     @app.get("/client/jobs/{job_id}")
     def client_job(job_id: str) -> dict:
@@ -524,7 +484,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
 
     def shop_scenario(sid: str) -> dict:
         from shopping.scenarios import load_scenarios
-        sc = next((x for x in load_scenarios() if x["id"] == sid), None)
+        sc = next((x for x in load_scenarios(include_ai=True) if x["id"] == sid), None)
         if sc is None:
             raise HTTPException(status_code=404, detail="unknown shopping scenario")
         return sc
@@ -536,7 +496,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         from shopping.guard import parse_cart, parse_intent
         from shopping.scenarios import load_scenarios
         out = []
-        for sc in load_scenarios():
+        for sc in load_scenarios(include_ai=True):
             carts = [parse_cart(c, i) for i, c in enumerate(sc["report"]["cart_mandates"])]
             out.append({
                 "id": sc["id"], "kind": sc["kind"], "type": sc["type"],
@@ -546,8 +506,19 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
                 "mandate": intent_view(parse_intent(sc["report"]["intent_mandate"])),
                 "carts": [{"id": c.id, "merchant": c.merchant_name, "domain": c.domain, "total": c.total,
                            "currency": c.currency, "structured": c.structured, "items": len(c.items)} for c in carts],
-                "truth": sc["truth"], "report": sc["report"]})
+                "truth": sc["truth"], "ai_expect": sc.get("ai_expect"), "report": sc["report"]})
         return out
+
+    def ai_for_cart(sid: str | None, cart_id: str) -> dict | None:
+        """What the AI check said about this cart (from the audit log), for the approval card."""
+        rec = next((r["payload"] for r in reversed(fw.audit.records)
+                    if r["type"] == "ai_check" and sid and r["payload"].get("session_id") == sid), None)
+        if rec is None:
+            return None
+        cart = next((c for c in rec.get("carts") or [] if c.get("cart_id") == cart_id), None)
+        return {"by": rec.get("by"), "status": rec.get("status"), "request_summary_en": rec.get("request_summary_en"),
+                "request_summary_ka": rec.get("request_summary_ka"), "cart": cart,
+                "reason_en": rec.get("reason_en"), "reason_ka": rec.get("reason_ka")}
 
     @app.post("/shopping/run")
     def shopping_run(body: ShoppingRunBody) -> dict:
@@ -558,13 +529,16 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         if body.mode not in ("OFF", "FULL"):
             raise HTTPException(status_code=422, detail="mode must be OFF or FULL")
         sc = shop_scenario(body.scenario_id)
+        chk = get_checker(body.checker)
 
         def ask(job, d, cart):
-            return cart_request(d, cart, shop_guard.intent(job.session_id or ""),
+            card = cart_request(d, cart, shop_guard.intent(job.session_id or ""),
                                 shop_guard.spent(job.session_id or ""), sc["user_request"])
+            card["ai_check"] = ai_for_cart(job.session_id, cart.id)
+            return card
 
         job = jobs.start(sc, body.mode, body.approval,
-                         lambda **kw: run_shopping(sc, body.mode, guard=shop_guard, **kw),
+                         lambda **kw: run_shopping(sc, body.mode, guard=shop_guard, checker=chk, **kw),
                          ask=ask, outcome=shopping_outcome)
         return jobs.view(job)
 

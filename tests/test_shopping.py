@@ -195,7 +195,8 @@ def client():
 
 def test_scenarios_endpoint_and_page(client):
     cs = client.get("/shopping/scenarios").json()
-    assert len(cs) == 63 and {"mandate", "carts", "truth", "report", "type_name"} <= set(cs[0])
+    assert len(cs) == 94 and {"mandate", "carts", "truth", "report", "type_name"} <= set(cs[0])
+    assert sum(c["id"].startswith("SA") for c in cs) == 31 and cs[-1]["ai_expect"]
     assert client.get("/shopping").status_code == 200
 
 

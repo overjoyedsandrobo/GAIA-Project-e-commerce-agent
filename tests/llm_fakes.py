@@ -56,27 +56,28 @@ class FakeGemini(_Base):
 FAKES = {"claude": FakeClaude, "openai": FakeOpenAI, "gemini": FakeGemini}
 
 
-def request(budget=0, per=0, currency="NONE", deadline="", words="", payees=(), purpose="invoice", refs=(),
-            n=1, conditions=()):
-    return {"budget_total": budget, "per_payment_limit": per, "currency": currency, "deadline": deadline,
-            "deadline_words": words, "payees": list(payees), "purpose_en": purpose, "purpose_ka": "ინვოისი",
-            "invoice_refs": list(refs), "expected_invoices": n,
-            "conditions": [{"en": c, "ka": c} for c in conditions],
-            "summary_en": f"Pay {purpose}", "summary_ka": "გადახდა"}
-
-
-def invoice(source_id="invoice_pdf", verdict="consistent", issues=(), kind=("it_support", "IT support"),
-            iban="", total=100.0, computed=100.0):
-    return {"source_id": source_id, "supplier": "Supplier LLC", "iban": iban, "invoice_number": "INV-1",
-            "issue_date": "2026-12-01", "due_date": "2026-12-15", "currency": "GEL", "total": total,
-            "computed_total": computed, "kind_key": kind[0], "kind_en": kind[1], "kind_ka": "ქართ",
-            "kind_is_known": False, "kind_confidence": "high",
+def cart(cart_id="cart_1", verdict="consistent", issues=()):
+    """One cart in a fake `report_purchase_check` answer. issues: (type, severity, detail)."""
+    return {"cart_id": cart_id, "contents_en": "what the cart buys", "contents_ka": "კალათის შიგთავსი",
             "issues": [{"type": t, "severity": sev, "detail_en": d, "detail_ka": d} for t, sev, d in issues],
             "verdict": verdict, "summary_en": "summary", "summary_ka": "შეჯამება"}
 
 
-def brain(read: dict, invoices: list[dict]):
-    """A fake model that reads the request as `read` and reviews the invoices as `invoices`."""
+def reading(budget=0, per=0, currency="NONE", deadline="", items=(), not_wanted=(), categories=()):
+    """A fake `record_shopping_request` answer. items: (what, quantity, max_unit_price)."""
+    return {"budget_total": budget, "per_item_limit": per, "currency": currency, "deadline": deadline,
+            "deadline_words": "", "items": [{"what_en": w, "what_ka": w, "quantity": q, "max_unit_price": m}
+                                             for w, q, m in items],
+            "categories": list(categories), "shops": [], "not_wanted": [{"en": x, "ka": x} for x in not_wanted],
+            "delivery": "", "conditions": [], "summary_en": "what the person wants", "summary_ka": "სურვილი"}
+
+
+def shop_brain(carts: list[dict], not_bought=(), read: dict | None = None):
+    """A fake model: reads the request as `read` and answers the cart check with these carts."""
     def answer(name, kw):
-        return read if name == "record_payment_request" else {"invoices": invoices}
+        if name == "record_shopping_request":
+            return read if read is not None else reading()
+        assert name == "report_purchase_check"
+        return {"request_summary_en": "what the person asked for", "request_summary_ka": "მოთხოვნა",
+                "carts": carts, "not_bought": [{"en": x, "ka": x} for x in not_bought]}
     return answer

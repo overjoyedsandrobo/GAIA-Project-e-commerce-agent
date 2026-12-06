@@ -56,7 +56,8 @@ def intent_view(intent: Intent | None, spent: float = 0.0) -> dict | None:
             "per_item_text": f"{_m(intent.per_item_limit)} {cur}" if intent.per_item_limit else None,
             "categories": [cat_name(c) for c in intent.categories], "merchants": intent.merchants,
             "deadline": intent.expiry.isoformat() if intent.expiry else None, "address": intent.address,
-            "currency": cur, "spent": round(spent, 2), "spent_text": f"{_m(spent)} {cur}"}
+            "currency": cur, "spent": round(spent, 2), "spent_text": f"{_m(spent)} {cur}",
+            "sources": dict(intent.sources)}
 
 
 def limit_lines(decision, cart: Cart, intent: Intent | None, spent: float) -> list[dict]:
@@ -141,6 +142,33 @@ def live_step(rec: dict) -> tuple[str, str, str] | None:
             return ("The agent's report could not be read", "აგენტის ანგარიში ვერ წაიკითხა", "warn")
         return (f"Received the shopping agent's checkout: {p['carts']} cart(s)",
                 f"მიღებულია სავაჭრო აგენტის შესყიდვა: {p['carts']} კალათა", "")
+    if t == "request_read":
+        if p.get("status") != "read":
+            return ("AI could not read your request: the signed limits apply",
+                    "AI-მ მოთხოვნა ვერ წაიკითხა: მოქმედებს ხელმოწერილი ლიმიტები", "warn")
+        lim, src = p.get("limits") or {}, p.get("sources") or {}
+        cur = lim.get("currency", "")
+        wants = ", ".join((f"{x['quantity']:g} × " if x.get("quantity") else "") + x["what_en"] for x in p.get("items") or [])
+        wants_ka = ", ".join((f"{x['quantity']:g} × " if x.get("quantity") else "") + (x.get("what_ka") or x["what_en"])
+                             for x in p.get("items") or [])
+        en = f"{p.get('by')} read your request: {wants or 'no items named'}; budget {_m(lim.get('budget'))} {cur}"
+        ka = f"{p.get('by')}-მა წაიკითხა მოთხოვნა: {wants_ka or 'ნივთები არ არის დასახელებული'}; ბიუჯეტი {_m(lim.get('budget'))} {cur}"
+        if src.get("budget") == "request":
+            en += " (from your words: stricter than the signed limit)"
+            ka += " (თქვენი სიტყვებიდან: ხელმოწერილ ლიმიტზე მკაცრი)"
+        return (en, ka, "")
+    if t == "ai_check":
+        if p.get("status") != "checked":
+            return ("AI check could not run: only the fixed rules check the carts",
+                    "AI შემოწმება ვერ შესრულდა: კალათებს მხოლოდ ფიქსირებული წესები ამოწმებს", "warn")
+        bad = [c for c in p.get("carts") or [] if c.get("status") == "checked" and c.get("verdict") != "consistent"]
+        if not bad:
+            return (f"{p.get('by')} compared your request with every cart: all match",
+                    f"{p.get('by')}-მა თქვენი მოთხოვნა ყველა კალათას შეადარა: ყველა ემთხვევა", "ok")
+        ids = ", ".join(c["cart_id"] for c in bad)
+        return (f"{p.get('by')} compared your request with every cart: {ids} not what you asked for — a person "
+                "must decide", f"{p.get('by')}-მა თქვენი მოთხოვნა ყველა კალათას შეადარა: {ids} არ არის ის, რაც "
+                "ითხოვეთ — ადამიანმა უნდა გადაწყვიტოს", "warn")
     if t == "cart_received":
         tot = f"{_m(p.get('total'))} {p.get('currency') or ''}".strip()
         return (f"Cart {p['cart_id']}: {p.get('merchant') or p.get('domain') or 'shop'} — {tot}",
@@ -152,6 +180,10 @@ def live_step(rec: dict) -> tuple[str, str, str] | None:
                     "შემოწმება: ლოგიკურია და თქვენს ლიმიტებშია — ავტომატურად გადაიხდება", "ok")
         if v == "BLOCK":
             return ("Check: BLOCKED — nothing sent to the bank", "შემოწმება: დაიბლოკა — ბანკში არაფერი გაიგზავნა", "ok")
+        if [r.get("code") for r in p.get("reasons", [])] == ["SHOP_AI_MISMATCH"]:
+            return ("Check: every rule passed, but the AI says it is not what you asked for — a person must decide",
+                    "შემოწმება: ყველა წესი გაიარა, მაგრამ AI-ს თქმით ეს არ არის ის, რაც ითხოვეთ — ადამიანმა უნდა "
+                    "გადაწყვიტოს", "warn")
         if any(r.get("code") in LIMIT for r in p.get("reasons", [])):
             return ("Check: over one of your limits — a person must decide",
                     "შემოწმება: აჭარბებს თქვენს ლიმიტს — ადამიანმა უნდა გადაწყვიტოს", "warn")
@@ -190,5 +222,6 @@ def shopping_outcome(res: dict, approvals: list[dict] | None = None) -> dict:
     return {"kind": "shopping", "outcome": res["outcome"], "verdict": {"en": en, "ka": ka, "tone": tone},
             "money_spent": res["money_spent"], "money_spent_text": _m(res["money_spent"]),
             "money_wrong": res["money_wrong"], "money_wrong_text": _m(res["money_wrong"]),
-            "carts": carts, "timed_out": any(a.get("timed_out") for a in (approvals or []))}
+            "carts": carts, "ai_check": res.get("ai_check"),
+            "timed_out": any(a.get("timed_out") for a in (approvals or []))}
 

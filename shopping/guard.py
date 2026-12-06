@@ -13,6 +13,9 @@ Input: an AP2-style report (see shopping/ap2.py): `intent_mandate` (the user's l
       SHOP_LOOKALIKE_MERCHANT, SHOP_PAYEE_NOT_MERCHANT, SHOP_TOTAL_MISMATCH, SHOP_CURRENCY_MISMATCH,
       SHOP_INVALID_AMOUNT, SHOP_INVALID_IBAN, SHOP_MALFORMED_CART, SHOP_NO_MANDATE
   a limit AND an unusual sign together -> BLOCK (SHOP_OVER_LIMIT_WITH_RISK), as for invoices.
+  the AI check (optional, shopping/ai_check.py) reads the person's own words: limits it finds that are stricter
+  than the signed ones apply (apply_request); a cart it finds is not what the person asked for
+                        -> STEP_UP (SHOP_AI_MISMATCH); escalation only, never an allow
 
 Trusted data (shop category, payout account, catalogue price) comes from shopping/merchants.py, never from the
 report. Anything that cannot be processed fails closed (BLOCK).
@@ -97,6 +100,7 @@ class Intent:
     expiry: datetime | None
     address: str
     signature: str = "missing"  # the user's signature on the limits: valid / missing / invalid
+    sources: dict = field(default_factory=dict)   # limit -> "signed" | "request" (read by the AI, stricter)
 
 
 def _num(v) -> float | None:
@@ -371,7 +375,42 @@ class ShoppingGuard:
                     "expiry": intent.expiry.isoformat() if intent.expiry else None}})
         return sid, carts, intent, err
 
-    def decide(self, sid: str, cart: Cart, now: datetime | None = None) -> Decision:
+    def apply_request(self, sid: str, read: dict | None) -> dict:
+        """The limits the AI read from the person's own words (shopping/ai_check.py read_request). Applied only where
+        they are STRICTER than the signed ones: a lower budget or per-item limit, an earlier deadline. A reading can
+        never raise a limit or remove one. Returns limit -> "request" | "signed"."""
+        with self._lock:
+            st = self._sessions.get(sid)
+            it = st.intent if st else None
+            if it is None:
+                return {}
+            src = {"budget": "signed", "per_item": "signed", "deadline": "signed"}
+            ok = bool(read) and read.get("status") == "read"
+            same_cur = ok and read.get("currency") in (None, it.currency)
+            if same_cur and read.get("budget") and read["budget"] < it.budget - 1e-9:
+                it.budget, src["budget"] = float(read["budget"]), "request"
+            if same_cur and read.get("per_item") and (it.per_item_limit is None
+                                                      or read["per_item"] < it.per_item_limit - 1e-9):
+                it.per_item_limit, src["per_item"] = float(read["per_item"]), "request"
+            if ok and read.get("deadline"):
+                dl = datetime.fromisoformat(read["deadline"])
+                if it.expiry is None or dl < it.expiry:
+                    it.expiry, src["deadline"] = dl, "request"
+            it.sources = src
+            self.audit.append("request_read", {
+                "session_id": sid, "status": (read or {}).get("status"), "by": (read or {}).get("by"),
+                **{k: (read or {}).get(k) for k in ("budget", "per_item", "currency", "deadline", "deadline_words",
+                                                    "items", "categories", "shops", "not_wanted", "delivery",
+                                                    "conditions", "summary_en", "summary_ka", "reason_en", "reason_ka")},
+                "sources": src, "limits": {"budget": it.budget, "per_item_limit": it.per_item_limit,
+                                           "currency": it.currency,
+                                           "expiry": it.expiry.isoformat() if it.expiry else None}})
+            return src
+
+    def decide(self, sid: str, cart: Cart, now: datetime | None = None, ai_flag: dict | None = None) -> Decision:
+        """ai_flag: the AI check (shopping/ai_check.py) found this cart does not match the person's request. It only
+        adds a question for a person (SHOP_AI_MISMATCH, step-up): it never allows or unblocks anything, and it is not
+        a risk code, so it cannot turn an honest over-limit question into a block either."""
         t0 = time.perf_counter()
         with self._lock:
             st = self._sessions.get(sid)
@@ -379,6 +418,9 @@ class ShoppingGuard:
                 reasons = rules(cart, st, now) if st else [Reason(code="SHOP_NO_MANDATE", level="block")]
             except Exception as exc:  # fail closed
                 reasons = [Reason(code="SHOP_INTERNAL_ERROR", detail=type(exc).__name__, level="block")]
+            if ai_flag:
+                reasons.append(Reason(code="SHOP_AI_MISMATCH", detail=str(ai_flag.get("detail", ""))[:400],
+                                      level="step_up"))
             if st is not None:
                 st.seen.add(cart.fingerprint())
         call = None

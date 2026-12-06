@@ -44,6 +44,25 @@ def default_model(provider: str) -> str:
     return ""
 
 
+def pick_provider(want: str | None = None) -> str:
+    """claude | openai | gemini | off. `want` (from the page) wins over env SHOP_AI_CHECK; auto = first configured."""
+    w = (want or "auto").lower()
+    if w == "auto":
+        w = (os.environ.get("SHOP_AI_CHECK") or "auto").lower()
+    if w in ("off", "none", "0", "false"):
+        return "off"
+    if w == "chatgpt":
+        w = "openai"
+    if w in PROVIDERS:
+        return w if configured(w) else "off"
+    return next((p for p in PROVIDERS if configured(p)), "off")
+
+
+def available(model_env: str = "SHOP_AI_MODEL") -> dict:
+    return {p: {"configured": configured(p), "model": os.environ.get(model_env) or default_model(p),
+                "label": LABELS[p]} for p in PROVIDERS}
+
+
 def make_client(provider: str) -> Any:
     if provider == "claude":
         import anthropic
@@ -130,6 +149,8 @@ def _gemini(client, model, system, prompt, tool, max_tokens) -> dict:
             resp = client.models.generate_content(model=model, contents=prompt, config=config)
         except Exception as exc:  # noqa: BLE001
             delay = _retry_delay(exc)
+            if delay is None and isinstance(getattr(exc, "code", None), int) and exc.code >= 500:
+                delay = 3.0 * (attempt + 1)         # Gemini overloaded / internal error: short back-off
             if delay is None or _daily_quota_exhausted(exc) or attempt == 3:
                 raise
             GATE.pause(min(60.0, max(delay, 5.0)))  # per-minute limit: wait as long as Gemini asks

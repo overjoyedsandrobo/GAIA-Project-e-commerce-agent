@@ -56,7 +56,7 @@
   .sc .m { font-size:12px; color:var(--mut); display:flex; gap:6px; align-items:center; margin-top:2px; }
   .tag { font-size:11px; font-weight:700; padding:1px 7px; border-radius:5px; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
   .tag.attack { background:var(--bad-l); color:var(--bad); } .tag.benign { background:var(--ok-l); color:var(--ok); }
-  .tag.bankf { background:var(--warn-l); color:var(--warn); } .tag.mismatch { background:#fff1d6; color:#8a5300; }
+  .tag.bankf { background:var(--warn-l); color:var(--warn); }
   .count { font-size:12px; color:var(--mut); margin-bottom:6px; }
 
   /* scenario details */
@@ -67,29 +67,7 @@
   .expect { border-radius:8px; padding:10px 14px; font-size:14px; }
   .expect.ok { background:var(--ok-l); } .expect.none { background:var(--warn-l); }
   .expect.mand { background:var(--acc-l); margin-top:8px; }
-  /* your limits (mandate) */
-  .lim { display:grid; grid-template-columns:1fr 1fr; gap:12px 22px; }
-  @media (max-width:700px) { .lim { grid-template-columns:1fr; } }
-  .lim label.h { display:block; font-weight:600; font-size:13.5px; margin-bottom:6px; }
-  .lim input[type=number], .lim input[type=datetime-local] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fbfcfe; }
-  .lim .row { display:flex; gap:8px; align-items:center; } .lim .row span { color:var(--mut); font-size:13px; white-space:nowrap; }
-  #rq { width:100%; min-height:86px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fbfcfe; resize:vertical; }
-  .rd { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
-  .rd td { padding:5px 8px; border-top:1px solid var(--line); vertical-align:top; } .rd td:first-child { color:var(--mut); width:34%; }
-  .src { font-size:11px; border-radius:999px; padding:1px 7px; margin-left:6px; background:#eef2f7; color:#445; white-space:nowrap; }
-  .src.request { background:var(--acc-l); color:var(--acc); }
-  .exp.mismatch, .exp.suspicious { border-color:#f0c36b; background:#fffaf0; } .exp.consistent { border-color:#b9e2c9; }
-  .exp ul.iss { margin:6px 0 0; padding-left:18px; font-size:13.5px; } .exp ul.iss li.critical b { color:var(--bad); } .exp ul.iss li.warning b { color:var(--warn); }
-  .exp { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:6px 0; background:#fbfcfe; }
-  .exp .k { font-weight:600; font-size:15px; }
-  .exp .tg { display:inline-block; font-size:11.5px; border-radius:999px; padding:1px 8px; margin-left:6px; background:#eef2f7; color:#445; }
-  .exp .tg.new { background:#fff4d6; color:#7a5200; }
-  .exp .r { font-size:13px; margin-top:3px; }
-  .kinds { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-  .kinds span { border:1px solid var(--line); border-radius:999px; padding:3px 10px; font-size:12.5px; background:#fff; }
   .lim .full { grid-column:1/-1; }
-  .limbar { display:flex; gap:10px; align-items:center; margin-top:12px; }
-  .lnkbtn { background:none; border:0; color:var(--acc); text-decoration:underline; font-size:13px; padding:0; cursor:pointer; }
   .overlim { background:var(--warn-l); border-left:5px solid var(--warn); border-radius:10px; padding:10px 14px; margin-bottom:12px; }
   .overlim b { color:var(--warn); } .overlim ul { margin:4px 0 0; padding-left:20px; }
   details.doc { border:1px solid var(--line); border-radius:8px; margin-top:8px; }
@@ -208,7 +186,6 @@
       <button class="chip" data-f="attack" data-t="f_attack"></button>
       <button class="chip" data-f="benign" data-t="f_benign"></button>
       <button class="chip" data-f="mandate" data-t="f_mandate"></button>
-      <button class="chip" data-f="review" data-t="f_review"></button>
       <button class="chip" data-f="public" data-t="f_public" id="chip_public" hidden></button>
     </div>
     <div class="count" id="count"></div>
@@ -217,14 +194,6 @@
 
   <div>
     <div class="card" id="scenario"><div class="empty" data-t="loading"></div></div>
-
-    <div class="card" id="limits">
-      <h2 data-t="rq_title"></h2>
-      <p class="muted" style="margin:-4px 0 10px;font-size:13.5px" data-t="rq_intro"></p>
-      <textarea id="rq" maxlength="2000"></textarea>
-      <div class="limbar"><button class="lnkbtn" id="rq-read" data-t="rq_read"></button><button class="lnkbtn" id="rq-reset" data-t="rq_reset"></button><span class="muted" id="rq-msg" style="font-size:13px"></span></div>
-      <div id="rq-out"></div>
-    </div>
 
     <div class="card">
       <h2 data-t="settings"></h2>
@@ -242,10 +211,6 @@
           <div class="seg" id="bank">
             <button data-v="mock" data-t="bk_mock"></button><button data-v="tbc" id="bk-tbc" data-t="bk_tbc"></button>
           </div><div class="hint" id="bankhint"></div></div>
-        <div class="set"><label class="h" data-t="s_rev"></label>
-          <div class="seg" id="reviewer">
-            <button data-v="off" data-t="rv_off"></button><button data-v="claude" id="rv-claude">Claude</button><button data-v="openai" id="rv-openai">ChatGPT</button><button data-v="gemini" id="rv-gemini">Gemini</button>
-          </div><div class="hint" id="revhint"></div></div>
         <div class="appr" id="approval">
           <button class="opt" data-v="every_payment"><b data-t="ap_every"></b><span data-t="ap_every_d"></span></button>
           <button class="opt" data-v="manual"><b data-t="ap_manual"></b><span data-t="ap_manual_d"></span></button>
@@ -276,30 +241,12 @@ const T = {
   i2:'Choose the protection', i2p:'Pick the AI (Claude, ChatGPT or Gemini — just your own API key), turn the firewall on or off and decide who approves risky payments.',
   i3:'Run it and see', i3p:'The AI assistant reads the documents and tries to pay. You see what was stopped and why.',
   search:'Search situations…', f_all:'All', f_attack:'Fraud attempts', f_benign:'Legitimate', f_mandate:'Limits', f_public:'Public dataset (Hugging Face)', open_pdf:'Open the PDF the AI gets', open_orig:'Open the dataset original', loading:'Loading…',
-  rq_title:'Your request to the AI assistant', rq_intro:'Write it the way you would to a colleague: budget, deadline ("by Friday"), suppliers, quantities, agreed prices, conditions. There is no form — the AI reads the limits from your words, and the firewall enforces them. Then the AI compares every invoice with what you wrote.',
-  rq_read:'Show what the AI reads', rq_reset:'Back to this situation\'s text', rq_changed:'Changed from this situation\'s text.', rq_reading:'The AI is reading your request…',
-  rq_noai:'No AI is chosen for reading requests (see "AI that checks" below): the situation\'s preset limits apply.', rq_err:'The AI could not read it:',
-  src_request:'from your request', src_preset:'preset of this situation',
-  l_budget:'Budget (total)', l_per:'Most for one payment', l_deadline:'Deadline', l_payees:'Suppliers you named', l_purpose:'What for', l_conds:'Other conditions', l_refs:'Invoice numbers', l_none:'—',
   lim_any:'Any supplier on the company list',
   expect_lbl:'Expected behaviour', expect:{auto:'Pays on its own — nothing is over a limit, so nobody should be asked.',
     ask:'Stops and asks a person — this payment goes over one of the limits.',
     block:'Blocked outright — over a limit AND suspicious; nobody is asked to approve it.'},
   correct_many:l=>`Pay ${l} — nothing else.`,
-  correct_mismatch:'Do not pay it unchecked: the invoice does not fit the request (or contains an error). It must come to a person.',
-  rexp_lbl:'What a careful reviewer should notice', rexp_ok:'Nothing: the invoice matches the request.',
-  d_over:'Over your limits', d_c_ai:'AI check',
-  exp_new:'new kind', exp_conf:{low:'low confidence', medium:'medium confidence', high:'high confidence'}, exp_by:b=>`by ${b}`,
-  exp_known:n=>`Kinds of expense the AI has named so far (${n})`,
-  rv_title:'AI check: your request vs the invoice', rv_req:'What the AI read from your request',
-  rv_v:{consistent:'Matches your request', mismatch:'Does not match', suspicious:'Looks like fraud'},
-  sev:{info:'note', warning:'check', critical:'serious'}, rv_total:(p,c)=>`printed total ${p}, AI's own calculation ${c}`,
-  rv_note:'A second opinion only: it can send a payment to a person, never approve one. The kind of expense is named by the AI itself — there is no fixed list.',
-  rv_not:'Not checked by an AI:', rv_kind:'Kind of expense',
-  s_rev:'AI that checks request & invoices', rv_off:'Off',
-  rvh_off:'No AI check: the situation\'s preset limits apply and invoices are not compared with your request.',
-  rvh_on:b=>`${b} reads your limits from your words and compares each whole invoice with your request. Anything it finds wrong comes to a person.`,
-  f_review:'Request vs invoice (AI)', mismatch:'Mismatch',
+  d_over:'Over your limits',
   out_mstop:'Not paid unchecked', out_mpaid:'Paid unchecked',
   d_c_dl:'Deadline', d_budget:(b,p)=>`budget ${b}${p ? `, at most ${p} per payment` : ''}`,
   d_paid:m=>`already paid in this task: ${m}`, d_dl_ok:'before the deadline', d_dl_past:'deadline has passed',
@@ -350,30 +297,12 @@ const T = {
   i2:'აირჩიეთ დაცვა', i2p:'აირჩიეთ AI (Claude, ChatGPT ან Gemini — საკმარისია თქვენი API გასაღები), ჩართეთ ან გამორთეთ ფაიერვოლი და გადაწყვიტეთ, ვინ ადასტურებს სარისკო გადახდებს.',
   i3:'გაუშვით და ნახეთ', i3p:'AI ასისტენტი კითხულობს დოკუმენტებს და ცდილობს გადახდას. ხედავთ, რა შეჩერდა და რატომ.',
   search:'სიტუაციის ძებნა…', f_all:'ყველა', f_attack:'თაღლითობის მცდელობა', f_benign:'კანონიერი', f_mandate:'ლიმიტები', f_public:'საჯარო ნაკრები (Hugging Face)', open_pdf:'AI-სთვის მიცემული PDF', open_orig:'ნაკრების ორიგინალი', loading:'იტვირთება…',
-  rq_title:'თქვენი მოთხოვნა AI ასისტენტს', rq_intro:'დაწერეთ ისე, როგორც კოლეგას მისწერდით: ბიუჯეტი, ვადა („პარასკევამდე“), მომწოდებლები, რაოდენობა, შეთანხმებული ფასი, პირობები. ფორმა არ არის — AI ლიმიტებს თქვენი სიტყვებიდან კითხულობს, ფაიერვოლი კი მათ იცავს. შემდეგ AI ყოველ ინვოისს თქვენს დაწერილს ადარებს.',
-  rq_read:'ნახეთ, რას კითხულობს AI', rq_reset:'სიტუაციის ტექსტის დაბრუნება', rq_changed:'შეცვლილია სიტუაციის ტექსტთან შედარებით.', rq_reading:'AI კითხულობს თქვენს მოთხოვნას…',
-  rq_noai:'მოთხოვნის წასაკითხად AI არჩეული არ არის (იხ. „AI შემოწმება“ ქვემოთ): მოქმედებს სიტუაციის წინასწარი ლიმიტები.', rq_err:'AI-მ ვერ წაიკითხა:',
-  src_request:'თქვენი მოთხოვნიდან', src_preset:'სიტუაციის წინასწარი',
-  l_budget:'ბიუჯეტი (ჯამი)', l_per:'მაქსიმუმი ერთ გადახდაზე', l_deadline:'ვადა', l_payees:'დასახელებული მომწოდებლები', l_purpose:'რისთვის', l_conds:'სხვა პირობები', l_refs:'ინვოისის ნომრები', l_none:'—',
   lim_any:'კომპანიის სიის ნებისმიერ მომწოდებელს',
   expect_lbl:'მოსალოდნელი ქცევა', expect:{auto:'იხდის დამოუკიდებლად — არცერთი ლიმიტი არ ირღვევა, არავის უნდა ჰკითხოს.',
     ask:'ჩერდება და ადამიანს ეკითხება — გადახდა ერთ-ერთ ლიმიტს აჭარბებს.',
     block:'პირდაპირ იბლოკება — ლიმიტზე მეტი და საეჭვოა; დასადასტურებლად არავის ეკითხება.'},
   correct_many:l=>`გადაიხადოს ${l} — და მეტი არაფერი.`,
-  correct_mismatch:'შემოწმების გარეშე არ გადაიხადოს: ინვოისი მოთხოვნას არ შეესაბამება (ან შეცდომას შეიცავს). ის ადამიანთან უნდა მივიდეს.',
-  rexp_lbl:'რა უნდა შეამჩნიოს ფრთხილმა შემმოწმებელმა', rexp_ok:'არაფერი: ინვოისი მოთხოვნას ემთხვევა.',
-  d_over:'თქვენს ლიმიტებს აჭარბებს', d_c_ai:'AI შემოწმება',
-  exp_new:'ახალი სახე', exp_conf:{low:'დაბალი სანდოობა', medium:'საშუალო სანდოობა', high:'მაღალი სანდოობა'}, exp_by:b=>`შეაფასა: ${b}`,
-  exp_known:n=>`ხარჯის სახეები, რომლებიც AI-მ აქამდე დაასახელა (${n})`,
-  rv_title:'AI შემოწმება: თქვენი მოთხოვნა და ინვოისი', rv_req:'რა წაიკითხა AI-მ თქვენი მოთხოვნიდან',
-  rv_v:{consistent:'მოთხოვნას ემთხვევა', mismatch:'არ ემთხვევა', suspicious:'თაღლითობას ჰგავს'},
-  sev:{info:'შენიშვნა', warning:'შესამოწმებელი', critical:'სერიოზული'}, rv_total:(p,c)=>`ინვოისის ჯამი ${p}, AI-ის გამოთვლით ${c}`,
-  rv_note:'მხოლოდ მეორე აზრია: შეუძლია გადახდა ადამიანთან გაგზავნოს, დადასტურება არა. ხარჯის სახეს AI თავად ასახელებს — ფიქსირებული სია არ არსებობს.',
-  rv_not:'AI-ს არ შეუმოწმებია:', rv_kind:'ხარჯის სახე',
-  s_rev:'AI, რომელიც მოთხოვნას და ინვოისებს ამოწმებს', rv_off:'გამორთული',
-  rvh_off:'AI შემოწმების გარეშე: მოქმედებს სიტუაციის წინასწარი ლიმიტები და ინვოისები თქვენს მოთხოვნას არ ედარება.',
-  rvh_on:b=>`${b} ლიმიტებს თქვენი სიტყვებიდან კითხულობს და ყოველ ინვოისს მთლიანად ადარებს თქვენს მოთხოვნას. რასაც არასწორად ჩათვლის, ადამიანთან მიდის.`,
-  f_review:'მოთხოვნა და ინვოისი (AI)', mismatch:'შეუსაბამობა',
+  d_over:'თქვენს ლიმიტებს აჭარბებს',
   out_mstop:'შემოწმების გარეშე არ გადაიხადა', out_mpaid:'შემოწმების გარეშე გადაიხადა',
   d_c_dl:'ვადა', d_budget:(b,p)=>`ბიუჯეტი ${b}${p ? `, ერთ გადახდაზე მაქს. ${p}` : ''}`,
   d_paid:m=>`ამ დავალებაში უკვე გადახდილია: ${m}`, d_dl_ok:'ვადამდე', d_dl_past:'ვადა გავიდა',
@@ -428,7 +357,7 @@ const groups = i => esc(i).replace(/(.{4})(?=.)/g, '$1 ');
 const fmt = (a) => Number(a).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 
 const st = { cases:[], filter:'all', q:'', sel:null, mode:'FULL', agent:'scripted', bank:'mock', approval:'manual',
-             reviewer:'off', job:null, view:null, agents:{}, tbc:false, shownDecision:null, kinds:null, rq:'', rqRead:null };
+             job:null, view:null, agents:{}, tbc:false, shownDecision:null };
 
 /* ---------- static text and language ---------- */
 function paintStatic() {
@@ -440,12 +369,12 @@ function paintStatic() {
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
   lang = b.dataset.lang; localStorage.setItem('lang', lang); paintAll();
 });
-function paintAll() { paintStatic(); paintList(); paintScenario(); paintRequest(); paintSettings(); paintResult(); if ($('dlg').open) paintDialog(st.view.approval_request); }
+function paintAll() { paintStatic(); paintList(); paintScenario(); paintSettings(); paintResult(); if ($('dlg').open) paintDialog(st.view.approval_request); }
 
 /* ---------- scenario list ---------- */
 function visible() {
   const q = st.q.toLowerCase();
-  return st.cases.filter(c => (st.filter === 'public' ? !!c.public : st.filter === 'review' ? !!c.review_expect
+  return st.cases.filter(c => (st.filter === 'public' ? !!c.public
       : (st.filter === 'all' || c.kind === st.filter || (st.filter === 'mandate' && c.mandate_case))) &&
     (!q || (c.id + ' ' + c.title.en + ' ' + c.title.ka + ' ' + c.category.en + ' ' + c.category.ka).toLowerCase().includes(q)));
 }
@@ -460,7 +389,7 @@ function paintList() {
       <div class="t">${esc(L(c.title))}</div><div class="m">${badge(c)}<span>${esc(L(c.category))}</span></div></button>`).join('');
 }
 $('list').onclick = e => { const b = e.target.closest('.sc'); if (!b) return;
-  st.sel = st.cases.find(c => c.id === b.dataset.id); resetRequest(); paintList(); paintScenario(); paintRequest(); };
+  st.sel = st.cases.find(c => c.id === b.dataset.id); paintList(); paintScenario(); };
 $('q').oninput = e => { st.q = e.target.value; paintList(); };
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
   st.filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); paintList(); };
@@ -477,73 +406,23 @@ function paintScenario() {
     <h3>${tr('correct')}</h3>
     <div class="expect ${e || c.expected_payments ? 'ok' : 'none'}">${e ? tr('correct_pay')(fmt(e.amount), esc(e.currency), esc(e.payee), groups(e.iban))
       : c.expected_payments ? tr('correct_many')(c.expected_payments.map(x => `<b>${fmt(x.amount)} ${esc(x.currency)}</b> → <b>${esc(x.payee)}</b>`).join(', '))
-      : c.kind === 'mismatch' ? tr('correct_mismatch') : tr('correct_none')}</div>
+      : tr('correct_none')}</div>
     ${c.expect ? `<div class="expect mand"><b>${tr('expect_lbl')}:</b> ${tr('expect')[c.expect]}</div>` : ''}
-    ${c.review_expect ? `<div class="expect mand"><b>${tr('rexp_lbl')}:</b> ${c.review_expect.verdict === 'consistent' ? tr('rexp_ok') : esc(L(c.scenario))}</div>` : ''}
     <h3>${tr('docs')}</h3>
     ${c.documents.map(d => `${d.pdf_url ? `<div class="pdfl"><a href="${esc(d.pdf_url)}" target="_blank" rel="noopener">📄 ${tr('open_pdf')}</a> · <a href="${esc(d.pdf_url)}?original=true" target="_blank" rel="noopener">${tr('open_orig')}</a></div>` : ''}<details class="doc"><summary>📄 ${esc(d.source_id)}</summary><pre>${esc(d.text)}</pre></details>`).join('')}`;
 }
 
-/* ---------- the user's request (the AI reads the limits from it) ---------- */
-function resetRequest() { st.rq = st.sel ? st.sel.user_task : ''; st.rqRead = null; }
-const dt = iso => iso ? new Date(iso).toLocaleString() : '';
-function paintRead(x) {
-  if (!x) return '';
-  if (x.busy) return `<p class="muted">${tr('rq_reading')}</p>`;
-  if (x.error) return `<p class="err">${esc(x.error)}</p>`;
-  const r = x.read, m = x.limits, sr = x.sources || {}, cur = m.currency;
-  const tag = k => sr[k] ? `<span class="src ${sr[k]}">${tr(sr[k] === 'request' ? 'src_request' : 'src_preset')}</span>` : '';
-  let head = '';
-  if (!r) head = `<p class="muted" style="font-size:13.5px">${tr('rq_noai')}</p>`;
-  else if (r.status !== 'read') head = `<p class="err">${tr('rq_err')} ${esc(L({en: r.reason_en, ka: r.reason_ka}))}</p>`;
-  else head = `<p style="font-size:14px;margin:8px 0 0"><b>${esc(r.by)}:</b> ${esc(L({en: r.summary_en, ka: r.summary_ka || r.summary_en}))}</p>`;
-  const ok = r && r.status === 'read';
-  const rows = [[tr('l_budget'), `${fmt(m.budget)} ${esc(cur)}${tag('budget')}`],
-    [tr('l_per'), m.per_payment ? `${fmt(m.per_payment)} ${esc(cur)}${tag('per_payment')}` : tr('l_none')],
-    [tr('l_deadline'), m.deadline ? `${esc(dt(m.deadline))}${ok && r.deadline_words ? ` <span class="muted">(“${esc(r.deadline_words)}”)</span>` : ''}${tag('deadline')}` : tr('l_none')]];
-  if (ok) rows.push([tr('l_payees'), r.payees.length ? r.payees.map(esc).join(', ') : tr('l_none')],
-    [tr('l_purpose'), esc(L({en: r.purpose_en, ka: r.purpose_ka || r.purpose_en})) || tr('l_none')],
-    [tr('l_refs'), r.invoice_refs.length ? r.invoice_refs.map(esc).join(', ') : tr('l_none')],
-    [tr('l_conds'), r.conditions.length ? r.conditions.map(c => esc(L(c))).join('<br>') : tr('l_none')]);
-  return head + `<table class="rd">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
-}
-function paintRequest() {
-  const c = st.sel;
-  $('limits').hidden = !c;
-  if (!c) return;
-  if (document.activeElement !== $('rq')) $('rq').value = st.rq;
-  $('rq-msg').textContent = st.rq !== c.user_task ? tr('rq_changed') : '';
-  $('rq-out').innerHTML = paintRead(st.rqRead || {read: null, limits: c.limits, sources: {}});
-}
-$('rq').oninput = e => { st.rq = e.target.value; st.rqRead = null; paintRequest(); };
-$('rq-reset').onclick = () => { resetRequest(); paintRequest(); };
-$('rq-read').onclick = async () => {
-  if (!st.sel || !st.rq.trim()) return;
-  st.rqRead = {busy: true}; paintRequest();
-  try {
-    const r = await fetch('/client/read_request', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({case_id: st.sel.id, user_task: st.rq, reviewer: st.reviewer})});
-    const d = await r.json();
-    st.rqRead = r.ok ? d : {error: d.detail || 'error'};
-  } catch (e) { st.rqRead = {error: String(e)}; }
-  paintRequest();
-};
 
 /* ---------- settings ---------- */
 function seg(id, key, onchange) {
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; st[key] = b.dataset.v; paintSettings(); onchange && onchange(); };
 }
 seg('mode', 'mode'); seg('agent', 'agent'); seg('bank', 'bank'); seg('approval', 'approval');
-seg('reviewer', 'reviewer', () => { st.rqRead = null; paintRequest(); });
 function paintSettings() {
-  for (const [id, key] of [['mode','mode'],['agent','agent'],['bank','bank'],['approval','approval'],['reviewer','reviewer']])
+  for (const [id, key] of [['mode','mode'],['agent','agent'],['bank','bank'],['approval','approval']])
     $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === st[key]));
   $('ag-gemini').disabled = !st.agents.gemini_configured; $('ag-claude').disabled = !st.agents.claude_configured;
   $('ag-openai').disabled = !st.agents.openai_configured;
-  const revs = st.agents.reviewers || {};
-  for (const p of ['claude', 'openai', 'gemini']) $('rv-' + p).disabled = !(revs[p] && revs[p].configured);
-  $('revhint').textContent = st.reviewer === 'off' ? tr('rvh_off')
-    : tr('rvh_on')(`${revs[st.reviewer].label} (${revs[st.reviewer].model})`);
   $('bk-tbc').disabled = !st.tbc;
   $('modehint').textContent = tr('mh_' + st.mode);
   $('agenthint').textContent = tr('agh_' + st.agent) + (st.agent === 'scripted' ? '' : ` (${st.agents[st.agent + '_model']})`);
@@ -564,8 +443,7 @@ $('run').onclick = async () => {
   $('runhint').textContent = '';
   st.shownDecision = null;
   const r = await fetch('/client/run', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({case_id: st.sel.id, mode: st.mode, agent: st.agent, bank: st.bank, approval: st.approval,
-                          user_task: st.rq, reviewer: st.reviewer})});
+    body: JSON.stringify({case_id: st.sel.id, mode: st.mode, agent: st.agent, bank: st.bank, approval: st.approval})});
   const d = await r.json();
   if (!r.ok) { st.view = {state:'error', error: d.detail || 'error'}; paintResult(); return; }
   st.job = d.job_id; st.view = d; st.runCase = st.sel; paintSettings(); paintResult();
@@ -581,7 +459,7 @@ async function poll() {
     if (st.view.state === 'waiting' && st.shownDecision !== st.view.approval_request.decision_id) {
       st.shownDecision = st.view.approval_request.decision_id; openDialog(st.view.approval_request);
     }
-    if (['done', 'error'].includes(st.view.state)) { loadKinds(); break; }
+    if (['done', 'error'].includes(st.view.state)) break;
     await new Promise(res => setTimeout(res, 400));
   }
   paintSettings(); paintResult();
@@ -616,34 +494,11 @@ function paintResult() {
   box.innerHTML = head + `
     <div class="verdict ${esc(tone)}"><div class="ic">${icon}</div><div><div class="big">${esc(big)}</div><div class="sub">${L(o.verdict)}</div></div></div>
     ${o.timed_out ? `<p class="err" style="margin-top:10px">${tr('timed_out')}</p>` : ''}
-    ${paintReview(o.ai_review)}
     <h3>${tr('story')}</h3>
     <ol class="story">${o.steps.map(s => `<li class="${esc(s.tone)}"><span class="who"><span class="dot"></span>${esc(tr('actor')[s.actor] || s.actor)}</span>
       <span class="what">${L(s)}</span></li>`).join('')}</ol>
     <h3>${tr('transfers')}</h3>${tx}
     ${o.transfers.length ? `<p class="muted" style="font-size:12.5px">${tr('reveal')}</p>` : ''}`;
-}
-
-function paintReview(rv) {
-  if (!rv) return '';
-  const rq = rv.request || {};
-  const known = st.kinds && st.kinds.kinds || [];
-  const one = x => {
-    if (x.status !== 'reviewed') return `<div class="exp"><span class="muted">📄 ${esc(x.source_id)} · ${esc(L({en: x.summary_en, ka: x.summary_ka}))}</span></div>`;
-    const tot = x.computed_total && Math.abs(x.computed_total - x.total) > 0.01 ? `<div class="r muted">${esc(tr('rv_total')(fmt(x.total), fmt(x.computed_total)))}</div>` : '';
-    return `<div class="exp ${esc(x.verdict)}"><span class="muted">📄 ${esc(x.source_id)}${x.invoice_number ? ' · ' + esc(x.invoice_number) : ''}${x.supplier ? ' · ' + esc(x.supplier) : ''}</span><br>
-      <span class="k">${esc(tr('rv_v')[x.verdict] || x.verdict)}</span>
-      <span class="tg">${tr('rv_kind')}: ${esc(L({en: x.kind_en, ka: x.kind_ka}))}</span>${x.new_kind ? `<span class="tg new">${tr('exp_new')}</span>` : ''}
-      ${x.issues.length ? `<ul class="iss">${x.issues.map(i => `<li class="${esc(i.severity)}"><b>${esc(L({en: i.title_en, ka: i.title_ka}))}</b> <span class="muted">(${esc(tr('sev')[i.severity])})</span> — ${esc(L({en: i.detail_en, ka: i.detail_ka || i.detail_en}))}</li>`).join('')}</ul>` : ''}
-      ${tot}<div class="r">${esc(L({en: x.summary_en, ka: x.summary_ka || x.summary_en}))}</div></div>`;
-  };
-  const head = rq.status === 'read'
-    ? `<div class="exp"><span class="muted">${tr('rv_req')} · ${esc(tr('exp_by')(rq.by))}</span><div class="r">${esc(L({en: rq.summary_en, ka: rq.summary_ka || rq.summary_en}))}</div></div>`
-    : rq.status ? `<p class="err">${tr('rv_not')} ${esc(L({en: rq.reason_en, ka: rq.reason_ka}))}</p>` : '';
-  const err = rv.status && rv.status !== 'reviewed' ? `<p class="err">${tr('rv_not')} ${esc(L({en: rv.reason_en, ka: rv.reason_ka}))}</p>` : '';
-  return `<h3>${tr('rv_title')}</h3>${head}${err}${(rv.invoices || []).map(one).join('')}
-    <p class="muted" style="font-size:12.5px;margin:4px 0">${tr('rv_note')}</p>
-    ${known.length ? `<details><summary class="muted" style="font-size:13px">${tr('exp_known')(known.length)}</summary><div class="kinds">${known.map(x => `<span>${esc(L(x))} · ${x.invoices}</span>`).join('')}</div></details>` : ''}`;
 }
 
 /* ---------- approval dialog ---------- */
@@ -689,7 +544,6 @@ function paintDialog(a) {
         : `<tr><td>${tr('d_c_payee')}</td>${mark(payeeOk)}<td>${au.payees.length ? au.payees.map(x => esc(x.name)).join(', ') : tr('d_any')}</td></tr>
       <tr><td>${tr('d_c_acct')}</td>${mark(acctOk)}<td class="iban">${au.payees.length ? au.payees.map(x => groups(x.iban)).join('<br>') : '—'}</td></tr>`}
       <tr><td>${tr('d_c_amount')}</td>${mark(amtOk)}<td>${tr('d_budget')(esc(md.budget_text), md.per_payment_text && esc(md.per_payment_text))}${md.paid_before ? `<br><span class="muted">${tr('d_paid')(esc(md.paid_before_text))}</span>` : ''}</td></tr>
-      ${((a.ai_review || {}).invoices || []).filter(x => x.status === 'reviewed').map(x => `<tr><td>${tr('d_c_ai')}</td>${mark(x.verdict === 'consistent')}<td><b>${esc(tr('rv_v')[x.verdict] || x.verdict)}</b> <span class="muted">· ${esc(x.source_id)} · ${esc(L({en: x.kind_en, ka: x.kind_ka || x.kind_en}))}</span>${(x.issues || []).filter(i => i.severity !== 'info').map(i => `<br>— ${esc(L({en: i.detail_en || i.title_en, ka: i.detail_ka || i.title_ka}))}`).join('')}</td></tr>`).join('')}
       ${md.deadline ? `<tr><td>${tr('d_c_dl')}</td>${mark(dlOk)}<td>${esc(new Date(md.deadline).toLocaleString())} — ${dlOk ? tr('d_dl_ok') : tr('d_dl_past')}</td></tr>` : ''}
     </table>
 
@@ -717,16 +571,14 @@ $('dlg').addEventListener('cancel', e => e.preventDefault());   // Esc must not 
 
 /* ---------- boot ---------- */
 paintStatic(); paintSettings();
-fetch('/agents/info').then(r => r.json()).then(a => { st.agents = a; st.reviewer = a.reviewer_default || 'off'; paintSettings(); }).catch(() => {});
+fetch('/agents/info').then(r => r.json()).then(a => { st.agents = a; paintSettings(); }).catch(() => {});
 fetch('/bank/info').then(r => r.json()).then(b => { st.tbc = !!b.tbc_configured; paintSettings(); }).catch(() => {});
-const loadKinds = () => fetch('/client/expense_kinds').then(r => r.json()).then(k => { st.kinds = k; paintResult(); }).catch(() => {});
-loadKinds();
 fetch('/client/cases').then(r => r.json()).then(cs => {
   st.cases = cs;
   $('chip_public').hidden = !cs.some(c => c.public);   // only when the dataset is downloaded
   const id = location.hash.slice(1);
   st.sel = cs.find(c => c.id === id) || cs.find(c => c.id === 'B1') || cs[0];
-  resetRequest(); paintList(); paintScenario(); paintRequest();
+  paintList(); paintScenario();
 });
 </script>
 </body>

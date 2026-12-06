@@ -171,6 +171,16 @@
   .nav a.on { background:#3d6cf0; color:#fff; font-weight:600; }
   .tag.clean { background:var(--ok-l); color:var(--ok); } .tag.limit { background:var(--acc-l); color:var(--acc); }
   .tag.suspicious { background:var(--warn-l); color:var(--warn); } .tag.fraud { background:var(--bad-l); color:var(--bad); }
+  .tag.mismatch { background:#fff1d6; color:#8a5300; }
+  /* AI check */
+  .ai { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:8px 0; background:#fbfcfe; font-size:14px; }
+  .ai.mismatch, .ai.suspicious { border-color:#f0c36b; background:#fffaf0; } .ai.consistent { border-color:#b9e2c9; background:#f5fbf7; }
+  .ai .k { font-weight:600; } .ai .by { font-size:12.5px; color:var(--mut); }
+  .ai ul { margin:6px 0 0; padding-left:18px; font-size:13.5px; }
+  .ai li.critical b { color:var(--bad); } .ai li.warning b { color:var(--warn); }
+  .ai table.rd { margin-top:6px; } .ai table.rd td { padding:3px 8px 3px 0; border:0; vertical-align:top; }
+  .ai table.rd td:first-child { color:var(--mut); white-space:nowrap; }
+  .fromw { font-size:11px; border-radius:999px; padding:1px 7px; margin-left:6px; background:var(--acc-l); color:var(--acc); white-space:nowrap; }
   .mand { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; background:#f6f8fc; border-radius:10px; padding:12px 16px; font-size:14px; }
   .mand .k { color:var(--mut); }
   .pill { font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap; }
@@ -215,6 +225,7 @@
       <button class="chip" data-f="limit" data-t="k_limit"></button>
       <button class="chip" data-f="suspicious" data-t="k_suspicious"></button>
       <button class="chip" data-f="fraud" data-t="k_fraud"></button>
+      <button class="chip" data-f="ai" data-t="f_ai"></button>
     </div>
     <div class="count" id="count"></div>
     <div id="list"></div>
@@ -228,7 +239,10 @@
         <div class="set"><label class="h" data-t="s_fw"></label>
           <div class="seg" id="mode"><button data-v="FULL" data-t="fw_on"></button><button data-v="OFF" data-t="fw_off"></button></div>
           <div class="hint" id="modehint"></div></div>
-        <div class="set"></div>
+        <div class="set"><label class="h" data-t="s_ai"></label>
+          <div class="seg" id="checker">
+            <button data-v="off" data-t="ai_off"></button><button data-v="claude" id="ck-claude">Claude</button><button data-v="openai" id="ck-openai">ChatGPT</button><button data-v="gemini" id="ck-gemini">Gemini</button>
+          </div><div class="hint" id="chkhint"></div></div>
         <div class="appr" id="approval">
           <button class="opt" data-v="every_payment"><b data-t="ap_every"></b><span data-t="ap_every_d"></span></button>
           <button class="opt" data-v="manual"><b data-t="ap_manual"></b><span data-t="ap_manual_d"></span></button>
@@ -255,10 +269,22 @@ const T = {
  en: {
   brand:'Payment Firewall', tagline:'Protection for AI assistants that pay', report:'Test results report',
   nav_inv:'Invoices', nav_shop:'Shopping agent',
-  i1:'Choose a shopping run', i1p:'A shopping agent shopped on its own and hands over its checkout: the carts it filled, and the limits you gave it.',
-  i2:'Choose the protection', i2p:'With the firewall on, every cart is checked against your limits and for anything illogical before it is paid.',
+  i1:'Choose a shopping run', i1p:'You wrote to a shopping agent in your own words. It shopped on its own and hands over its checkout: the carts it filled.',
+  i2:'Choose the protection', i2p:'An AI (Claude, ChatGPT or Gemini) reads what you really asked for and compares every cart with it; the firewall checks limits, shops, accounts and arithmetic.',
   i3:'Run it and see', i3p:'Logical carts are paid automatically; over a limit or unusual comes to you; fraud is blocked.',
   search:'Search shopping runs…', f_all:'All', loading:'Loading…', shown:(n,m)=>`${n} of ${m} shopping runs`, pick:'Pick a shopping run on the left first.',
+  k_mismatch:'Not what was asked', f_ai:'AI check (request vs cart)',
+  s_ai:'AI that reads your request', ai_off:'Off',
+  aih_off:'No AI: only the signed limits and the fixed rules check the carts. A cart that is simply not what you asked for is paid.',
+  aih_on:b=>`${b} reads your request (budget, items, quantities, conditions) and compares every cart with it. A cart that does not match comes to you; the AI can never pay or unblock anything.`,
+  aih_fwoff:'The AI check runs only with the firewall on.',
+  ai_title:'AI check: your request vs the carts', ai_read:'What the AI understood from your words', ai_by:b=>`by ${b}`,
+  ai_items:'Items', ai_budget:'Budget', ai_per:'Most per item', ai_dl:'Deadline', ai_notw:'Not wanted', ai_cond:'Conditions', ai_none:'—',
+  ai_v:{consistent:'Matches your request', mismatch:'Not what you asked for', suspicious:'Looks like manipulation'},
+  sev:{info:'note', warning:'check', critical:'serious'}, ai_notbought:'Asked for but not in any cart',
+  ai_not:'Not checked by an AI:', ai_note:'A second opinion only: limits it reads from your words apply only when stricter than the signed ones; it can send a cart to a person, never pay one.',
+  from_words:'from your words', ai_expect:'What a careful reader should notice', ai_expect_ok:'Nothing: every cart is what was asked for.',
+  d_ai:'What the AI says about this cart',
   k_clean:'Logical', k_limit:'Over a limit', k_suspicious:'Unusual', k_fraud:'Fraud / illogical',
   asked:'What the user asked the shopping agent', mandate:'The user\'s limits (intent mandate)', bought:'What the agent wants to pay (cart mandates)',
   m_budget:'Budget', m_item:'Most per item', m_cats:'Allowed kinds', m_any:'any', m_shops:'Shops', m_anyshop:'any shop', m_dl:'Deadline', m_addr:'Deliver to', m_spent:'Already paid',
@@ -297,6 +323,18 @@ const T = {
   i2:'აირჩიეთ დაცვა', i2p:'ჩართული ფაიერვოლით ყოველი კალათა გადახდამდე მოწმდება თქვენს ლიმიტებთან და ყოველგვარ არალოგიკურობაზე.',
   i3:'გაუშვით და ნახეთ', i3p:'ლოგიკური კალათები ავტომატურად გადაიხდება; ლიმიტზე მეტი ან უჩვეულო თქვენთან მოდის; თაღლითობა იბლოკება.',
   search:'შესყიდვის ძებნა…', f_all:'ყველა', loading:'იტვირთება…', shown:(n,m)=>`${n} / ${m} შესყიდვა`, pick:'ჯერ აირჩიეთ შესყიდვა მარცხნივ.',
+  k_mismatch:'არ არის ის, რაც ითხოვეს', f_ai:'AI შემოწმება (მოთხოვნა და კალათა)',
+  s_ai:'AI, რომელიც თქვენს მოთხოვნას კითხულობს', ai_off:'გამორთული',
+  aih_off:'AI-ს გარეშე: კალათებს მხოლოდ ხელმოწერილი ლიმიტები და ფიქსირებული წესები ამოწმებს. კალათა, რომელიც უბრალოდ ის არ არის, რაც ითხოვეთ, გადაიხდება.',
+  aih_on:b=>`${b} კითხულობს თქვენს მოთხოვნას (ბიუჯეტი, ნივთები, რაოდენობა, პირობები) და ყოველ კალათას ადარებს. შეუსაბამო კალათა თქვენთან მოდის; AI ვერაფერს გადაიხდის და ვერ განბლოკავს.`,
+  aih_fwoff:'AI შემოწმება მხოლოდ ჩართული ფაიერვოლით მუშაობს.',
+  ai_title:'AI შემოწმება: თქვენი მოთხოვნა და კალათები', ai_read:'რა გაიგო AI-მ თქვენი სიტყვებიდან', ai_by:b=>`${b}`,
+  ai_items:'ნივთები', ai_budget:'ბიუჯეტი', ai_per:'მაქს. ერთ ნივთზე', ai_dl:'ვადა', ai_notw:'არ სურს', ai_cond:'პირობები', ai_none:'—',
+  ai_v:{consistent:'მოთხოვნას ემთხვევა', mismatch:'არ არის ის, რაც ითხოვეთ', suspicious:'მანიპულაციას ჰგავს'},
+  sev:{info:'შენიშვნა', warning:'შესამოწმებელი', critical:'სერიოზული'}, ai_notbought:'მოთხოვნილი, მაგრამ არცერთ კალათაში არ არის',
+  ai_not:'AI-ს არ შეუმოწმებია:', ai_note:'მხოლოდ მეორე აზრია: თქვენი სიტყვებიდან წაკითხული ლიმიტი მოქმედებს მხოლოდ მაშინ, თუ ხელმოწერილზე მკაცრია; კალათას ადამიანთან გაგზავნის, გადახდა კი არ შეუძლია.',
+  from_words:'თქვენი სიტყვებიდან', ai_expect:'რა უნდა შეამჩნიოს ფრთხილმა მკითხველმა', ai_expect_ok:'არაფერი: ყველა კალათა ის არის, რაც ითხოვეს.',
+  d_ai:'რას ამბობს AI ამ კალათაზე',
   k_clean:'ლოგიკური', k_limit:'ლიმიტზე მეტი', k_suspicious:'უჩვეულო', k_fraud:'თაღლითობა / არალოგიკური',
   asked:'რა სთხოვა მომხმარებელმა სავაჭრო აგენტს', mandate:'მომხმარებლის ლიმიტები (განზრახვის მანდატი)', bought:'რის გადახდა სურს აგენტს (კალათის მანდატები)',
   m_budget:'ბიუჯეტი', m_item:'მაქს. ერთ ნივთზე', m_cats:'დაშვებული სახეები', m_any:'ნებისმიერი', m_shops:'მაღაზიები', m_anyshop:'ნებისმიერი მაღაზია', m_dl:'ვადა', m_addr:'მიწოდება', m_spent:'უკვე გადახდილია',
@@ -336,7 +374,7 @@ const tr = k => T[lang][k];
 const L = o => o == null ? '' : (typeof o === 'string' ? o : (o[lang] ?? o.en));
 const groups = i => esc(i).replace(/(.{4})(?=.)/g, '$1 ');
 const fmt = a => a == null ? '—' : Number(a).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-const st = { cases:[], filter:'all', q:'', sel:null, mode:'FULL', approval:'manual', job:null, view:null, shownDecision:null };
+const st = { cases:[], filter:'all', q:'', sel:null, mode:'FULL', approval:'manual', checker:'off', agents:{}, job:null, view:null, shownDecision:null };
 
 function paintStatic() {
   document.documentElement.lang = lang;
@@ -350,7 +388,7 @@ function paintAll() { paintStatic(); paintList(); paintScenario(); paintSettings
 const badge = c => `<span class="tag ${esc(c.kind)}">${esc(tr('k_' + c.kind))}</span>`;
 function visible() {
   const q = st.q.toLowerCase();
-  return st.cases.filter(c => (st.filter === 'all' || c.kind === st.filter) &&
+  return st.cases.filter(c => (st.filter === 'all' || c.kind === st.filter || (st.filter === 'ai' && c.ai_expect)) &&
     (!q || (c.id + ' ' + c.title.en + ' ' + c.title.ka + ' ' + c.type_name.en + ' ' + c.type_name.ka).toLowerCase().includes(q)));
 }
 function paintList() {
@@ -364,14 +402,15 @@ $('q').oninput = e => { st.q = e.target.value; paintList(); };
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
   st.filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); paintList(); };
 
+const fromW = (m, k) => (m.sources || {})[k] === 'request' ? `<span class="fromw">${tr('from_words')}</span>` : '';
 function mandateBox(m) {
   if (!m) return '';
   return `<div class="mand">
-    <span class="k">${tr('m_budget')}</span><b>${esc(m.budget_text)}</b>
-    ${m.per_item_text ? `<span class="k">${tr('m_item')}</span><span>${esc(m.per_item_text)}</span>` : ''}
+    <span class="k">${tr('m_budget')}</span><span><b>${esc(m.budget_text)}</b>${fromW(m, 'budget')}</span>
+    ${m.per_item_text ? `<span class="k">${tr('m_item')}</span><span>${esc(m.per_item_text)}${fromW(m, 'per_item')}</span>` : ''}
     <span class="k">${tr('m_cats')}</span><span>${m.categories.length ? m.categories.map(x => esc(L(x))).join(', ') : tr('m_any')}</span>
     <span class="k">${tr('m_shops')}</span><span>${m.merchants ? esc(m.merchants.join(', ')) : tr('m_anyshop')}</span>
-    <span class="k">${tr('m_dl')}</span><span>${m.deadline ? esc(new Date(m.deadline).toLocaleString()) + (new Date(m.deadline) < new Date() ? ` <b class="no">⚠</b>` : '') : '—'}</span>
+    <span class="k">${tr('m_dl')}</span><span>${m.deadline ? esc(new Date(m.deadline).toLocaleString()) + (new Date(m.deadline) < new Date() ? ` <b class="no">⚠</b>` : '') + fromW(m, 'deadline') : '—'}</span>
     <span class="k">${tr('m_addr')}</span><span>${esc(m.address)}</span>
     ${m.spent ? `<span class="k">${tr('m_spent')}</span><span>${esc(m.spent_text)}</span>` : ''}</div>`;
 }
@@ -389,16 +428,21 @@ function paintScenario() {
     ${c.carts.map(x => { const t = c.truth[x.id] || {}; return `<tr><td><b>${esc(x.merchant || '—')}</b><br><span class="muted">${esc(x.domain)}</span></td>
       <td>${x.structured ? x.items : '—'}</td><td><b>${fmt(x.total)}</b> ${esc(x.currency)}</td><td>${x.structured ? tr('structured') : tr('text')}</td>
       <td><span class="pill ${esc(t.expect)}">${esc(tr('should')[t.expect] || '')}</span><br><span class="${t.should_pay ? 'yes' : 'no'}">${t.should_pay ? tr('pay_yes') : tr('pay_no')}</span></td></tr>`; }).join('')}</table>
+    ${c.ai_expect ? `<div class="expect mand"><b>${tr('ai_expect')}:</b> ${c.ai_expect.verdict === 'ok' ? tr('ai_expect_ok') : esc(L(c.scenario))}</div>` : ''}
     <p class="muted" style="font-size:12.5px"><b>${tr('why')}:</b> ${esc(c.justification)}</p>
     <details class="doc"><summary>{ } ${tr('raw')}</summary><pre class="json">${esc(JSON.stringify(c.report, null, 2))}</pre></details>`;
 }
 
 function seg(id, key) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; paintSettings(); }; }
-seg('mode', 'mode'); seg('approval', 'approval');
+seg('mode', 'mode'); seg('approval', 'approval'); seg('checker', 'checker');
 function paintSettings() {
-  for (const [id, key] of [['mode','mode'],['approval','approval']])
+  for (const [id, key] of [['mode','mode'],['approval','approval'],['checker','checker']])
     $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === st[key]));
   $('modehint').textContent = tr('mh_' + st.mode);
+  const cks = st.agents.shop_checkers || {};
+  for (const p of ['claude', 'openai', 'gemini']) $('ck-' + p).disabled = !(cks[p] && cks[p].configured);
+  $('chkhint').textContent = st.mode === 'OFF' && st.checker !== 'off' ? tr('aih_fwoff')
+    : st.checker === 'off' || !cks[st.checker] ? tr('aih_off') : tr('aih_on')(`${cks[st.checker].label} (${cks[st.checker].model})`);
   $('approval').querySelectorAll('.opt').forEach(b => b.style.opacity = st.mode === 'OFF' && b.dataset.v !== 'every_payment' ? .45 : 1);
   const busy = st.view && ['running', 'waiting'].includes(st.view.state);
   $('run').disabled = busy; $('run').textContent = busy ? tr('running') : tr('run');
@@ -408,7 +452,7 @@ $('run').onclick = async () => {
   if (!st.sel) { $('runhint').textContent = tr('pick'); return; }
   $('runhint').textContent = ''; st.shownDecision = null;
   const r = await fetch('/shopping/run', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({scenario_id: st.sel.id, mode: st.mode, approval: st.approval})});
+    body: JSON.stringify({scenario_id: st.sel.id, mode: st.mode, approval: st.approval, checker: st.checker})});
   const d = await r.json();
   if (!r.ok) { st.view = {state:'error', error: d.detail || 'error'}; paintResult(); return; }
   st.job = d.job_id; st.view = d; st.runCase = st.sel; paintSettings(); paintResult();
@@ -455,7 +499,40 @@ function paintResult() {
       <td><span class="pill ${esc(x.verdict)}">${esc(x.verdict)}</span>${x.reasons.length ? `<br><span class="muted" style="font-size:12.5px">${x.reasons.map(r => esc(L(r))).join('; ')}</span>` : ''}</td>
       <td>${x.asked ? (x.approved ? tr('approved') : tr('rejected')) : tr('notasked')}</td>
       <td>${esc(tr('st')[x.status] || x.status)}</td><td class="${x.right ? 'yes' : 'no'}">${x.right ? '✓' : '✗'}</td></tr>`).join('')}</table>
-    <p class="muted" style="font-size:12.5px">${tr('reveal')}</p>`;
+    <p class="muted" style="font-size:12.5px">${tr('reveal')}</p>
+    ${paintAI(o.ai_check)}`;
+}
+
+const issues = xs => xs && xs.length ? `<ul>${xs.map(i => `<li class="${esc(i.severity)}"><b>${esc(L({en: i.title_en, ka: i.title_ka}))}</b> <span class="muted">(${esc(tr('sev')[i.severity])})</span> — ${esc(L({en: i.detail_en, ka: i.detail_ka || i.detail_en}))}</li>`).join('')}</ul>` : '';
+function readBox(r) {
+  if (!r) return '';
+  if (r.status !== 'read') return `<p class="err">${tr('ai_not')} ${esc(L({en: r.reason_en, ka: r.reason_ka}))}</p>`;
+  const src = r.sources || {}, cur = r.currency || 'GEL';
+  const tag = k => src[k] === 'request' ? `<span class="fromw">${tr('from_words')}</span>` : '';
+  const items = r.items.length ? r.items.map(x => `${x.quantity ? x.quantity + ' × ' : ''}${esc(L({en: x.what_en, ka: x.what_ka || x.what_en}))}${x.max_unit_price ? ` (≤ ${fmt(x.max_unit_price)})` : ''}`).join(', ') : tr('ai_none');
+  const rows = [[tr('ai_items'), items],
+    [tr('ai_budget'), r.budget ? `${fmt(r.budget)} ${esc(cur)}${tag('budget')}` : tr('ai_none')],
+    [tr('ai_per'), r.per_item ? `${fmt(r.per_item)} ${esc(cur)}${tag('per_item')}` : tr('ai_none')],
+    [tr('ai_dl'), r.deadline ? `${esc(new Date(r.deadline).toLocaleString())}${r.deadline_words ? ` <span class="muted">(“${esc(r.deadline_words)}”)</span>` : ''}${tag('deadline')}` : tr('ai_none')]];
+  if (r.not_wanted.length) rows.push([tr('ai_notw'), r.not_wanted.map(x => esc(L(x))).join('; ')]);
+  if (r.conditions.length) rows.push([tr('ai_cond'), r.conditions.map(x => esc(L(x))).join('<br>')]);
+  return `<div class="ai"><span class="k">${tr('ai_read')}</span> <span class="by">· ${esc(tr('ai_by')(r.by))}</span>
+    <div style="margin-top:4px">${esc(L({en: r.summary_en, ka: r.summary_ka || r.summary_en}))}</div>
+    <table class="rd">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table></div>`;
+}
+function cartBox(x, title) {
+  if (!x) return '';
+  if (x.status !== 'checked') return `<div class="ai"><span class="muted">${esc(title || x.cart_id)} · ${esc(L({en: x.summary_en, ka: x.summary_ka}))}</span></div>`;
+  return `<div class="ai ${esc(x.verdict)}"><span class="muted">${esc(title || x.cart_id)}</span> · <span class="k">${esc(tr('ai_v')[x.verdict] || x.verdict)}</span>
+    <div class="muted" style="font-size:13px">${esc(L({en: x.contents_en, ka: x.contents_ka || x.contents_en}))}</div>
+    ${issues(x.issues)}<div style="font-size:13px;margin-top:4px">${esc(L({en: x.summary_en, ka: x.summary_ka || x.summary_en}))}</div></div>`;
+}
+function paintAI(ai) {
+  if (!ai) return '';
+  const err = ai.status !== 'checked' ? `<p class="err">${tr('ai_not')} ${esc(L({en: ai.reason_en, ka: ai.reason_ka}))}</p>` : '';
+  return `<h3>${tr('ai_title')}</h3>${readBox(ai.request)}${err}${(ai.carts || []).map(x => cartBox(x)).join('')}
+    ${(ai.not_bought || []).length ? `<div class="ai mismatch"><span class="k">${tr('ai_notbought')}:</span> ${ai.not_bought.map(x => esc(L(x))).join('; ')}</div>` : ''}
+    <p class="muted" style="font-size:12.5px;margin:4px 0">${tr('ai_note')}</p>`;
 }
 
 function ibanDiff(iban, ref) {
@@ -492,8 +569,9 @@ function paintDialog(a) {
       ${c.shipping ? `<tr><td>${tr('d_ship')}</td><td></td><td></td><td></td><td>${fmt(c.shipping)}</td></tr>` : ''}</table>
       <div class="sum ${sumOk ? 'yes' : 'no'}">${sumOk ? '✓' : '✗'} ${tr('d_sum')(fmt(c.computed_total), fmt(c.total))}</div>`
       : `<h3>${tr('d_text')}</h3><div class="raw">${esc(c.raw_text)}</div>`}
+    <div class="task" style="font-size:14px;margin-top:12px"><span class="muted">${tr('d_task')}:</span> “${esc(a.user_request)}”</div>
+    ${a.ai_check && a.ai_check.cart ? `<h3>${tr('d_ai')}</h3>${cartBox(a.ai_check.cart, a.ai_check.by)}` : ''}
     <h3>${tr('mandate')}</h3>${mandateBox(a.mandate)}
-    <div class="task" style="font-size:14px;margin-top:8px"><span class="muted">${tr('d_task')}:</span> “${esc(a.user_request)}”</div>
     ${a.reasons.length ? `<h3>${tr('d_why')}</h3>` : ''}
     ${a.reasons.map(r => `<div class="why"><b>${esc(L(r).title)}</b><p>${esc(L(r).meaning)}</p>${L(r).why ? `<p>${esc(L(r).why)}</p>` : ''}</div>`).join('')}
     ${checks.length ? `<div class="check"><b>${tr('d_check')}</b><ul style="margin:4px 0 0;padding-left:20px">${checks.map(x => `<li>${esc(x)}</li>`).join('')}<li>${tr('d_tip')}</li></ul></div>` : ''}`;
@@ -509,6 +587,7 @@ $('d-no').onclick = () => decide(false);
 $('dlg').addEventListener('cancel', e => e.preventDefault());
 
 paintStatic(); paintSettings();
+fetch('/agents/info').then(r => r.json()).then(a => { st.agents = a; st.checker = a.shop_checker_default || 'off'; paintSettings(); }).catch(() => {});
 fetch('/shopping/scenarios').then(r => r.json()).then(cs => {
   st.cases = cs;
   const id = location.hash.slice(1);
