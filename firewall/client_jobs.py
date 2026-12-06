@@ -16,6 +16,8 @@ import time
 import uuid
 from typing import Any, Callable
 
+from .redact import redact
+
 APPROVAL_TIMEOUT_S = 15 * 60
 MAX_JOBS = 50
 
@@ -322,7 +324,7 @@ class JobManager:
                 job.outcome = outcome(res, job.approvals)
                 job.state = "done"
             except Exception as e:  # noqa: BLE001 - shown to the client as a failed run
-                job.error, job.state = f"{type(e).__name__}: {e}", "error"
+                job.error, job.state = redact(f"{type(e).__name__}: {e}")[:500], "error"
 
         threading.Thread(target=work, daemon=True, name=f"client-job-{job.id}").start()
         return job

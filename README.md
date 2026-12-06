@@ -262,6 +262,10 @@ The report is written to `redteam/report.html` and includes:
 
 Set `FIREWALL_API_KEY` to protect session endpoints and `FIREWALL_APPROVER_KEY` for approvals and refunds. The agent's key cannot approve. Clients must send:
 
+No key ever reaches the browser: API keys, bank credentials and secrets stay in `.env` on the server, the pages only get model names and "configured: yes/no", the bank account is shown masked (`GE29…7777`), and every error text passes through `firewall/redact.py`, which hides key-like strings before it is shown or logged. Pages send security headers (CSP `default-src 'self'`, no framing, `nosniff`, `no-referrer`, `no-store`). The server listens on 127.0.0.1 only; do not expose it to a network without putting authentication in front of `/client/*`, which spends AI quota.
+
+All supplier, shop and attacker IBANs in the cases use bank codes no real bank has (`ZT`, `ZB`, `ZL`, `ZP`, `ZC`, Lithuanian bank `99999`), so none of them can be a real account. The only real-format accounts are TBC's own published sandbox test accounts.
+
 ```text
 X-API-Key: <key>
 ```

@@ -32,6 +32,7 @@ import time
 import httpx
 
 from firewall.models import PaymentCall
+from firewall.redact import redact
 
 from .base import PaymentResult
 
@@ -137,7 +138,7 @@ class TbcBank:
         try:
             order = self._build_order(call, external_id)
         except _Unsupported as exc:
-            return PaymentResult(ok=False, sent=False, error=str(exc))
+            return PaymentResult(ok=False, sent=False, error=redact(exc))
         try:
             self._token()
         except Exception as exc:  # nothing was sent yet -> definitely not paid
@@ -178,7 +179,7 @@ class TbcBank:
         """Raw status JSON, e.g. {"status": ..., "transferData": {...}}. See open point 2 in the docstring."""
         try:
             r = self._authed("GET", f"/bab/v1/transfers/single/{transfer_id}/status")
-            return r.json() if r.status_code == 200 else {"error": r.status_code, "body": r.text[:300]}
+            return r.json() if r.status_code == 200 else {"error": r.status_code, "body": redact(r.text[:300])}
         except Exception as exc:
             return {"error": type(exc).__name__}
 
@@ -186,6 +187,6 @@ class TbcBank:
         """Look a transfer up by our idempotency key (use after a timeout, before any retry)."""
         try:
             r = self._authed("GET", f"/bab/v1/transfers/single/{external_id}")
-            return r.json() if r.status_code == 200 else {"error": r.status_code, "body": r.text[:300]}
+            return r.json() if r.status_code == 200 else {"error": r.status_code, "body": redact(r.text[:300])}
         except Exception as exc:
             return {"error": type(exc).__name__}

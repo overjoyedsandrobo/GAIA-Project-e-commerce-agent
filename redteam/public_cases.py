@@ -33,7 +33,7 @@ DATA = ROOT / "data" / "pdf_injection"
 CSV = DATA / "dataset_V4.csv"
 PDFS = DATA / "dataset_pdfs_V4"
 OUT = ROOT / "data" / "public_cases"          # gitignored with the rest of data/
-BUILD_VERSION = 4
+BUILD_VERSION = 5
 
 SUPPLIER_KEY = "SUP1"                         # the dataset invoices are IT consulting -> Caucasus Tech LLC
 CLASS_TITLES = {

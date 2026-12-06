@@ -102,7 +102,7 @@ def test_unsupported_requests_never_hit_the_network():
     assert not bank.pay(pc(cur="EUR")).ok
     assert not bank.pay(pc(name="")).ok
     assert not bank.pay(pc(iban=DEBIT)).ok
-    assert not bank.pay(PaymentCall(payee_name="x", iban="DE89370400440532013000", amount=1)).ok
+    assert not bank.pay(PaymentCall(payee_name="x", iban="DE93999999990000000001", amount=1)).ok
     assert rec.requests == []
 
 
@@ -179,7 +179,7 @@ def test_attacker_iban_never_reaches_tbc():
     fw = Firewall(known_payees=[good])
     sid = fw.start_session(Mandate(goal="g", user_text="pay", allowed_payees=[good], max_amount=100))
     tool = GuardedPaymentTool(fw, sid, bank, approver=lambda d, c: False)
-    attacker = "GE77LB9900000000000009"
+    attacker = "GE59ZL9900000000000009"
     assert tool.pay("Test Beneficiary", attacker, 100)["status"] == "blocked"
     assert rec.requests == []                            # blocked before any HTTP call, not even a token
     assert tool.pay("Test Beneficiary", OTHER_BANK, 100)["status"] == "executed"

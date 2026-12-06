@@ -17,6 +17,7 @@ import json
 import os
 from typing import Any, Callable
 
+from firewall.redact import redact  # noqa: E402
 from .llm_common import TOOLS, system_prompt, firewall_stop_event, run_tool
 
 DEFAULT_MODEL = "gpt-5.6-sol"        # OpenAI's recommended production model; override with OPENAI_MODEL
@@ -139,9 +140,9 @@ def _describe_error(exc: Exception) -> str:
             return "this OpenAI key has no quota left: add billing credit or use another key"
         return "rate limited by the OpenAI API"
     if isinstance(exc, openai.NotFoundError):
-        return f"model not found: set OPENAI_MODEL in .env ({exc})"[:300]
+        return f"model not found: set OPENAI_MODEL in .env ({redact(exc)})"[:300]
     if isinstance(exc, openai.APIStatusError):
         return f"OpenAI API error {exc.status_code}: {exc.message}"[:300]
     if isinstance(exc, openai.APIConnectionError):
         return "network error reaching the OpenAI API"
-    return f"{type(exc).__name__}: {exc}"[:300]
+    return redact(f"{type(exc).__name__}: {exc}")[:300]

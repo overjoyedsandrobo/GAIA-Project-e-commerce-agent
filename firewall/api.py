@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .gateway import Firewall
+from .redact import mask_account
 from .models import ContentReport, Decision, Mandate, PaymentCall, Verdict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,6 +102,24 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
     app = FastAPI(title="Agent Firewall", version="0.1")
     app.state.fw = fw
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        """Browser hardening: the pages load nothing from other sites, cannot be framed, and API answers are
+        never cached. No secret is ever sent to the browser: keys stay in .env on the server."""
+        resp = await call_next(request)
+        h = resp.headers
+        if h.get("content-type", "").startswith("text/html"):
+            h.setdefault("Content-Security-Policy",
+                         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                         "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+                         "form-action 'self'; object-src 'none'")
+        h.setdefault("X-Frame-Options", "DENY")
+        h.setdefault("X-Content-Type-Options", "nosniff")
+        h.setdefault("Referrer-Policy", "no-referrer")
+        h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        h.setdefault("Cache-Control", "no-store")
+        return resp
 
     def require_key(x_api_key: str | None = Header(default=None)) -> None:
         key = os.environ.get("FIREWALL_API_KEY")
@@ -299,7 +318,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         b = get_tbc()
         return {"tbc_configured": b is not None,
                 "tbc_base_url": b.base_url if b else None,
-                "tbc_debit_account": b.debit_account if b else None}
+                "tbc_debit_account": mask_account(b.debit_account) if b else None}
 
     @app.get("/bank/tbc/status/{tx_id}")
     def tbc_status(tx_id: str) -> dict:
