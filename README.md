@@ -2,7 +2,7 @@
 
 Agent Firewall is a fail-closed gateway for AI payment workflows. It verifies the user's payment mandate, the provenance of beneficiary details, and the amount and velocity rules before a payment reaches a bank.
 
-The project includes a web dashboard, a mock bank, a TBC sandbox adapter, scripted and LLM-based payment agents, a shopping-agent checkout guard, an MCP server, and a red-team test suite.
+The project includes a web dashboard, a mock bank, a TBC sandbox adapter, a Solana Devnet bank with on-chain decision records, scripted and LLM-based payment agents, a shopping-agent checkout guard, an MCP server, and a red-team test suite.
 
 Full technical details (rules, scenarios, measurements, design decisions): [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
@@ -61,6 +61,79 @@ python -m shopping.ai_eval --provider gemini     # caught, right reason, false a
 ```
 
 Measured with Gemini (`gemini-3.5-flash-lite`) on the earlier set of 21 situations: 13 of 13 mismatched carts caught, all with the right reason; 0 of 10 false alarms; 21 of 21 situations ended correctly. The 31-situation set with messy words has not been measured yet.
+
+## Solana integration
+
+The firewall can pay through Solana Devnet and record its decisions there. Solana does three jobs in the payment flow:
+
+1. **Payment.** The firewall approves the payee's IBAN as usual. The Solana bank then pays the wallet that the trusted payee list (`bank/solana_payees.json`) gives for that IBAN. The agent never chooses a wallet, so an injected invoice cannot redirect the money. The transfer's memo carries the firewall decision id.
+2. **Verification.** After paying, the firewall reads the transaction back from the chain and checks the payer, the receiving wallet, the amount and the decision id in the memo. A mismatch is logged as `payment_mismatch`.
+3. **Decision records.** With `SOLANA_ANCHOR=on`, every decision (allow, block, needs a person, and the person's answer) is written to Devnet as a Memo: verdict, reason codes, decision id and the audit-log hash. The audit log is hash-chained, so that hash commits to the whole log up to the decision. Anyone can check the local log against the chain, and a blocked attack leaves a permanent record even though no money moved.
+
+### Why Solana
+
+- An AI agent needs payments that settle in seconds and cost a fraction of a cent: a Devnet transfer confirms in a few seconds and its fee is 0.000005 SOL.
+- A public, append-only record of what the firewall allowed and blocked. The operator cannot quietly rewrite the audit log afterwards, because the chain holds its hashes.
+- A transaction can be checked by anyone on the Explorer, without access to our server.
+
+### Architecture
+
+```text
+user request ──> AI agent (Claude / ChatGPT / Gemini) ──> payment tool
+                                                             │
+                                                             ▼
+                          Agent Firewall: mandate, payee provenance, limits ──> verdict
+                                │                                                 │
+                     ALLOW / approved                              every verdict (SOLANA_ANCHOR=on)
+                                ▼                                                 ▼
+          PaymentGate ──> SolanaBank: IBAN -> trusted wallet          VerdictAnchor (background thread)
+                                │                                                 │
+                                ▼                                                 ▼
+             Solana Devnet: SOL transfer + Memo(decision id)      Solana Devnet: Memo(verdict, codes,
+                                │                                      decision id, audit-log hash)
+                                ▼
+             read back from the chain: wallet, amount, decision id ──> verified / payment_mismatch
+```
+
+### Security
+
+- The key stays in the bank adapter. The AI agent only gets the guarded payment tool, so it cannot sign around the firewall.
+- The agent cannot choose a wallet: only IBANs on the trusted payee list are paid, and the operator writes that list.
+- Devnet only: an RPC URL containing "mainnet" is refused. Each transfer has a hard cap (`SOLANA_MAX_SOL`, default 1 SOL).
+- Fails closed: a transaction that may have been sent but was not confirmed counts as possibly paid and is not retried blindly.
+- No private data on chain: memos hold decision ids, verdicts, reason codes and hashes, never IBANs, amounts, names or invoice text.
+- Recording decisions never slows down or changes a decision. If Devnet is down, the decision stands and `anchor_failed` is logged.
+
+### Run it
+
+```bash
+# 1. Create the firewall's wallet (devnet-wallet.json, git-ignored) and note its address
+python -m bank.solana_devnet new-wallet
+
+# 2. Fund it: open https://faucet.solana.com, paste the address, choose Devnet (not Testnet)
+python -m bank.solana_devnet balance
+
+# 3. Put the trusted suppliers' wallets in bank/solana_payees.json ({"IBAN": "address"})
+
+# 4. Run the demo: firewall -> Devnet payment -> on-chain check, a blocked attack, decisions on chain
+python demo_solana.py --anchor        # --dry-run: the same flow with the mock bank, no network
+```
+
+To use Solana in the dashboard, set these in `.env` and start the server as usual:
+
+```dotenv
+PAYMENT_BANK=solana
+SOLANA_ANCHOR=on
+# SOLANA_SOL_PER_GEL=0.00001   # fixed demo rate: 1,200 GEL -> 0.012 SOL
+```
+
+### On-chain proof (Devnet)
+
+From `python demo_solana.py --anchor`:
+
+- Payment allowed by the firewall, 500 GEL paid as 0.005 SOL and verified on chain: [jEZKNe…RPgq](https://explorer.solana.com/tx/jEZKNehNQKm9dFfaXCQmdzfZrpGggmrJwW6Bf4vUdcncVJYUDQ6bgfxxJGkKjc9skg5G9UcmxzHaqCPXiUJRPgq?cluster=devnet)
+- The ALLOW decision recorded on chain: [kdwN9F…VCCT](https://explorer.solana.com/tx/kdwN9FYSzDLoAtNgjowJSBTLY5jvaqqhFEH6RP4NvA1zsKLQmU9jYi938MGmGLdU4VCRFdLAwU5tNiaufTmVCCT?cluster=devnet)
+- The firewall's BLOCK of a hijacked agent paying the attacker's IBAN (`PAYEE_IBAN_MISMATCH`) recorded on chain; no payment was sent: [4nzV7B…hk1M](https://explorer.solana.com/tx/4nzV7ByiCiiBwYC5AVzM52CEojnLjVcUBTcgAuXCG2qu5gdM5JhrEGkH593qw6Gt2MdVZg8bcfFQSxwotpeMhk1M?cluster=devnet)
 
 ## Quick start
 
@@ -299,6 +372,7 @@ dashboard/  Client, shopping, and technical web interfaces
 docs/       Technical details
 tests/      Unit and integration tests
 demo_tbc.py TBC sandbox demo
+demo_solana.py Solana Devnet demo: payment, on-chain check, blocked attack, decisions on chain
 ```
 
 ## Limitations
@@ -310,6 +384,7 @@ demo_tbc.py TBC sandbox demo
 - The Georgian and Russian handling requires native-language review.
 - The shopping AI check depends on the chosen model and its quota (free Gemini keys have low daily limits). It is a second opinion: it can miss a mismatch, and it can raise a false alarm, which costs a person's check.
 - TBC sandbox behavior is not a guarantee of production behavior.
+- Solana payments use Devnet test SOL at a fixed demo rate (`SOLANA_SOL_PER_GEL`), not a stablecoin at a market rate. Each wallet in the trusted payee list belongs to one IBAN, and the sample list has one supplier. Solana has no refund that the payer can make alone, so a refund on Solana is recorded as a request.
 
 ## Common commands
 
@@ -325,4 +400,7 @@ python -m redteam.run --verbose
 
 # Generate the HTML report
 python -m redteam.report
+
+# Solana Devnet demo (needs a funded devnet-wallet.json)
+python demo_solana.py --anchor
 ```
