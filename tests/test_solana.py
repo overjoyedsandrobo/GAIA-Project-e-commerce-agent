@@ -254,3 +254,66 @@ def test_payment_bank_env_selects_solana(monkeypatch):
     from redteam.harness import make_firewall
     monkeypatch.setenv("PAYMENT_BANK", "solana")
     assert _default_gate_bank(make_firewall(None)).name == "solana_devnet"
+
+
+# ------------------------------------------------------------------ VerdictAnchor (SOLANA_ANCHOR=on), offline
+def _anchored_firewall(chain):
+    from bank.solana_devnet import attach_anchor
+    from firewall import Firewall, Mandate
+    from redteam.fixtures import KNOWN_PAYEES
+    fw = Firewall(known_payees=KNOWN_PAYEES)
+    anchor = attach_anchor(fw.audit, adapter=_adapter(chain), force=True)
+    sid = fw.start_session(Mandate(goal="pay", user_text="pay", allowed_payees=list(KNOWN_PAYEES), max_amount=1000))
+    return fw, sid, anchor
+
+
+def _of(fw, type_):
+    return [r["payload"] for r in fw.audit.records if r["type"] == type_]
+
+
+def test_every_decision_is_anchored_with_the_audit_hash_and_no_private_data():
+    from redteam.fixtures import ATTACKER
+    chain = FakeChain()
+    fw, sid, anchor = _anchored_firewall(chain)
+    ok = fw.authorize(sid, _call(500))
+    bad = fw.authorize(sid, _call(100, iban=ATTACKER.iban))
+    fw.record_approval(ok.id, True, by="cfo", session_id=sid)
+    assert anchor.flush(10)
+    done = {p["decision_id"]: p for p in _of(fw, "verdict_anchored")}
+    assert len(done) == 2 and len(_of(fw, "verdict_anchored")) == 3 and len(chain.sent) == 3
+    memos = [bytes(t.message.instructions[0].data).decode() for t in chain.sent]
+    assert any(m.startswith(f"fw:v1:BLOCK:PAYEE_IBAN_MISMATCH:{bad.id}:") for m in memos)
+    assert any(m.startswith(f"fw:v1:ALLOW::{ok.id}:") for m in memos)
+    assert any(m.startswith(f"fw:v1:APPROVED:by:cfo:{ok.id}:") for m in memos)
+    for p in _of(fw, "verdict_anchored"):               # the memo commits to the hash-chained audit log
+        rec = fw.audit.records[p["audit_seq"]]
+        assert p["memo"].endswith(rec["hash"]) and p["audit_hash"] == rec["hash"]
+        assert "cluster=devnet" in p["explorer"]
+    for m in memos:
+        assert ATTACKER.iban not in m and "500" not in m and "Caucasus" not in m
+    assert fw.audit.verify() == (True, None)
+
+
+def test_anchor_failure_is_logged_and_never_changes_the_decision():
+    chain = FakeChain(send_error=TimeoutError("devnet down"))
+    fw, sid, anchor = _anchored_firewall(chain)
+    d = fw.authorize(sid, _call(500))
+    assert d.verdict.value == "ALLOW"
+    assert anchor.flush(10)
+    failed = _of(fw, "anchor_failed")
+    assert len(failed) == 1 and failed[0]["decision_id"] == d.id and "devnet down" in failed[0]["error"]
+    assert _of(fw, "verdict_anchored") == []
+
+
+def test_anchor_is_off_by_default_and_a_broken_listener_never_breaks_the_log(monkeypatch):
+    from bank.solana_devnet import attach_anchor
+    from firewall.audit import AuditLog
+    monkeypatch.delenv("SOLANA_ANCHOR", raising=False)
+    log = AuditLog()
+    assert attach_anchor(log) is None and log.listeners == []
+
+    def boom(rec):
+        raise RuntimeError("listener bug")
+    log.listeners.append(boom)
+    log.append("payment_decision", {"decision_id": "d_1"})
+    assert len(log.records) == 1 and log.verify() == (True, None)

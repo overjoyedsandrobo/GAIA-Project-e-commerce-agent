@@ -13,3 +13,4 @@ devnet-wallet.json
 # public datasets (licence unstated: do not commit)
 data/
 mcp_audit.jsonl
+solana_audit.jsonl

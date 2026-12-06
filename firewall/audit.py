@@ -22,6 +22,9 @@ class AuditLog:
         self.path = Path(path) if path else None
         self.records: list[dict[str, Any]] = []
         self._lock = threading.Lock()
+        # called with each new record after it is written (e.g. the Solana verdict anchor); must be quick and
+        # can never change or stop logging: a listener's error is swallowed
+        self.listeners: list = []
         if self.path and self.path.exists():
             with self.path.open("r", encoding="utf-8") as fh:
                 self.records = [json.loads(line) for line in fh if line.strip()]
@@ -37,7 +40,12 @@ class AuditLog:
             if self.path:
                 with self.path.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            return rec
+        for listener in list(self.listeners):
+            try:
+                listener(rec)
+            except Exception:  # noqa: BLE001 - a listener never affects the audit log
+                pass
+        return rec
 
     def verify(self) -> tuple[bool, int | None]:
         return verify_records(self.records)

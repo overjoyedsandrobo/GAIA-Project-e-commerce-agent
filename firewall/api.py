@@ -98,6 +98,10 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
     app = FastAPI(title="Agent Firewall", version="0.1")
     app.state.fw = fw
+    app.state.anchor = None
+    if os.environ.get("SOLANA_ANCHOR", "off").strip().lower() in ("on", "1", "true", "yes"):
+        from bank.solana_devnet import attach_anchor     # every decision -> a Memo on Solana Devnet
+        app.state.anchor = attach_anchor(fw.audit)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
