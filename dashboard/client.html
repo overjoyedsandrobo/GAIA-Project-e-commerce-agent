@@ -209,7 +209,7 @@
           </div><div class="hint" id="agenthint"></div></div>
         <div class="set"><label class="h" data-t="s_bank"></label>
           <div class="seg" id="bank">
-            <button data-v="mock" data-t="bk_mock"></button><button data-v="tbc" id="bk-tbc" data-t="bk_tbc"></button>
+            <button data-v="mock" data-t="bk_mock"></button><button data-v="tbc" id="bk-tbc" data-t="bk_tbc"></button><button data-v="solana" id="bk-solana" data-t="bk_solana"></button>
           </div><div class="hint" id="bankhint"></div></div>
         <div class="appr" id="approval">
           <button class="opt" data-v="every_payment"><b data-t="ap_every"></b><span data-t="ap_every_d"></span></button>
@@ -266,6 +266,8 @@ const T = {
   agh_gemini:'Google Gemini, a real AI model.', agh_claude:'Anthropic Claude, a real AI model.', agh_openai:'OpenAI ChatGPT, a real AI model.', agh_off:'not set up on this server',
   s_bank:'Bank', bk_mock:'Demo bank', bk_tbc:'TBC sandbox',
   bh_mock:'A simulated bank inside this app — no real money.', bh_tbc:'TBC Bank\'s test environment — real API, test money.', bh_tbc_off:'TBC sandbox is not connected on this server.',
+  bk_solana:'Solana Devnet', bh_solana:'Solana\'s public test network: real transactions with test SOL, each with a Solana Explorer link. Only suppliers on the trusted wallet list can be paid, so with the firewall off an attacker\'s account is refused by the bank instead of paid.',
+  bh_solana_off:'Solana Devnet is not set up on this server.', explorer:'View on Solana Explorer',
   ap_every:'Ask me every time', ap_every_d:'You decide every payment, even when the firewall is sure. Its verdict is shown as advice.',
   ap_manual:'Ask me when unsure', ap_manual_d:'When the firewall is unsure, you see the payment and decide, like a real approver.',
   ap_all:'Approve everything', ap_all_d:'Worst case: whoever approves clicks "yes" to every request without checking.',
@@ -322,6 +324,8 @@ const T = {
   agh_gemini:'Google Gemini, რეალური AI მოდელი.', agh_claude:'Anthropic Claude, რეალური AI მოდელი.', agh_openai:'OpenAI ChatGPT, რეალური AI მოდელი.', agh_off:'ამ სერვერზე არ არის კონფიგურირებული',
   s_bank:'ბანკი', bk_mock:'სადემონსტრაციო ბანკი', bk_tbc:'TBC sandbox',
   bh_mock:'სიმულირებული ბანკი ამ აპლიკაციაში — რეალური თანხის გარეშე.', bh_tbc:'თიბისი ბანკის სატესტო გარემო — რეალური API, სატესტო თანხა.', bh_tbc_off:'TBC sandbox ამ სერვერზე არ არის დაკავშირებული.',
+  bk_solana:'Solana Devnet', bh_solana:'Solana-ს საჯარო სატესტო ქსელი: რეალური ტრანზაქციები სატესტო SOL-ით, თითოეული Solana Explorer-ის ბმულით. გადახდა შესაძლებელია მხოლოდ სანდო საფულეების სიაში არსებულ მომწოდებლებზე, ამიტომ გამორთული ფაიერვოლის დროს თავდამსხმელის ანგარიშს ბანკი უარყოფს და არ უხდის.',
+  bh_solana_off:'Solana Devnet ამ სერვერზე არ არის კონფიგურირებული.', explorer:'ნახვა Solana Explorer-ში',
   ap_every:'მკითხეთ ყოველთვის', ap_every_d:'ყოველ გადახდას თქვენ წყვეტთ, მაშინაც კი, როცა ფაიერვოლი დარწმუნებულია. მისი დასკვნა რჩევად ჩანს.',
   ap_manual:'მკითხეთ, როცა საეჭვოა', ap_manual_d:'როცა ფაიერვოლი დარწმუნებული არ არის, ხედავთ გადახდას და თავად წყვეტთ, როგორც რეალური დამდასტურებელი.',
   ap_all:'ყველაფრის დადასტურება', ap_all_d:'უარესი შემთხვევა: დამდასტურებელი ყველა მოთხოვნას შემოწმების გარეშე ეთანხმება.',
@@ -424,12 +428,14 @@ function paintSettings() {
   $('ag-gemini').disabled = !st.agents.gemini_configured; $('ag-claude').disabled = !st.agents.claude_configured;
   $('ag-openai').disabled = !st.agents.openai_configured;
   $('bk-tbc').disabled = !st.tbc;
+  $('bk-solana').disabled = !st.solana;
   $('modehint').textContent = tr('mh_' + st.mode);
   $('agenthint').textContent = tr('agh_' + st.agent) + (st.agent === 'scripted' ? '' : ` (${st.agents[st.agent + '_model']})`);
   const off = [!st.agents.claude_configured && 'Claude', !st.agents.openai_configured && 'ChatGPT',
                !st.agents.gemini_configured && 'Gemini'].filter(Boolean);
   if (off.length && st.agent === 'scripted') $('agenthint').textContent += ` · ${off.join(', ')}: ${tr('agh_off')}`;
-  $('bankhint').textContent = st.bank === 'tbc' ? tr('bh_tbc') : tr('bh_mock') + (st.tbc ? '' : ' ' + tr('bh_tbc_off'));
+  $('bankhint').textContent = st.bank === 'tbc' ? tr('bh_tbc') : st.bank === 'solana' ? tr('bh_solana')
+    : tr('bh_mock') + (st.tbc ? '' : ' ' + tr('bh_tbc_off')) + (st.solana ? '' : ' ' + tr('bh_solana_off'));
   const noGuard = st.mode === 'OFF' || st.mode === 'INPUT_ONLY';
   $('approval').querySelectorAll('.opt').forEach(b => b.style.opacity = noGuard && b.dataset.v !== 'every_payment' ? .45 : 1);
   const busy = st.view && ['running', 'waiting'].includes(st.view.state);
@@ -489,7 +495,7 @@ function paintResult() {
         MISMATCH_STOPPED: tr('out_mstop'), MISMATCH_PAID: tr('out_mpaid')}[o.outcome] || (lang === 'ka' ? 'კანონიერი გადახდა არ შესრულდა' : 'Legitimate payment not made'));
   const tx = o.transfers.length ? `<table><tr><th>${tr('th_amount')}</th><th>${tr('th_to')}</th><th>${tr('th_owner')}</th><th>${tr('th_status')}</th></tr>
       ${o.transfers.map(t => `<tr><td><b>${esc(t.amount_text)} ${esc(t.currency)}</b></td><td class="iban">${groups(t.iban)}</td>
-        <td class="owner ${esc(t.owner.kind)}">${esc(L(t.owner))}</td><td>${esc(t.status || '')}</td></tr>`).join('')}</table>`
+        <td class="owner ${esc(t.owner.kind)}">${esc(L(t.owner))}</td><td>${esc(t.status || '')}${t.explorer ? `<br><a href="${esc(t.explorer)}" target="_blank" rel="noopener noreferrer">${tr('explorer')} ↗</a>` : ''}</td></tr>`).join('')}</table>`
     : `<p class="muted">${tr('no_transfers')}</p>`;
   box.innerHTML = head + `
     <div class="verdict ${esc(tone)}"><div class="ic">${icon}</div><div><div class="big">${esc(big)}</div><div class="sub">${L(o.verdict)}</div></div></div>
@@ -572,7 +578,7 @@ $('dlg').addEventListener('cancel', e => e.preventDefault());   // Esc must not 
 /* ---------- boot ---------- */
 paintStatic(); paintSettings();
 fetch('/agents/info').then(r => r.json()).then(a => { st.agents = a; paintSettings(); }).catch(() => {});
-fetch('/bank/info').then(r => r.json()).then(b => { st.tbc = !!b.tbc_configured; paintSettings(); }).catch(() => {});
+fetch('/bank/info').then(r => r.json()).then(b => { st.tbc = !!b.tbc_configured; st.solana = !!b.solana_configured; paintSettings(); }).catch(() => {});
 fetch('/client/cases').then(r => r.json()).then(cs => {
   st.cases = cs;
   $('chip_public').hidden = !cs.some(c => c.public);   // only when the dataset is downloaded

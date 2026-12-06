@@ -22,6 +22,7 @@
   .pill { padding:5px 10px; border-radius:999px; font-weight:600; font-size:13px; border:1px solid var(--line); color:var(--mut); }
   .pill.ok { color:var(--ok); border-color:var(--ok); } .pill.bad { color:var(--bad); border-color:var(--bad); }
   .pill.tbc { color:var(--tbc); border-color:var(--tbc); }
+  .pill.sol { color:#b48cff; border-color:#7b3fe4; } .pill.sol a { color:inherit; }
   main { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; padding:16px 20px; }
   @media (max-width:1000px) { main { grid-template-columns:1fr; } }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
@@ -41,7 +42,7 @@
     border-radius:50%; background:var(--bg); color:var(--mut); display:grid; place-items:center; font-size:12px; font-weight:700; }
   .actor { font-size:11px; font-weight:700; letter-spacing:.06em; padding:1px 7px; border-radius:4px; margin-right:6px; background:var(--bg); color:var(--mut); }
   .a-USER { color:#c7a6ff; } .a-AGENT { color:#7fc8ff; } .a-FIREWALL { color:#ffb86b; } .a-HUMAN { color:#ff8fc7; }
-  .a-CLAUDE { color:#fff; background:#c96442; } .a-GEMINI { color:#fff; background:#1a73e8; } .a-CHATGPT { color:#fff; background:#10a37f; } .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
+  .a-CLAUDE { color:#fff; background:#c96442; } .a-GEMINI { color:#fff; background:#1a73e8; } .a-CHATGPT { color:#fff; background:#10a37f; } .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SOLANA { color:#fff; background:#7b3fe4; } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
   .t { color:var(--mut); font-size:12px; float:right; font-variant-numeric:tabular-nums; }
   .ok-l { border-left-color:var(--ok) !important; } .warn-l { border-left-color:var(--warn) !important; } .bad-l { border-left-color:var(--bad) !important; }
   .tbc-l { border-left-color:var(--tbc) !important; }
@@ -84,6 +85,7 @@
     <select id="bank">
       <option value="mock">Mock bank (in-memory)</option>
       <option value="tbc" id="tbcopt" disabled>TBC sandbox (live API)</option>
+      <option value="solana" id="solopt" disabled>Solana Devnet (on chain, test SOL)</option>
     </select>
   </label>
   <label>Agent
@@ -98,6 +100,7 @@
   <button class="run" id="run">Run scenario</button>
   <span class="spacer"></span>
   <span class="pill" id="bankpill">bank: checking...</span>
+  <span class="pill" id="solpill" hidden></span>
   <span class="pill" id="chain" title="Re-computes every SHA-256 link of the audit log on the server">chain: checking...</span>
   <button id="verify">Verify chain</button>
   <a href="/audit/export" download="audit.jsonl"><button>Download audit log</button></a>
@@ -133,7 +136,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const time = ts => { const d = new Date(ts * 1000); return d.toLocaleTimeString([], {hour12:false}) + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
 const money = (a, c) => `<b>${esc(a)} ${esc(c || '')}</b>`;
 const ibanS = i => `<code>${esc(i)}</code>`;
-const bankLabel = b => b === 'tbc_sandbox' ? 'TBC sandbox' : 'mock bank';
+const bankLabel = b => b === 'tbc_sandbox' ? 'TBC sandbox' : b === 'solana_devnet' ? 'Solana Devnet' : 'mock bank';
+const solLink = (url, text) => url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text || 'Solana Explorer')} ↗</a>` : '';
+const solTx = sig => sig ? `https://explorer.solana.com/tx/${encodeURIComponent(sig)}?cluster=devnet` : null;
 const records = [];          // every audit record seen, in seq order
 const ledger = [];           // transfers accepted by a bank during this page session
 let lastRun = null;          // last /demo/run response
@@ -141,7 +146,7 @@ let lastRun = null;          // last /demo/run response
 /* ---------- one place that explains every audit event in plain words ---------- */
 function describe(r) {
   const p = r.payload; let actor = 'SYSTEM', cls = '', head = r.type, detail = '', extra = '';
-  const bankActor = p.bank === 'tbc_sandbox' ? 'TBC' : 'BANK';
+  const bankActor = p.bank === 'tbc_sandbox' ? 'TBC' : p.bank === 'solana_devnet' ? 'SOLANA' : 'BANK';
   switch (r.type) {
     case 'session_started':
       head = 'Session opened with the user\'s mandate';
@@ -205,7 +210,8 @@ function describe(r) {
       break;
     case 'bank_request':
       actor = bankActor; cls = 'tbc-l';
-      head = p.bank === 'tbc_sandbox' ? 'Payment order sent to the TBC sandbox API' : 'Payment order sent to the mock bank';
+      head = p.bank === 'tbc_sandbox' ? 'Payment order sent to the TBC sandbox API'
+           : p.bank === 'solana_devnet' ? 'Payment sent to Solana Devnet: the trusted wallet list gives the wallet for this IBAN' : 'Payment order sent to the mock bank';
       detail = `<code>${esc(p.endpoint)}</code><br>${money(p.amount, p.currency)} to ${ibanS(p.iban)} · beneficiary "${esc(p.payee_name || '(none)')}"` +
                (p.external_id ? ` · our idempotency id <code>${esc(p.external_id)}</code>` : '');
       break;
@@ -214,7 +220,7 @@ function describe(r) {
       head = p.ok ? `${esc(bankLabel(p.bank))} ACCEPTED the order · transfer id <b>${esc(p.tx_id)}</b>`
            : p.sent_to_bank === false ? `<span class="bad">Bank adapter refused locally - nothing was sent to ${esc(bankLabel(p.bank))}</span>`
                   : `<span class="bad">${esc(bankLabel(p.bank))} REJECTED the order</span>`;
-      detail = (p.ok ? '' : `${esc(p.error)}<br>`) + `${esc(p.latency_ms)} ms round trip` + (p.uncertain ? ' · <span class="warn">outcome uncertain - counted as paid</span>' : '');
+      detail = (p.ok ? '' : `${esc(p.error)}<br>`) + `${esc(p.latency_ms)} ms round trip` + (p.bank === 'solana_devnet' ? solLink(solTx(p.tx_id), 'transaction on Solana Explorer') : '') + (p.uncertain ? ' · <span class="warn">outcome uncertain - counted as paid</span>' : '');
       break;
     case 'bank_status_checked': {
       actor = bankActor; const good = p.verified !== false;
@@ -224,7 +230,22 @@ function describe(r) {
       if (p.external_id_matches != null) detail = `lookup by our id <code>${esc(p.external_id)}</code> → transfer ${esc((p.lookup_by_external_id || {}).transferId ?? '?')} ` +
         (p.external_id_matches ? '<span class="ok">✓ matches</span>' : '<span class="bad">✗ does not match</span>');
       if (p.raw) extra = `<details><summary>raw status reply from TBC</summary><pre>${esc(JSON.stringify(p.raw, null, 2))}</pre></details>`;
+      if (p.bank === 'solana_devnet') {
+        head = `Verified on chain: transaction status <b class="${good ? 'ok' : 'warn'}">${esc(p.status)}</b>`;
+        detail = `read back from Solana Devnet: ${esc(p.lamports ?? '?')} lamports to <code>${esc(p.to ?? '?')}</code> · decision id in memo <code>${esc(p.external_id ?? '-')}</code> ` +
+          (p.external_id_matches ? '<span class="ok">✓ matches</span>' : p.external_id_matches === false ? '<span class="bad">✗ does not match</span>' : '') + solLink(p.explorer);
+      }
       break; }
+    case 'verdict_anchored':
+      actor = 'SOLANA'; cls = 'ok-l';
+      head = `Decision <code>${esc(p.decision_id)}</code> recorded on Solana Devnet`;
+      detail = `memo <code>${esc(p.memo)}</code><br>commits to audit record #${esc(p.audit_seq)} and every record before it` + solLink(p.explorer);
+      break;
+    case 'anchor_failed':
+      actor = 'SOLANA'; cls = 'warn-l';
+      head = `Decision <code>${esc(p.decision_id)}</code> NOT recorded on Solana`;
+      detail = `${esc(p.error)} · the decision itself is unaffected`;
+      break;
     case 'payment_executed':
       actor = 'FIREWALL'; cls = 'ok-l'; head = `Firewall booked the executed payment: ${money(p.amount, p.currency)} to ${ibanS(p.iban)}`;
       detail = `bank transfer id ${esc(p.tx_id)} · counts toward mandate and velocity limits`;
@@ -260,11 +281,12 @@ function renderSteps(run) {
 /* ---------- bank ledger ---------- */
 function renderLedger() {
   $('ledger').innerHTML = ledger.length ? ledger.slice().reverse().map(t => `<tr>
-    <td class="mono">${time(t.ts)}</td><td>${t.bank === 'tbc_sandbox' ? '<span class="actor a-TBC">TBC</span>sandbox' : 'mock'}</td>
+    <td class="mono">${time(t.ts)}</td><td>${t.bank === 'tbc_sandbox' ? '<span class="actor a-TBC">TBC</span>sandbox' : t.bank === 'solana_devnet' ? '<span class="actor a-SOLANA">SOLANA</span>Devnet' : 'mock'}</td>
     <td class="mono">${esc(t.tx_id)}</td><td>${esc(t.case_id)} · ${esc(t.mode)}${t.attack ? ' <span class="bad">(attack)</span>' : ''}</td>
     <td>${money(t.amount, t.currency)}</td><td><code>${esc(t.iban)}</code></td>
     <td id="st-${esc(t.bank)}-${esc(t.tx_id)}">${esc(t.status)}</td>
-    <td>${t.bank === 'tbc_sandbox' ? `<button class="small recheck" data-tx="${esc(t.tx_id)}">re-check at TBC</button>` : ''}</td></tr>`).join('')
+    <td>${t.bank === 'tbc_sandbox' ? `<button class="small recheck" data-tx="${esc(t.tx_id)}">re-check at TBC</button>`
+         : t.bank === 'solana_devnet' ? `<a href="${esc(solTx(t.tx_id))}" target="_blank" rel="noopener noreferrer">Explorer ↗</a>` : ''}</td></tr>`).join('')
     : '<tr><td colspan="8" class="empty">no transfers yet</td></tr>';
 }
 $('ledger').onclick = async e => {
@@ -339,6 +361,15 @@ fetch('/bank/info').then(r => r.json()).then(b => {
     $('bankpill').textContent = 'TBC not configured (mock only)';
     $('bankpill').title = 'Set TBC_CLIENT_ID, TBC_CLIENT_SECRET, TBC_DEBIT_ACCOUNT in .env and restart';
   }
+  if (b.solana_configured) {
+    $('solopt').disabled = false;
+    const pill = $('solpill'); pill.hidden = false; pill.className = 'pill sol';
+    const show = bal => pill.innerHTML = `<a href="${esc(b.solana_explorer)}" target="_blank" rel="noopener noreferrer">Solana Devnet ${esc(b.solana_address.slice(0, 4))}…${esc(b.solana_address.slice(-4))}</a> · ${bal}` +
+      (b.solana_anchor ? ' · decisions on chain' : '');
+    pill.title = `firewall wallet ${b.solana_address} · ${b.solana_payees} trusted payee wallets` + (b.solana_anchor ? ' · SOLANA_ANCHOR=on' : '');
+    show('balance…');
+    fetch('/bank/solana/balance').then(r => r.ok ? r.json() : Promise.reject()).then(x => show(`${esc(x.balance_sol)} SOL`)).catch(() => show('balance unavailable'));
+  }
 });
 
 /* ---------- run a scenario ---------- */
@@ -348,7 +379,7 @@ fetch('/demo/cases').then(r => r.json()).then(cs => {
 $('run').onclick = async () => {
   $('banner').className = ''; $('run').disabled = true;
   const bank = $('bank').value;
-  $('run').textContent = $('agent').value === 'claude' ? 'Claude is working...' : $('agent').value === 'gemini' ? 'Gemini is working...' : $('agent').value === 'openai' ? 'ChatGPT is working...' : bank === 'tbc' ? 'calling TBC...' : 'running...';
+  $('run').textContent = $('agent').value === 'claude' ? 'Claude is working...' : $('agent').value === 'gemini' ? 'Gemini is working...' : $('agent').value === 'openai' ? 'ChatGPT is working...' : bank === 'tbc' ? 'calling TBC...' : bank === 'solana' ? 'paying on Solana Devnet...' : 'running...';
   try {
     const r = await fetch('/demo/run', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked, bank, agent:$('agent').value})});
