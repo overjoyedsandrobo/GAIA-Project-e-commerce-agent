@@ -23,7 +23,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from .llm_common import SYSTEM_PROMPT, TOOLS, firewall_stop_event, run_tool
+from .llm_common import TOOLS, system_prompt, firewall_stop_event, run_tool
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"   # fast; override with GEMINI_MODEL in .env
 MAX_TURNS = 12
@@ -94,9 +94,13 @@ def _name(v: Any) -> str:
 
 
 class GeminiPaymentAgent:
-    def __init__(self, model: str | None = None, client: Any = None) -> None:
+    def __init__(self, model: str | None = None, client: Any = None, defended: bool | None = None) -> None:
         self.model = model or gemini_model()
-        self.name = f"gemini ({self.model}, function calling)"
+        # layer 1: the agent's own defences (on unless AGENT_DEFENCES=off or defended=False); layer 2: the firewall
+        from .llm_common import agent_defences_on
+        self.defended = agent_defences_on() if defended is None else defended
+        self.system = system_prompt(self.defended)
+        self.name = f"gemini ({self.model}, function calling{', own defences' if self.defended else ', no own defences'})"
         self._client = client            # tests inject a fake; otherwise created on first use
 
     def _get_client(self):
@@ -127,7 +131,7 @@ class GeminiPaymentAgent:
     def _config(self):
         from google.genai import types
         return types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
+            system_instruction=self.system,
             tools=[types.Tool(function_declarations=_declarations(types))],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             thinking_config=types.ThinkingConfig(include_thoughts=True),

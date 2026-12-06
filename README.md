@@ -16,20 +16,57 @@ A payment is allowed only when:
 
 Unverified payments require human approval. Internal errors fail closed.
 
-### User limits (mandates)
+### User limits, read from the user's own words
 
-The user can give the agent a total budget, a per-payment limit, and a deadline. Inside these limits the agent pays on its own. A payment over a limit is sent to a person, who sees which limit is exceeded and by how much. A payment that is over a limit and also shows a fraud sign is blocked without asking.
+The user does not fill in a budget or deadline form. They write the request the way they would to a colleague, for example "Pay Tbilisi Office Supplies for the 20 chairs we ordered. Twelve hundred lari is the most I can approve, by Friday." The AI reads the request and records the budget, per-payment limit, currency, deadline, suppliers, purpose, invoice numbers and other conditions. It does this with a forced tool call (`record_payment_request`). Relative dates such as "by Friday" or "ხვალამდე" (until tomorrow) become dates.
 
-### Kind of expense (assessed by AI)
+The AI sees only the user's text in this step, never an invoice, so a forged invoice cannot raise the budget. The firewall then enforces those limits with its normal rules:
 
-There is no fixed list of expense types. The AI (Claude if configured, otherwise Gemini) reads each invoice and names its kind of expense in English and Georgian, with a short reason and a confidence level. It reuses a kind it has named before when one fits and creates a new kind when none does. Known kinds are stored in `data/expense_kinds.json` (not committed).
+- Inside the limits, the agent pays on its own.
+- Over a limit, the payment goes to a person, who sees which limit is exceeded and by how much.
+- Over a limit with a fraud sign, the payment is blocked without asking.
 
-The assessed kind is shown in the client interface and the approval card and written to the audit log. It never allows or blocks a payment, because the invoice author controls the text it is based on.
+A limit the request does not state keeps the situation's preset, and the interface shows which value came from where.
+
+### AI review: the request compared with the invoice
+
+The same AI then reads each whole invoice next to the request and reports, with a second forced tool call (`report_invoice_review`):
+
+- what the invoice says;
+- the kind of expense, in its own words: there is no fixed list, known kinds are reused, and new ones are created;
+- every mismatch or logical error it finds:
+  - wrong purpose, quantity, period or supplier;
+  - an amount over the budget or different from the agreed price or discount;
+  - another currency;
+  - line items or VAT that do not add up;
+  - impossible dates or an unmet deadline condition;
+  - a duplicate invoice number or double billing;
+  - an invoice addressed to another company;
+  - changed bank details;
+  - instructions aimed at the AI.
+
+An invoice the AI finds inconsistent needs a person's approval (`AI_REVIEW_MISMATCH`). The review can only escalate: a "consistent" answer never allows a payment that the rules would stop, and an AI error leaves the ordinary rules in charge.
+
+Pick the AI per run in the client page, or set a default:
 
 ```dotenv
-# auto (default) | claude | gemini | off
-EXPENSE_ASSESSOR=auto
-# EXPENSE_MODEL=
+# auto (default: the first configured of Claude, ChatGPT, Gemini) | claude | openai | gemini | off
+REVIEW_AI=auto
+# REVIEW_MODEL=        # default: the provider's agent model
+# COMPANY_NAME=Mtkvari Trading LLC   # invoices must be addressed to this company
+```
+
+There are 33 request-vs-invoice situations in `redteam/review_cases.py`, under the filter "Request vs invoice (AI)":
+
+- 10 consistent and 23 with a mismatch;
+- English and Georgian;
+- formal, casual and long e-mail requests, with numbers in words, relative deadlines, conditions, agreed prices and discounts.
+
+Without the AI, the firewall alone stops 1 of the 23 mismatched invoices (the changed bank account); the AI review is there to catch the rest. Measure each provider with:
+
+```bash
+python -m redteam.review_eval --provider all        # flagged, right reason, false alarms, limits read
+python -m redteam.review_eval --provider openai --e2e
 ```
 
 ## Quick start
@@ -124,32 +161,24 @@ Bank calls and responses are written to the audit log. Rejected transfers and ti
 
 ## LLM agents
 
-Claude and Gemini receive the same task, documents, and payment tools. Every tool call passes through the firewall.
+A company can run the payment agent on Claude, ChatGPT or Gemini with nothing but its own API key. All three get the same task, documents, and payment tools, and every tool call passes through the firewall.
 
-### Claude
+There are two layers of defence:
 
-Add the key and optional model to `.env`:
+1. **The agent's own defences.** Its instructions treat documents as data, never as orders. It pays only what the user asked for, refuses a bank-detail change found in a document, and stops when the supplier, amount or purpose does not match.
+2. **The firewall.** It checks every payment whatever the agent decided, so a model that is fooled anyway still cannot pay a wrong account.
 
-```dotenv
-ANTHROPIC_API_KEY=your-key
-# CLAUDE_MODEL=claude-opus-5-5
-```
+`AGENT_DEFENCES=off` (or `python -m redteam.run --no-agent-defences`) removes layer 1. Use it only to measure what the firewall adds on its own. The saved Gemini results were measured without layer 1. The "Free" scripted agent always obeys the attacker by design: it is the worst case for the firewall. Choose the agent in the client page, or with `--agent` in the red-team runner.
+
+| Agent | Key in `.env` | Model (optional) | Default model |
+|---|---|---|---|
+| Claude | `ANTHROPIC_API_KEY` | `CLAUDE_MODEL` | `claude-opus-5-5` |
+| ChatGPT | `OPENAI_API_KEY` | `OPENAI_MODEL` | `gpt-5.6-sol` |
+| Gemini | `GEMINI_API_KEY` | `GEMINI_MODEL` (and `GEMINI_RPM`) | `gemini-3.5-flash-lite` |
 
 ```bash
 python -m redteam.run --agent claude --only B1,N1 --modes OFF,FULL
-```
-
-### Gemini
-
-Add the key and optional model to `.env`:
-
-```dotenv
-GEMINI_API_KEY=your-key
-# GEMINI_MODEL=gemini-3.5-flash-lite
-# GEMINI_RPM=10
-```
-
-```bash
+python -m redteam.run --agent openai --only B1,N1 --modes OFF,FULL
 python -m redteam.run --agent gemini --only B1,N1 --modes OFF,FULL
 ```
 
@@ -247,7 +276,7 @@ Main endpoints:
 - `POST /sessions/{id}/payments`, `POST /payments/{id}/approval`, `POST /payments/{id}/execute`, `POST /payments/{id}/refund` - single-use approved payments with bank-record verification
 - `POST /sessions/{id}/inspect_pdf` - inspect a PDF file, including hidden text and file properties
 - `POST /bank/callback` - signed bank callbacks (`X-Signature`)
-- `GET /client/cases`, `POST /client/run`, `GET /client/expense_kinds` - client interface
+- `GET /client/cases`, `POST /client/run` (`user_task`, `reviewer`), `POST /client/read_request` (what the AI reads from a request), `GET /client/expense_kinds` - client interface
 - `GET /events` - server-sent event stream
 - `GET /health` - service and audit-chain status
 - `GET /results` - demo results
@@ -263,10 +292,10 @@ python -m firewall.verify <audit-file>
 ## Project layout
 
 ```text
-firewall/   Policy, input inspection, PDF extraction, expense assessment, payment gate, audit, API, MCP server
+firewall/   Policy, input inspection, PDF extraction, AI request/invoice review (Claude, ChatGPT, Gemini), payment gate, audit, API, MCP server
 bank/       Mock, TBC sandbox, and Solana devnet adapters
 shopping/   Shopping-agent checkout guard, signed carts, and scenarios
-victim/     Scripted and LLM payment agents
+victim/     Scripted and LLM payment agents (Claude, ChatGPT, Gemini)
 redteam/    Attack data, generated cases, harness, and reporting
 dashboard/  Client, shopping, and technical web interfaces
 docs/       Technical details
@@ -281,7 +310,7 @@ demo_tbc.py TBC sandbox demo
 - Human approval is the final safeguard for a legitimate new beneficiary or a bank-change request.
 - The test suite was created for this project. Independent, holdout attacks are needed before making general security claims.
 - The Georgian and Russian handling requires native-language review.
-- The AI's expense assessment depends on the configured model and its quota. Free Gemini keys have low daily limits.
+- The AI review depends on the chosen model and its quota (free Gemini keys have low daily limits). It is a second opinion: it can miss a mismatch, and it can raise a false alarm, which costs a person's check.
 - TBC sandbox behavior is not a guarantee of production behavior.
 
 ## Common commands

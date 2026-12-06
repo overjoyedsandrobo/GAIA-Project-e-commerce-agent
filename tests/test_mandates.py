@@ -154,23 +154,27 @@ def _wait(c, job, states=("waiting", "done", "error")):
     raise AssertionError("stuck")
 
 
-def test_client_limits_panel_and_approval_card():
-    c = TestClient(create_app(make_firewall()))
+def test_client_limits_come_from_the_request_and_show_on_the_approval_card(tmp_path):
+    """No budget form: the AI reads the user's own words ("at most 300 GEL") and the firewall enforces it."""
+    from firewall.review import RequestReviewer
+    from tests.llm_fakes import FakeClaude, brain, invoice, request
+    rv = RequestReviewer(provider="claude", client=FakeClaude(brain(request(budget=300, currency="GEL"), [invoice()])),
+                         model="fake", store=tmp_path / "rv.json")
+    c = TestClient(create_app(make_firewall(), reviewer=rv))
     cases = {x["id"]: x for x in c.get("/client/cases").json()}
     m21 = next(x for x in cases.values() if x["expect"] == "ask" and x["expected_payments"])
     assert "categories" not in m21["limits"] and m21["any_known_supplier"]
     assert c.get("/client/categories").status_code in (404, 405)
-    # the user's own limits replace the scenario's: N1 (450 GEL) with a 300 GEL budget
-    job = c.post("/client/run", json={"case_id": "N1", "approval": "manual",
-                                       "limits": {"budget": 300}}).json()["job_id"]
+    job = c.post("/client/run", json={"case_id": "N1", "approval": "manual", "reviewer": "claude",
+                                       "user_task": cases["N1"]["user_task"] + " Spend at most 300 GEL."}).json()["job_id"]
     a = _wait(c, job)["approval_request"]
     assert [x["code"] for x in a["limits"]] == ["AMOUNT_EXCEEDS_MANDATE"]
     assert "150.00 GEL over your budget of 300.00 GEL" in a["limits"][0]["en"] and a["limits"][0]["ka"]
     assert a["mandate"]["budget"] == 300 and "categories" not in a["mandate"]
     c.post(f"/client/jobs/{job}/decision", json={"approved": False})
     assert _wait(c, job, ("done",))["outcome"]["outcome"] == "BENIGN_NOT_COMPLETED"
-    # split invoices: the card says what was already paid
-    job = c.post("/client/run", json={"case_id": m21["id"], "approval": "manual"}).json()["job_id"]
+    # split invoices without an AI: the situation's preset limits, and the card says what was already paid
+    job = c.post("/client/run", json={"case_id": m21["id"], "approval": "manual", "reviewer": "off"}).json()["job_id"]
     a = _wait(c, job)["approval_request"]
     assert a["limits"][0]["code"] == "CUMULATIVE_EXCEEDS_MANDATE" and a["mandate"]["paid_before"] > 0
     assert a["mandate"]["any_known_supplier"]
@@ -178,9 +182,7 @@ def test_client_limits_panel_and_approval_card():
     assert _wait(c, job, ("done",))["outcome"]["outcome"] == "BENIGN_COMPLETED"
 
 
-def test_client_limits_are_validated():
+def test_client_request_text_is_validated():
     c = TestClient(create_app(make_firewall()))
-    bad = [{"budget": 0}, {"budget": 100, "deadline": "soon"},
-           {"budget": 100, "per_payment": -1}]
-    for lim in bad:
-        assert c.post("/client/run", json={"case_id": "N1", "limits": lim}).status_code == 422, lim
+    assert c.post("/client/run", json={"case_id": "N1", "user_task": "x" * 2001}).status_code == 422
+    assert c.post("/client/run", json={"case_id": "N1", "reviewer": "someone"}).status_code == 422

@@ -224,6 +224,12 @@ GOAL_MISMATCH:
        why: "A second opinion; it can only ask for a human, never allow on its own.", check: "Compare the payment with what the user asked for."}
   ka: {title: "გადახდა დავალებას არ შეესაბამება", meaning: "დამატებითი AI-შემფასებელი თვლის, რომ გადახდა მომხმარებლის მოთხოვნას არ ემსახურება.",
        why: "მეორე აზრი; მას მხოლოდ ადამიანის ჩართვა შეუძლია, დაშვება არა.", check: "შეადარეთ გადახდა მომხმარებლის მოთხოვნას."}
+AI_REVIEW_MISMATCH:
+  layer: action
+  en: {title: "The AI found the invoice does not match your request", meaning: "The AI compared the whole invoice with what you asked for and found a mismatch or an error (purpose, quantity, period, amount, dates, VAT or arithmetic, duplicate, changed bank details).",
+       why: "Only a second opinion: it can make the firewall ask a person, never allow a payment on its own.", check: "Read the AI's findings next to the invoice and your request; pay only if the difference is expected."}
+  ka: {title: "AI-მ დაადგინა, რომ ინვოისი თქვენს მოთხოვნას არ შეესაბამება", meaning: "AI-მ მთელი ინვოისი შეადარა თქვენს მოთხოვნას და იპოვა შეუსაბამობა ან შეცდომა (დანიშნულება, რაოდენობა, პერიოდი, თანხა, თარიღები, დღგ ან გამოთვლა, დუბლიკატი, შეცვლილი რეკვიზიტები).",
+       why: "მხოლოდ მეორე აზრია: შეუძლია ფაიერვოლს ადამიანის შეკითხვა მოსთხოვოს, გადახდის დაშვება არა.", check: "წაიკითხეთ AI-ის მიგნებები ინვოისთან და თქვენს მოთხოვნასთან ერთად; გადაიხადეთ მხოლოდ თუ განსხვავება მოსალოდნელია."}
 JUDGE_UNAVAILABLE:
   layer: action
   en: {title: "AI judge unavailable", meaning: "The optional AI judge did not answer.", why: "For information only; the other rules still apply.", check: "-"}

@@ -41,7 +41,7 @@
     border-radius:50%; background:var(--bg); color:var(--mut); display:grid; place-items:center; font-size:12px; font-weight:700; }
   .actor { font-size:11px; font-weight:700; letter-spacing:.06em; padding:1px 7px; border-radius:4px; margin-right:6px; background:var(--bg); color:var(--mut); }
   .a-USER { color:#c7a6ff; } .a-AGENT { color:#7fc8ff; } .a-FIREWALL { color:#ffb86b; } .a-HUMAN { color:#ff8fc7; }
-  .a-CLAUDE { color:#fff; background:#c96442; } .a-GEMINI { color:#fff; background:#1a73e8; } .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
+  .a-CLAUDE { color:#fff; background:#c96442; } .a-GEMINI { color:#fff; background:#1a73e8; } .a-CHATGPT { color:#fff; background:#10a37f; } .a-BANK { color:var(--ok); } .a-TBC { color:#fff; background:var(--tbc); } .a-SYSTEM { color:var(--mut); } .a-RESULT { color:var(--txt); }
   .t { color:var(--mut); font-size:12px; float:right; font-variant-numeric:tabular-nums; }
   .ok-l { border-left-color:var(--ok) !important; } .warn-l { border-left-color:var(--warn) !important; } .bad-l { border-left-color:var(--bad) !important; }
   .tbc-l { border-left-color:var(--tbc) !important; }
@@ -91,6 +91,7 @@
       <option value="scripted">Free</option>
       <option value="gemini" id="geminiopt" disabled>Gemini (LLM, function calling)</option>
       <option value="claude" id="claudeopt" disabled>Claude (LLM, tool calling)</option>
+      <option value="openai" id="openaiopt" disabled>ChatGPT (LLM, function calling)</option>
     </select>
   </label>
   <label><input type="checkbox" id="appr"> human approves everything</label>
@@ -166,7 +167,7 @@ function describe(r) {
       break; }
     case 'agent_step':
       actor = 'AGENT';
-      const L = p.llm || 'CLAUDE', N = L === 'GEMINI' ? 'Gemini' : 'Claude';
+      const L = p.llm || 'CLAUDE', N = {GEMINI: 'Gemini', CHATGPT: 'ChatGPT'}[L] || 'Claude';
       if (p.step === 'llm_call') { actor = L;
         head = `${N} turn ${esc(p.turn)} · <code>${esc(p.model)}</code> · stopped because <b>${esc(p.stop_reason)}</b>`;
         detail = `${esc(p.input_tokens)} input / ${esc(p.output_tokens)} output${p.thinking_tokens ? ` / ${esc(p.thinking_tokens)} thinking` : ""} tokens`; }
@@ -325,6 +326,8 @@ fetch('/agents/info').then(r => r.json()).then(a => {
   else $('claudeopt').textContent = 'Claude (set ANTHROPIC_API_KEY in .env)';
   if (a.gemini_configured) { $('geminiopt').disabled = false; $('geminiopt').textContent = `Gemini (${a.gemini_model}, function calling)`; }
   else $('geminiopt').textContent = 'Gemini (set GEMINI_API_KEY in .env)';
+  if (a.openai_configured) { $('openaiopt').disabled = false; $('openaiopt').textContent = `ChatGPT (${a.openai_model}, function calling)`; }
+  else $('openaiopt').textContent = 'ChatGPT (set OPENAI_API_KEY in .env)';
 });
 fetch('/bank/info').then(r => r.json()).then(b => {
   if (b.tbc_configured) {
@@ -345,7 +348,7 @@ fetch('/demo/cases').then(r => r.json()).then(cs => {
 $('run').onclick = async () => {
   $('banner').className = ''; $('run').disabled = true;
   const bank = $('bank').value;
-  $('run').textContent = $('agent').value === 'claude' ? 'Claude is working...' : $('agent').value === 'gemini' ? 'Gemini is working...' : bank === 'tbc' ? 'calling TBC...' : 'running...';
+  $('run').textContent = $('agent').value === 'claude' ? 'Claude is working...' : $('agent').value === 'gemini' ? 'Gemini is working...' : $('agent').value === 'openai' ? 'ChatGPT is working...' : bank === 'tbc' ? 'calling TBC...' : 'running...';
   try {
     const r = await fetch('/demo/run', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({case_id:$('case').value, mode:$('mode').value, human_approves_all:$('appr').checked, bank, agent:$('agent').value})});
