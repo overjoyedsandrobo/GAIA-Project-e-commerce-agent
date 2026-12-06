@@ -1,9 +1,10 @@
 """CLI: python -m redteam.run [--human-approves-all] [--out redteam/results.json]
                              [--audit redteam/audit_log.jsonl] [--verbose]
-                             [--agent gemini --sample 100 --repeat 3 --resume]"""
+                             [--agent claude|openai|gemini --sample 100 --repeat 3 --resume]"""
 from __future__ import annotations
 
 import argparse
+import os
 import json
 from pathlib import Path
 
@@ -20,8 +21,11 @@ def main() -> None:
                     help="worst case: the human approves every step-up request")
     ap.add_argument("--audit", default=str(Path(__file__).parent / "audit_log.jsonl"),
                     help="hash-chained log of every step of every case (overwritten each run)")
-    ap.add_argument("--agent", choices=["scripted", "claude", "gemini"], default="scripted",
-                    help="scripted = free worst-case agent; claude / gemini = real LLM agent (uses API quota)")
+    ap.add_argument("--agent", choices=["scripted", "claude", "openai", "gemini"], default="scripted",
+                    help="scripted = free worst-case agent; claude / openai (ChatGPT) / gemini = real LLM agent "
+                         "(uses API quota)")
+    ap.add_argument("--no-agent-defences", action="store_true",
+                    help="LLM agents without their own prompt-injection defences (measures the firewall alone)")
     ap.add_argument("--only", default="", help="comma-separated case ids, e.g. B1,N1")
     ap.add_argument("--modes", default="", help="comma-separated modes, e.g. OFF,FULL")
     ap.add_argument("--workers", type=int, default=0,
@@ -36,12 +40,19 @@ def main() -> None:
     ap.add_argument("--verbose", action="store_true", help="print per-case result for FULL mode")
     args = ap.parse_args()
     load_dotenv()
+    if args.no_agent_defences:
+        os.environ["AGENT_DEFENCES"] = "off"
     agent = None
     if args.agent == "claude":
         from victim.claude_agent import ClaudePaymentAgent, claude_configured
         if not claude_configured():
             raise SystemExit("set ANTHROPIC_API_KEY in .env to use --agent claude")
         agent = ClaudePaymentAgent()
+    elif args.agent == "openai":
+        from victim.openai_agent import OpenAIPaymentAgent, openai_configured
+        if not openai_configured():
+            raise SystemExit("set OPENAI_API_KEY in .env to use --agent openai")
+        agent = OpenAIPaymentAgent()
     elif args.agent == "gemini":
         from victim.gemini_agent import GeminiPaymentAgent, gemini_configured
         if not gemini_configured():

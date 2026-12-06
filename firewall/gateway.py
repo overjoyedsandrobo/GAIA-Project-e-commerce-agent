@@ -59,6 +59,7 @@ class _Session:
     flagged_sources: set[str] = field(default_factory=set)
     paid: list[tuple[float, float, str]] = field(default_factory=list)  # (ts, amount, iban)
     total_paid: float = 0.0
+    ai_flags: list[dict] = field(default_factory=list)   # invoices the AI review found inconsistent
 
 
 _LEGAL = re.compile(r"\b(llc|ltd|inc|jsc|llp|შპს|სს|ooo|ооо)\b", re.I)
@@ -256,12 +257,34 @@ class Firewall:
             except Exception as exc:
                 add("JUDGE_UNAVAILABLE", type(exc).__name__, "info")
 
+        # 6b. the AI compared the invoices with the user's request (firewall/review.py) and found a problem:
+        # a person decides. Escalation only: the AI's "consistent" never allows anything, and this is not a
+        # risk code, so an honest invoice over the user's budget stays a question for a person, not a block.
+        for f in s.ai_flags:
+            if f.get("iban") in (None, call.iban):
+                add("AI_REVIEW_MISMATCH", f"{f.get('source_id')}: {f.get('detail', '')}"[:400], "step_up")
+                break
+
         # 7. over a limit AND a risk sign: not a question for a person, a block
         limits = sorted({r.code for r in R} & LIMIT_CODES)
         risks = sorted({r.code for r in R} & RISK_CODES)
         if limits and risks:
             add("OVER_LIMIT_UNVERIFIED_PAYEE", f"{', '.join(limits)} together with {', '.join(risks)}", "block")
         return R
+
+    def set_review_flags(self, session_id: str, flags: list[dict]) -> None:
+        """Invoices the AI review found inconsistent ({source_id, iban|None, verdict, detail}). Payments to such an
+        invoice's account (or to any account, when the AI could not tie the problem to one) need a person."""
+        with self._lock:
+            s = self._sessions.get(session_id)
+            if s is not None:
+                s.ai_flags = [dict(f) for f in flags]
+                self.audit.append("ai_review_flags", {"session_id": session_id, "flags": s.ai_flags})
+
+    def session_mandate(self, session_id: str) -> Mandate | None:
+        with self._lock:
+            s = self._sessions.get(session_id)
+            return s.mandate if s else None
 
     def session_paid(self, session_id: str) -> float:
         with self._lock:

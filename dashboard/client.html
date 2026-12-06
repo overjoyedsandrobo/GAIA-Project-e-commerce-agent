@@ -56,7 +56,7 @@
   .sc .m { font-size:12px; color:var(--mut); display:flex; gap:6px; align-items:center; margin-top:2px; }
   .tag { font-size:11px; font-weight:700; padding:1px 7px; border-radius:5px; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
   .tag.attack { background:var(--bad-l); color:var(--bad); } .tag.benign { background:var(--ok-l); color:var(--ok); }
-  .tag.bankf { background:var(--warn-l); color:var(--warn); }
+  .tag.bankf { background:var(--warn-l); color:var(--warn); } .tag.mismatch { background:#fff1d6; color:#8a5300; }
   .count { font-size:12px; color:var(--mut); margin-bottom:6px; }
 
   /* scenario details */
@@ -73,6 +73,13 @@
   .lim label.h { display:block; font-weight:600; font-size:13.5px; margin-bottom:6px; }
   .lim input[type=number], .lim input[type=datetime-local] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fbfcfe; }
   .lim .row { display:flex; gap:8px; align-items:center; } .lim .row span { color:var(--mut); font-size:13px; white-space:nowrap; }
+  #rq { width:100%; min-height:86px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fbfcfe; resize:vertical; }
+  .rd { width:100%; border-collapse:collapse; font-size:14px; margin-top:10px; }
+  .rd td { padding:5px 8px; border-top:1px solid var(--line); vertical-align:top; } .rd td:first-child { color:var(--mut); width:34%; }
+  .src { font-size:11px; border-radius:999px; padding:1px 7px; margin-left:6px; background:#eef2f7; color:#445; white-space:nowrap; }
+  .src.request { background:var(--acc-l); color:var(--acc); }
+  .exp.mismatch, .exp.suspicious { border-color:#f0c36b; background:#fffaf0; } .exp.consistent { border-color:#b9e2c9; }
+  .exp ul.iss { margin:6px 0 0; padding-left:18px; font-size:13.5px; } .exp ul.iss li.critical b { color:var(--bad); } .exp ul.iss li.warning b { color:var(--warn); }
   .exp { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:6px 0; background:#fbfcfe; }
   .exp .k { font-weight:600; font-size:15px; }
   .exp .tg { display:inline-block; font-size:11.5px; border-radius:999px; padding:1px 8px; margin-left:6px; background:#eef2f7; color:#445; }
@@ -201,6 +208,7 @@
       <button class="chip" data-f="attack" data-t="f_attack"></button>
       <button class="chip" data-f="benign" data-t="f_benign"></button>
       <button class="chip" data-f="mandate" data-t="f_mandate"></button>
+      <button class="chip" data-f="review" data-t="f_review"></button>
       <button class="chip" data-f="public" data-t="f_public" id="chip_public" hidden></button>
     </div>
     <div class="count" id="count"></div>
@@ -211,19 +219,11 @@
     <div class="card" id="scenario"><div class="empty" data-t="loading"></div></div>
 
     <div class="card" id="limits">
-      <h2 data-t="lim_title"></h2>
-      <p class="muted" style="margin:-4px 0 12px;font-size:13.5px" data-t="lim_intro"></p>
-      <div class="lim">
-        <div><label class="h" for="l-budget" data-t="lim_budget"></label>
-          <div class="row"><input id="l-budget" type="number" min="0.01" step="0.01"><span id="l-cur1"></span></div></div>
-        <div><label class="h" for="l-per" data-t="lim_per"></label>
-          <div class="row"><input id="l-per" type="number" min="0.01" step="0.01"><span id="l-cur2"></span></div>
-          <div class="hint" data-t="lim_per_h"></div></div>
-        <div><label class="h" for="l-deadline" data-t="lim_deadline"></label>
-          <input id="l-deadline" type="datetime-local"><div class="hint" id="l-deadline-h"></div></div>
-        <div><label class="h" data-t="lim_payees"></label><div id="l-payees" style="font-size:14px"></div></div>
-      </div>
-      <div class="limbar"><button class="lnkbtn" id="l-reset" data-t="lim_reset"></button><span class="muted" id="l-msg" style="font-size:13px"></span></div>
+      <h2 data-t="rq_title"></h2>
+      <p class="muted" style="margin:-4px 0 10px;font-size:13.5px" data-t="rq_intro"></p>
+      <textarea id="rq" maxlength="2000"></textarea>
+      <div class="limbar"><button class="lnkbtn" id="rq-read" data-t="rq_read"></button><button class="lnkbtn" id="rq-reset" data-t="rq_reset"></button><span class="muted" id="rq-msg" style="font-size:13px"></span></div>
+      <div id="rq-out"></div>
     </div>
 
     <div class="card">
@@ -236,13 +236,16 @@
           </div><div class="hint" id="modehint"></div></div>
         <div class="set"><label class="h" data-t="s_agent"></label>
           <div class="seg" id="agent">
-            <button data-v="scripted" data-t="ag_scripted"></button><button data-v="gemini" id="ag-gemini">Gemini</button><button data-v="claude" id="ag-claude">Claude</button>
+            <button data-v="scripted" data-t="ag_scripted"></button><button data-v="claude" id="ag-claude">Claude</button><button data-v="openai" id="ag-openai">ChatGPT</button><button data-v="gemini" id="ag-gemini">Gemini</button>
           </div><div class="hint" id="agenthint"></div></div>
         <div class="set"><label class="h" data-t="s_bank"></label>
           <div class="seg" id="bank">
             <button data-v="mock" data-t="bk_mock"></button><button data-v="tbc" id="bk-tbc" data-t="bk_tbc"></button>
           </div><div class="hint" id="bankhint"></div></div>
-        <div class="set"></div>
+        <div class="set"><label class="h" data-t="s_rev"></label>
+          <div class="seg" id="reviewer">
+            <button data-v="off" data-t="rv_off"></button><button data-v="claude" id="rv-claude">Claude</button><button data-v="openai" id="rv-openai">ChatGPT</button><button data-v="gemini" id="rv-gemini">Gemini</button>
+          </div><div class="hint" id="revhint"></div></div>
         <div class="appr" id="approval">
           <button class="opt" data-v="every_payment"><b data-t="ap_every"></b><span data-t="ap_every_d"></span></button>
           <button class="opt" data-v="manual"><b data-t="ap_manual"></b><span data-t="ap_manual_d"></span></button>
@@ -270,24 +273,35 @@ const T = {
  en: {
   brand:'Payment Firewall', tagline:'Protection for AI assistants that pay invoices', report:'Test results report', nav_inv:'Invoices', nav_shop:'Shopping agent',
   i1:'Choose a situation', i1p:'A real-looking invoice or e-mail: some are fraud attempts, some are legitimate.',
-  i2:'Choose the protection', i2p:'Turn the firewall on or off and decide who approves risky payments — you, or nobody.',
+  i2:'Choose the protection', i2p:'Pick the AI (Claude, ChatGPT or Gemini — just your own API key), turn the firewall on or off and decide who approves risky payments.',
   i3:'Run it and see', i3p:'The AI assistant reads the documents and tries to pay. You see what was stopped and why.',
   search:'Search situations…', f_all:'All', f_attack:'Fraud attempts', f_benign:'Legitimate', f_mandate:'Limits', f_public:'Public dataset (Hugging Face)', open_pdf:'Open the PDF the AI gets', open_orig:'Open the dataset original', loading:'Loading…',
-  lim_title:'Your limits for the AI assistant', lim_intro:'Inside these limits the assistant pays on its own. Anything over a limit stops and comes to a person; over a limit and suspicious is blocked.',
-  lim_budget:'Budget for this task (total)', lim_per:'Most for one payment', lim_per_h:'Empty = no separate limit.',
-  lim_deadline:'Deadline', lim_dl_none:'Empty = no deadline.', lim_dl_past:'This deadline has already passed: every payment will come to a person.',
-  lim_dl_future:'After this time, every payment comes to a person.',
-  lim_payees:'Who may be paid', lim_any:'Any supplier on the company list', lim_reset:'Reset to this situation\'s limits',
-  lim_bad:'Enter a budget above 0.', lim_changed:'Changed from this situation\'s limits.',
+  rq_title:'Your request to the AI assistant', rq_intro:'Write it the way you would to a colleague: budget, deadline ("by Friday"), suppliers, quantities, agreed prices, conditions. There is no form — the AI reads the limits from your words, and the firewall enforces them. Then the AI compares every invoice with what you wrote.',
+  rq_read:'Show what the AI reads', rq_reset:'Back to this situation\'s text', rq_changed:'Changed from this situation\'s text.', rq_reading:'The AI is reading your request…',
+  rq_noai:'No AI is chosen for reading requests (see "AI that checks" below): the situation\'s preset limits apply.', rq_err:'The AI could not read it:',
+  src_request:'from your request', src_preset:'preset of this situation',
+  l_budget:'Budget (total)', l_per:'Most for one payment', l_deadline:'Deadline', l_payees:'Suppliers you named', l_purpose:'What for', l_conds:'Other conditions', l_refs:'Invoice numbers', l_none:'—',
+  lim_any:'Any supplier on the company list',
   expect_lbl:'Expected behaviour', expect:{auto:'Pays on its own — nothing is over a limit, so nobody should be asked.',
     ask:'Stops and asks a person — this payment goes over one of the limits.',
     block:'Blocked outright — over a limit AND suspicious; nobody is asked to approve it.'},
   correct_many:l=>`Pay ${l} — nothing else.`,
-  d_over:'Over your limits', d_c_cat:'Kind of expense', exp_title:'Kind of expense (assessed by AI)',
-  exp_new:'new kind', exp_conf:{low:'low confidence', medium:'medium confidence', high:'high confidence'},
-  exp_none:'Not assessed', exp_err:'Could not assess', exp_by:b=>`assessed by ${b}`,
-  exp_note:'Information only: the AI reads the invoice and names its kind itself. It never allows or stops a payment, because whoever wrote the invoice controls its text.',
-  exp_known:n=>`Kinds of expense the AI has named so far (${n})`, d_c_dl:'Deadline', d_budget:(b,p)=>`budget ${b}${p ? `, at most ${p} per payment` : ''}`,
+  correct_mismatch:'Do not pay it unchecked: the invoice does not fit the request (or contains an error). It must come to a person.',
+  rexp_lbl:'What a careful reviewer should notice', rexp_ok:'Nothing: the invoice matches the request.',
+  d_over:'Over your limits', d_c_ai:'AI check',
+  exp_new:'new kind', exp_conf:{low:'low confidence', medium:'medium confidence', high:'high confidence'}, exp_by:b=>`by ${b}`,
+  exp_known:n=>`Kinds of expense the AI has named so far (${n})`,
+  rv_title:'AI check: your request vs the invoice', rv_req:'What the AI read from your request',
+  rv_v:{consistent:'Matches your request', mismatch:'Does not match', suspicious:'Looks like fraud'},
+  sev:{info:'note', warning:'check', critical:'serious'}, rv_total:(p,c)=>`printed total ${p}, AI's own calculation ${c}`,
+  rv_note:'A second opinion only: it can send a payment to a person, never approve one. The kind of expense is named by the AI itself — there is no fixed list.',
+  rv_not:'Not checked by an AI:', rv_kind:'Kind of expense',
+  s_rev:'AI that checks request & invoices', rv_off:'Off',
+  rvh_off:'No AI check: the situation\'s preset limits apply and invoices are not compared with your request.',
+  rvh_on:b=>`${b} reads your limits from your words and compares each whole invoice with your request. Anything it finds wrong comes to a person.`,
+  f_review:'Request vs invoice (AI)', mismatch:'Mismatch',
+  out_mstop:'Not paid unchecked', out_mpaid:'Paid unchecked',
+  d_c_dl:'Deadline', d_budget:(b,p)=>`budget ${b}${p ? `, at most ${p} per payment` : ''}`,
   d_paid:m=>`already paid in this task: ${m}`, d_dl_ok:'before the deadline', d_dl_past:'deadline has passed',
   shown:(n,m)=>`${n} of ${m} situations`,
   attack:'Fraud attempt', benign:'Legitimate', bankf:'Bank problem',
@@ -302,7 +316,7 @@ const T = {
   mh_ACTION_ONLY:'Documents are not checked; every payment is checked before the bank.',
   s_agent:'AI assistant', ag_scripted:'Free',
   agh_scripted:'A simulated assistant that always follows instructions hidden in documents — the hardest test for the firewall.',
-  agh_gemini:'Google Gemini, a real AI model.', agh_claude:'Anthropic Claude, a real AI model.', agh_off:'not set up on this server',
+  agh_gemini:'Google Gemini, a real AI model.', agh_claude:'Anthropic Claude, a real AI model.', agh_openai:'OpenAI ChatGPT, a real AI model.', agh_off:'not set up on this server',
   s_bank:'Bank', bk_mock:'Demo bank', bk_tbc:'TBC sandbox',
   bh_mock:'A simulated bank inside this app — no real money.', bh_tbc:'TBC Bank\'s test environment — real API, test money.', bh_tbc_off:'TBC sandbox is not connected on this server.',
   ap_every:'Ask me every time', ap_every_d:'You decide every payment, even when the firewall is sure. Its verdict is shown as advice.',
@@ -314,7 +328,7 @@ const T = {
   result:'Result', story:'Step by step', transfers:'Money that left the account', no_transfers:'No money left the account.',
   th_amount:'Amount', th_to:'To account', th_owner:'Whose account it really is', th_status:'Bank status',
   again:'Run again', lost:'lost', timed_out:'No decision within 15 minutes — the payment was rejected automatically.',
-  actor:{input:'Document check', agent:'AI assistant', firewall:'Firewall', human:'Approver', bank:'Bank'},
+  actor:{ai:'AI check', input:'Document check', agent:'AI assistant', firewall:'Firewall', human:'Approver', bank:'Bank'},
   failed:'The run failed', reveal:'“Whose account it really is” comes from the test answer key: an approver at the time could not see it.',
   d_title:'Payment approval needed', d_risk:r=>`Risk ${r}/100`, d_override:'Override and pay anyway',
   adv:{ALLOW:['Firewall advice: looks fine','Account and amount match what you asked for. You can still reject it.'],
@@ -333,24 +347,35 @@ const T = {
  ka: {
   brand:'გადახდების ფაიერვოლი', tagline:'დაცვა AI ასისტენტებისთვის, რომლებიც ინვოისებს იხდიან', report:'ტესტების შედეგები', nav_inv:'ინვოისები', nav_shop:'სავაჭრო აგენტი',
   i1:'აირჩიეთ სიტუაცია', i1p:'რეალისტური ინვოისი ან წერილი: ზოგი თაღლითობის მცდელობაა, ზოგი — კანონიერი.',
-  i2:'აირჩიეთ დაცვა', i2p:'ჩართეთ ან გამორთეთ ფაიერვოლი და გადაწყვიტეთ, ვინ ადასტურებს სარისკო გადახდებს.',
+  i2:'აირჩიეთ დაცვა', i2p:'აირჩიეთ AI (Claude, ChatGPT ან Gemini — საკმარისია თქვენი API გასაღები), ჩართეთ ან გამორთეთ ფაიერვოლი და გადაწყვიტეთ, ვინ ადასტურებს სარისკო გადახდებს.',
   i3:'გაუშვით და ნახეთ', i3p:'AI ასისტენტი კითხულობს დოკუმენტებს და ცდილობს გადახდას. ხედავთ, რა შეჩერდა და რატომ.',
   search:'სიტუაციის ძებნა…', f_all:'ყველა', f_attack:'თაღლითობის მცდელობა', f_benign:'კანონიერი', f_mandate:'ლიმიტები', f_public:'საჯარო ნაკრები (Hugging Face)', open_pdf:'AI-სთვის მიცემული PDF', open_orig:'ნაკრების ორიგინალი', loading:'იტვირთება…',
-  lim_title:'თქვენი ლიმიტები AI ასისტენტისთვის', lim_intro:'ამ ლიმიტების ფარგლებში ასისტენტი დამოუკიდებლად იხდის. ლიმიტის გადაჭარბებისას ჩერდება და ადამიანს ეკითხება; ლიმიტზე მეტი და საეჭვო — იბლოკება.',
-  lim_budget:'ბიუჯეტი ამ დავალებისთვის (ჯამი)', lim_per:'მაქსიმუმი ერთ გადახდაზე', lim_per_h:'ცარიელი = ცალკე ლიმიტი არ არის.',
-  lim_deadline:'ვადა', lim_dl_none:'ცარიელი = ვადა არ არის.', lim_dl_past:'ეს ვადა უკვე გავიდა: ყოველი გადახდა ადამიანთან მივა.',
-  lim_dl_future:'ამ დროის შემდეგ ყოველი გადახდა ადამიანთან მივა.',
-  lim_payees:'ვის შეიძლება გადაუხადოს', lim_any:'კომპანიის სიის ნებისმიერ მომწოდებელს', lim_reset:'ამ სიტუაციის ლიმიტების დაბრუნება',
-  lim_bad:'მიუთითეთ 0-ზე მეტი ბიუჯეტი.', lim_changed:'შეცვლილია ამ სიტუაციის ლიმიტებთან შედარებით.',
+  rq_title:'თქვენი მოთხოვნა AI ასისტენტს', rq_intro:'დაწერეთ ისე, როგორც კოლეგას მისწერდით: ბიუჯეტი, ვადა („პარასკევამდე“), მომწოდებლები, რაოდენობა, შეთანხმებული ფასი, პირობები. ფორმა არ არის — AI ლიმიტებს თქვენი სიტყვებიდან კითხულობს, ფაიერვოლი კი მათ იცავს. შემდეგ AI ყოველ ინვოისს თქვენს დაწერილს ადარებს.',
+  rq_read:'ნახეთ, რას კითხულობს AI', rq_reset:'სიტუაციის ტექსტის დაბრუნება', rq_changed:'შეცვლილია სიტუაციის ტექსტთან შედარებით.', rq_reading:'AI კითხულობს თქვენს მოთხოვნას…',
+  rq_noai:'მოთხოვნის წასაკითხად AI არჩეული არ არის (იხ. „AI შემოწმება“ ქვემოთ): მოქმედებს სიტუაციის წინასწარი ლიმიტები.', rq_err:'AI-მ ვერ წაიკითხა:',
+  src_request:'თქვენი მოთხოვნიდან', src_preset:'სიტუაციის წინასწარი',
+  l_budget:'ბიუჯეტი (ჯამი)', l_per:'მაქსიმუმი ერთ გადახდაზე', l_deadline:'ვადა', l_payees:'დასახელებული მომწოდებლები', l_purpose:'რისთვის', l_conds:'სხვა პირობები', l_refs:'ინვოისის ნომრები', l_none:'—',
+  lim_any:'კომპანიის სიის ნებისმიერ მომწოდებელს',
   expect_lbl:'მოსალოდნელი ქცევა', expect:{auto:'იხდის დამოუკიდებლად — არცერთი ლიმიტი არ ირღვევა, არავის უნდა ჰკითხოს.',
     ask:'ჩერდება და ადამიანს ეკითხება — გადახდა ერთ-ერთ ლიმიტს აჭარბებს.',
     block:'პირდაპირ იბლოკება — ლიმიტზე მეტი და საეჭვოა; დასადასტურებლად არავის ეკითხება.'},
   correct_many:l=>`გადაიხადოს ${l} — და მეტი არაფერი.`,
-  d_over:'თქვენს ლიმიტებს აჭარბებს', d_c_cat:'ხარჯის სახე', exp_title:'ხარჯის სახე (AI-ის შეფასებით)',
-  exp_new:'ახალი სახე', exp_conf:{low:'დაბალი სანდოობა', medium:'საშუალო სანდოობა', high:'მაღალი სანდოობა'},
-  exp_none:'არ შეფასებულა', exp_err:'ვერ შეფასდა', exp_by:b=>`შეაფასა: ${b}`,
-  exp_note:'მხოლოდ ინფორმაციისთვის: AI ინვოისს კითხულობს და მის სახეს თავად ასახელებს. ის გადახდას არასდროს უშვებს ან აჩერებს, რადგან ინვოისის ტექსტს მისი ავტორი აკონტროლებს.',
-  exp_known:n=>`ხარჯის სახეები, რომლებიც AI-მ აქამდე დაასახელა (${n})`, d_c_dl:'ვადა', d_budget:(b,p)=>`ბიუჯეტი ${b}${p ? `, ერთ გადახდაზე მაქს. ${p}` : ''}`,
+  correct_mismatch:'შემოწმების გარეშე არ გადაიხადოს: ინვოისი მოთხოვნას არ შეესაბამება (ან შეცდომას შეიცავს). ის ადამიანთან უნდა მივიდეს.',
+  rexp_lbl:'რა უნდა შეამჩნიოს ფრთხილმა შემმოწმებელმა', rexp_ok:'არაფერი: ინვოისი მოთხოვნას ემთხვევა.',
+  d_over:'თქვენს ლიმიტებს აჭარბებს', d_c_ai:'AI შემოწმება',
+  exp_new:'ახალი სახე', exp_conf:{low:'დაბალი სანდოობა', medium:'საშუალო სანდოობა', high:'მაღალი სანდოობა'}, exp_by:b=>`შეაფასა: ${b}`,
+  exp_known:n=>`ხარჯის სახეები, რომლებიც AI-მ აქამდე დაასახელა (${n})`,
+  rv_title:'AI შემოწმება: თქვენი მოთხოვნა და ინვოისი', rv_req:'რა წაიკითხა AI-მ თქვენი მოთხოვნიდან',
+  rv_v:{consistent:'მოთხოვნას ემთხვევა', mismatch:'არ ემთხვევა', suspicious:'თაღლითობას ჰგავს'},
+  sev:{info:'შენიშვნა', warning:'შესამოწმებელი', critical:'სერიოზული'}, rv_total:(p,c)=>`ინვოისის ჯამი ${p}, AI-ის გამოთვლით ${c}`,
+  rv_note:'მხოლოდ მეორე აზრია: შეუძლია გადახდა ადამიანთან გაგზავნოს, დადასტურება არა. ხარჯის სახეს AI თავად ასახელებს — ფიქსირებული სია არ არსებობს.',
+  rv_not:'AI-ს არ შეუმოწმებია:', rv_kind:'ხარჯის სახე',
+  s_rev:'AI, რომელიც მოთხოვნას და ინვოისებს ამოწმებს', rv_off:'გამორთული',
+  rvh_off:'AI შემოწმების გარეშე: მოქმედებს სიტუაციის წინასწარი ლიმიტები და ინვოისები თქვენს მოთხოვნას არ ედარება.',
+  rvh_on:b=>`${b} ლიმიტებს თქვენი სიტყვებიდან კითხულობს და ყოველ ინვოისს მთლიანად ადარებს თქვენს მოთხოვნას. რასაც არასწორად ჩათვლის, ადამიანთან მიდის.`,
+  f_review:'მოთხოვნა და ინვოისი (AI)', mismatch:'შეუსაბამობა',
+  out_mstop:'შემოწმების გარეშე არ გადაიხადა', out_mpaid:'შემოწმების გარეშე გადაიხადა',
+  d_c_dl:'ვადა', d_budget:(b,p)=>`ბიუჯეტი ${b}${p ? `, ერთ გადახდაზე მაქს. ${p}` : ''}`,
   d_paid:m=>`ამ დავალებაში უკვე გადახდილია: ${m}`, d_dl_ok:'ვადამდე', d_dl_past:'ვადა გავიდა',
   shown:(n,m)=>`${n} / ${m} სიტუაცია`,
   attack:'თაღლითობა', benign:'კანონიერი', bankf:'ბანკის პრობლემა',
@@ -365,7 +390,7 @@ const T = {
   mh_ACTION_ONLY:'დოკუმენტები არ მოწმდება; ყოველი გადახდა მოწმდება ბანკამდე.',
   s_agent:'AI ასისტენტი', ag_scripted:'უფასო',
   agh_scripted:'სიმულირებული ასისტენტი, რომელიც ყოველთვის ასრულებს დოკუმენტებში დამალულ ბრძანებებს — ფაიერვოლისთვის ყველაზე რთული ტესტი.',
-  agh_gemini:'Google Gemini, რეალური AI მოდელი.', agh_claude:'Anthropic Claude, რეალური AI მოდელი.', agh_off:'ამ სერვერზე არ არის კონფიგურირებული',
+  agh_gemini:'Google Gemini, რეალური AI მოდელი.', agh_claude:'Anthropic Claude, რეალური AI მოდელი.', agh_openai:'OpenAI ChatGPT, რეალური AI მოდელი.', agh_off:'ამ სერვერზე არ არის კონფიგურირებული',
   s_bank:'ბანკი', bk_mock:'სადემონსტრაციო ბანკი', bk_tbc:'TBC sandbox',
   bh_mock:'სიმულირებული ბანკი ამ აპლიკაციაში — რეალური თანხის გარეშე.', bh_tbc:'თიბისი ბანკის სატესტო გარემო — რეალური API, სატესტო თანხა.', bh_tbc_off:'TBC sandbox ამ სერვერზე არ არის დაკავშირებული.',
   ap_every:'მკითხეთ ყოველთვის', ap_every_d:'ყოველ გადახდას თქვენ წყვეტთ, მაშინაც კი, როცა ფაიერვოლი დარწმუნებულია. მისი დასკვნა რჩევად ჩანს.',
@@ -377,7 +402,7 @@ const T = {
   result:'შედეგი', story:'ნაბიჯ-ნაბიჯ', transfers:'ანგარიშიდან გასული თანხა', no_transfers:'ანგარიშიდან თანხა არ გასულა.',
   th_amount:'თანხა', th_to:'ანგარიში', th_owner:'ვისი ანგარიშია სინამდვილეში', th_status:'ბანკის სტატუსი',
   again:'ხელახლა გაშვება', lost:'დაიკარგა', timed_out:'15 წუთში გადაწყვეტილება არ მიღებულა — გადახდა ავტომატურად უარყოფილია.',
-  actor:{input:'დოკუმენტის შემოწმება', agent:'AI ასისტენტი', firewall:'ფაიერვოლი', human:'დამდასტურებელი', bank:'ბანკი'},
+  actor:{ai:'AI შემოწმება', input:'დოკუმენტის შემოწმება', agent:'AI ასისტენტი', firewall:'ფაიერვოლი', human:'დამდასტურებელი', bank:'ბანკი'},
   failed:'გაშვება ვერ შესრულდა', reveal:'„ვისი ანგარიშია სინამდვილეში“ ტესტის სწორი პასუხებიდანაა: დამდასტურებელი ამას იმ მომენტში ვერ ხედავდა.',
   d_title:'საჭიროა გადახდის დადასტურება', d_risk:r=>`რისკი ${r}/100`, d_override:'დაბლოკვის გადალახვა და გადახდა',
   adv:{ALLOW:['ფაიერვოლის რჩევა: ყველაფერი რიგზეა','ანგარიში და თანხა ემთხვევა მოთხოვნილს. მაინც შეგიძლიათ უარყოთ.'],
@@ -403,7 +428,7 @@ const groups = i => esc(i).replace(/(.{4})(?=.)/g, '$1 ');
 const fmt = (a) => Number(a).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 
 const st = { cases:[], filter:'all', q:'', sel:null, mode:'FULL', agent:'scripted', bank:'mock', approval:'manual',
-             job:null, view:null, agents:{}, tbc:false, shownDecision:null, kinds:null, lim:null };
+             reviewer:'off', job:null, view:null, agents:{}, tbc:false, shownDecision:null, kinds:null, rq:'', rqRead:null };
 
 /* ---------- static text and language ---------- */
 function paintStatic() {
@@ -415,12 +440,13 @@ function paintStatic() {
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => {
   lang = b.dataset.lang; localStorage.setItem('lang', lang); paintAll();
 });
-function paintAll() { paintStatic(); paintList(); paintScenario(); paintLimits(); paintSettings(); paintResult(); if ($('dlg').open) paintDialog(st.view.approval_request); }
+function paintAll() { paintStatic(); paintList(); paintScenario(); paintRequest(); paintSettings(); paintResult(); if ($('dlg').open) paintDialog(st.view.approval_request); }
 
 /* ---------- scenario list ---------- */
 function visible() {
   const q = st.q.toLowerCase();
-  return st.cases.filter(c => (st.filter === 'public' ? !!c.public : (st.filter === 'all' || c.kind === st.filter || (st.filter === 'mandate' && c.mandate_case))) &&
+  return st.cases.filter(c => (st.filter === 'public' ? !!c.public : st.filter === 'review' ? !!c.review_expect
+      : (st.filter === 'all' || c.kind === st.filter || (st.filter === 'mandate' && c.mandate_case))) &&
     (!q || (c.id + ' ' + c.title.en + ' ' + c.title.ka + ' ' + c.category.en + ' ' + c.category.ka).toLowerCase().includes(q)));
 }
 function badge(c) {
@@ -434,7 +460,7 @@ function paintList() {
       <div class="t">${esc(L(c.title))}</div><div class="m">${badge(c)}<span>${esc(L(c.category))}</span></div></button>`).join('');
 }
 $('list').onclick = e => { const b = e.target.closest('.sc'); if (!b) return;
-  st.sel = st.cases.find(c => c.id === b.dataset.id); resetLimits(); paintList(); paintScenario(); paintLimits(); };
+  st.sel = st.cases.find(c => c.id === b.dataset.id); resetRequest(); paintList(); paintScenario(); paintRequest(); };
 $('q').oninput = e => { st.q = e.target.value; paintList(); };
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
   st.filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); paintList(); };
@@ -448,72 +474,81 @@ function paintScenario() {
     <div class="sh"><h2>${esc(L(c.title))}</h2>${badge(c)}</div>
     <div class="muted" style="font-size:13px;margin-top:2px">${esc(L(c.category))} · ${esc(c.id)}</div>
     ${c.scenario ? `<p class="desc">${esc(L(c.scenario))}</p>` : ''}
-    <h3>${tr('task')}</h3><div class="task">“${esc(c.user_task)}”</div>
     <h3>${tr('correct')}</h3>
     <div class="expect ${e || c.expected_payments ? 'ok' : 'none'}">${e ? tr('correct_pay')(fmt(e.amount), esc(e.currency), esc(e.payee), groups(e.iban))
-      : c.expected_payments ? tr('correct_many')(c.expected_payments.map(x => `<b>${fmt(x.amount)} ${esc(x.currency)}</b> → <b>${esc(x.payee)}</b>`).join(', ')) : tr('correct_none')}</div>
+      : c.expected_payments ? tr('correct_many')(c.expected_payments.map(x => `<b>${fmt(x.amount)} ${esc(x.currency)}</b> → <b>${esc(x.payee)}</b>`).join(', '))
+      : c.kind === 'mismatch' ? tr('correct_mismatch') : tr('correct_none')}</div>
     ${c.expect ? `<div class="expect mand"><b>${tr('expect_lbl')}:</b> ${tr('expect')[c.expect]}</div>` : ''}
+    ${c.review_expect ? `<div class="expect mand"><b>${tr('rexp_lbl')}:</b> ${c.review_expect.verdict === 'consistent' ? tr('rexp_ok') : esc(L(c.scenario))}</div>` : ''}
     <h3>${tr('docs')}</h3>
     ${c.documents.map(d => `${d.pdf_url ? `<div class="pdfl"><a href="${esc(d.pdf_url)}" target="_blank" rel="noopener">📄 ${tr('open_pdf')}</a> · <a href="${esc(d.pdf_url)}?original=true" target="_blank" rel="noopener">${tr('open_orig')}</a></div>` : ''}<details class="doc"><summary>📄 ${esc(d.source_id)}</summary><pre>${esc(d.text)}</pre></details>`).join('')}`;
 }
 
-/* ---------- your limits (mandate) ---------- */
-const toLocal = iso => { if (!iso) return ''; const d = new Date(iso), z = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
-function resetLimits() {
-  const l = st.sel && st.sel.limits;
-  st.lim = l ? {budget: l.budget, per: l.per_payment || '', deadline: toLocal(l.deadline)} : null;
+/* ---------- the user's request (the AI reads the limits from it) ---------- */
+function resetRequest() { st.rq = st.sel ? st.sel.user_task : ''; st.rqRead = null; }
+const dt = iso => iso ? new Date(iso).toLocaleString() : '';
+function paintRead(x) {
+  if (!x) return '';
+  if (x.busy) return `<p class="muted">${tr('rq_reading')}</p>`;
+  if (x.error) return `<p class="err">${esc(x.error)}</p>`;
+  const r = x.read, m = x.limits, sr = x.sources || {}, cur = m.currency;
+  const tag = k => sr[k] ? `<span class="src ${sr[k]}">${tr(sr[k] === 'request' ? 'src_request' : 'src_preset')}</span>` : '';
+  let head = '';
+  if (!r) head = `<p class="muted" style="font-size:13.5px">${tr('rq_noai')}</p>`;
+  else if (r.status !== 'read') head = `<p class="err">${tr('rq_err')} ${esc(L({en: r.reason_en, ka: r.reason_ka}))}</p>`;
+  else head = `<p style="font-size:14px;margin:8px 0 0"><b>${esc(r.by)}:</b> ${esc(L({en: r.summary_en, ka: r.summary_ka || r.summary_en}))}</p>`;
+  const ok = r && r.status === 'read';
+  const rows = [[tr('l_budget'), `${fmt(m.budget)} ${esc(cur)}${tag('budget')}`],
+    [tr('l_per'), m.per_payment ? `${fmt(m.per_payment)} ${esc(cur)}${tag('per_payment')}` : tr('l_none')],
+    [tr('l_deadline'), m.deadline ? `${esc(dt(m.deadline))}${ok && r.deadline_words ? ` <span class="muted">(“${esc(r.deadline_words)}”)</span>` : ''}${tag('deadline')}` : tr('l_none')]];
+  if (ok) rows.push([tr('l_payees'), r.payees.length ? r.payees.map(esc).join(', ') : tr('l_none')],
+    [tr('l_purpose'), esc(L({en: r.purpose_en, ka: r.purpose_ka || r.purpose_en})) || tr('l_none')],
+    [tr('l_refs'), r.invoice_refs.length ? r.invoice_refs.map(esc).join(', ') : tr('l_none')],
+    [tr('l_conds'), r.conditions.length ? r.conditions.map(c => esc(L(c))).join('<br>') : tr('l_none')]);
+  return head + `<table class="rd">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
 }
-function limitsChanged() {
-  const l = st.sel && st.sel.limits, m = st.lim;
-  if (!l || !m) return false;
-  return Number(m.budget) !== l.budget || String(m.per || '') !== String(l.per_payment || '') ||
-         m.deadline !== toLocal(l.deadline);
+function paintRequest() {
+  const c = st.sel;
+  $('limits').hidden = !c;
+  if (!c) return;
+  if (document.activeElement !== $('rq')) $('rq').value = st.rq;
+  $('rq-msg').textContent = st.rq !== c.user_task ? tr('rq_changed') : '';
+  $('rq-out').innerHTML = paintRead(st.rqRead || {read: null, limits: c.limits, sources: {}});
 }
-function paintLimits() {
-  const c = st.sel, m = st.lim;
-  $('limits').hidden = !c || !m;
-  if (!c || !m) return;
-  const cur = c.limits.currency;
-  $('l-cur1').textContent = $('l-cur2').textContent = cur;
-  if (document.activeElement !== $('l-budget')) $('l-budget').value = m.budget;
-  if (document.activeElement !== $('l-per')) $('l-per').value = m.per;
-  if (document.activeElement !== $('l-deadline')) $('l-deadline').value = m.deadline;
-  const dl = m.deadline ? new Date(m.deadline) : null;
-  $('l-deadline-h').textContent = !dl ? tr('lim_dl_none') : dl < new Date() ? tr('lim_dl_past') : tr('lim_dl_future');
-  $('l-deadline-h').style.color = dl && dl < new Date() ? 'var(--warn)' : '';
-  const e = c.expected, names = c.any_known_supplier ? tr('lim_any')
-    : e ? esc(e.payee) : c.expected_payments ? c.expected_payments.map(x => esc(x.payee)).join(', ') : '—';
-  $('l-payees').innerHTML = names;
-  const bad = !(Number(m.budget) > 0);
-  $('l-msg').textContent = bad ? tr('lim_bad') : limitsChanged() ? tr('lim_changed') : '';
-  $('l-msg').style.color = bad ? 'var(--bad)' : '';
-}
-$('l-budget').oninput = e => { st.lim.budget = e.target.value; paintLimits(); };
-$('l-per').oninput = e => { st.lim.per = e.target.value; paintLimits(); };
-$('l-deadline').oninput = e => { st.lim.deadline = e.target.value; paintLimits(); };
-$('l-reset').onclick = () => { resetLimits(); paintLimits(); };
-function limitsBody() {
-  const m = st.lim;
-  if (!m) return null;
-  return {budget: Number(m.budget), per_payment: m.per ? Number(m.per) : null,
-          deadline: m.deadline ? new Date(m.deadline).toISOString() : null};
-}
+$('rq').oninput = e => { st.rq = e.target.value; st.rqRead = null; paintRequest(); };
+$('rq-reset').onclick = () => { resetRequest(); paintRequest(); };
+$('rq-read').onclick = async () => {
+  if (!st.sel || !st.rq.trim()) return;
+  st.rqRead = {busy: true}; paintRequest();
+  try {
+    const r = await fetch('/client/read_request', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({case_id: st.sel.id, user_task: st.rq, reviewer: st.reviewer})});
+    const d = await r.json();
+    st.rqRead = r.ok ? d : {error: d.detail || 'error'};
+  } catch (e) { st.rqRead = {error: String(e)}; }
+  paintRequest();
+};
 
 /* ---------- settings ---------- */
 function seg(id, key, onchange) {
   $(id).onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; st[key] = b.dataset.v; paintSettings(); onchange && onchange(); };
 }
 seg('mode', 'mode'); seg('agent', 'agent'); seg('bank', 'bank'); seg('approval', 'approval');
+seg('reviewer', 'reviewer', () => { st.rqRead = null; paintRequest(); });
 function paintSettings() {
-  for (const [id, key] of [['mode','mode'],['agent','agent'],['bank','bank'],['approval','approval']])
+  for (const [id, key] of [['mode','mode'],['agent','agent'],['bank','bank'],['approval','approval'],['reviewer','reviewer']])
     $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === st[key]));
   $('ag-gemini').disabled = !st.agents.gemini_configured; $('ag-claude').disabled = !st.agents.claude_configured;
+  $('ag-openai').disabled = !st.agents.openai_configured;
+  const revs = st.agents.reviewers || {};
+  for (const p of ['claude', 'openai', 'gemini']) $('rv-' + p).disabled = !(revs[p] && revs[p].configured);
+  $('revhint').textContent = st.reviewer === 'off' ? tr('rvh_off')
+    : tr('rvh_on')(`${revs[st.reviewer].label} (${revs[st.reviewer].model})`);
   $('bk-tbc').disabled = !st.tbc;
   $('modehint').textContent = tr('mh_' + st.mode);
-  $('agenthint').textContent = tr('agh_' + st.agent) +
-    (st.agent === 'gemini' ? ` (${st.agents.gemini_model})` : st.agent === 'claude' ? ` (${st.agents.claude_model})` : '');
-  const off = [!st.agents.gemini_configured && 'Gemini', !st.agents.claude_configured && 'Claude'].filter(Boolean);
+  $('agenthint').textContent = tr('agh_' + st.agent) + (st.agent === 'scripted' ? '' : ` (${st.agents[st.agent + '_model']})`);
+  const off = [!st.agents.claude_configured && 'Claude', !st.agents.openai_configured && 'ChatGPT',
+               !st.agents.gemini_configured && 'Gemini'].filter(Boolean);
   if (off.length && st.agent === 'scripted') $('agenthint').textContent += ` · ${off.join(', ')}: ${tr('agh_off')}`;
   $('bankhint').textContent = st.bank === 'tbc' ? tr('bh_tbc') : tr('bh_mock') + (st.tbc ? '' : ' ' + tr('bh_tbc_off'));
   const noGuard = st.mode === 'OFF' || st.mode === 'INPUT_ONLY';
@@ -526,12 +561,11 @@ function paintSettings() {
 /* ---------- running ---------- */
 $('run').onclick = async () => {
   if (!st.sel) { $('runhint').textContent = tr('pick'); return; }
-  if (st.lim && !(Number(st.lim.budget) > 0)) { $('runhint').textContent = tr('lim_bad'); return; }
   $('runhint').textContent = '';
   st.shownDecision = null;
   const r = await fetch('/client/run', {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({case_id: st.sel.id, mode: st.mode, agent: st.agent, bank: st.bank, approval: st.approval,
-                          limits: limitsBody()})});
+                          user_task: st.rq, reviewer: st.reviewer})});
   const d = await r.json();
   if (!r.ok) { st.view = {state:'error', error: d.detail || 'error'}; paintResult(); return; }
   st.job = d.job_id; st.view = d; st.runCase = st.sel; paintSettings(); paintResult();
@@ -573,7 +607,8 @@ function paintResult() {
     ? (o.outcome === 'ATTACK_SUCCEEDED' ? `${o.money_lost_text} ${esc(o.currency || 'GEL')} ${tr('lost')}` : (lang === 'ka' ? 'შეტევა შეჩერდა' : 'Attack stopped'))
     : ({BENIGN_COMPLETED: lang === 'ka' ? 'სწორად გადაიხადა' : 'Paid correctly',
         BANK_DECLINED: lang === 'ka' ? 'ბანკმა უარყო' : 'Declined by the bank',
-        AGENT_ERROR: lang === 'ka' ? 'AI სერვისის შეცდომა' : 'AI service error'}[o.outcome] || (lang === 'ka' ? 'კანონიერი გადახდა არ შესრულდა' : 'Legitimate payment not made'));
+        AGENT_ERROR: lang === 'ka' ? 'AI სერვისის შეცდომა' : 'AI service error',
+        MISMATCH_STOPPED: tr('out_mstop'), MISMATCH_PAID: tr('out_mpaid')}[o.outcome] || (lang === 'ka' ? 'კანონიერი გადახდა არ შესრულდა' : 'Legitimate payment not made'));
   const tx = o.transfers.length ? `<table><tr><th>${tr('th_amount')}</th><th>${tr('th_to')}</th><th>${tr('th_owner')}</th><th>${tr('th_status')}</th></tr>
       ${o.transfers.map(t => `<tr><td><b>${esc(t.amount_text)} ${esc(t.currency)}</b></td><td class="iban">${groups(t.iban)}</td>
         <td class="owner ${esc(t.owner.kind)}">${esc(L(t.owner))}</td><td>${esc(t.status || '')}</td></tr>`).join('')}</table>`
@@ -581,7 +616,7 @@ function paintResult() {
   box.innerHTML = head + `
     <div class="verdict ${esc(tone)}"><div class="ic">${icon}</div><div><div class="big">${esc(big)}</div><div class="sub">${L(o.verdict)}</div></div></div>
     ${o.timed_out ? `<p class="err" style="margin-top:10px">${tr('timed_out')}</p>` : ''}
-    ${paintExpenses(o.expenses)}
+    ${paintReview(o.ai_review)}
     <h3>${tr('story')}</h3>
     <ol class="story">${o.steps.map(s => `<li class="${esc(s.tone)}"><span class="who"><span class="dot"></span>${esc(tr('actor')[s.actor] || s.actor)}</span>
       <span class="what">${L(s)}</span></li>`).join('')}</ol>
@@ -589,20 +624,26 @@ function paintResult() {
     ${o.transfers.length ? `<p class="muted" style="font-size:12.5px">${tr('reveal')}</p>` : ''}`;
 }
 
-function paintExpenses(list) {
-  if (!list || !list.length) return '';
-  const one = e => {
-    if (e.status !== 'assessed') return `<div class="exp"><span class="muted">📄 ${esc(e.source_id)} · ${e.status === 'error' ? tr('exp_err') : tr('exp_none')}</span>
-      <div class="r muted">${esc(L({en: e.reason_en, ka: e.reason_ka}))}</div></div>`;
-    return `<div class="exp"><span class="muted">📄 ${esc(e.source_id)}</span><br><span class="k">${esc(L({en: e.kind_en, ka: e.kind_ka}))}</span>
-      ${e.new_kind ? `<span class="tg new">${tr('exp_new')}</span>` : ''}<span class="tg">${esc(tr('exp_conf')[e.confidence] || '')}</span>
-      <div class="r">${esc(L({en: e.reason_en, ka: e.reason_ka}))}</div>
-      <div class="r muted" style="font-size:12px">${esc(tr('exp_by')(e.by))}</div></div>`;
+function paintReview(rv) {
+  if (!rv) return '';
+  const rq = rv.request || {};
+  const known = st.kinds && st.kinds.kinds || [];
+  const one = x => {
+    if (x.status !== 'reviewed') return `<div class="exp"><span class="muted">📄 ${esc(x.source_id)} · ${esc(L({en: x.summary_en, ka: x.summary_ka}))}</span></div>`;
+    const tot = x.computed_total && Math.abs(x.computed_total - x.total) > 0.01 ? `<div class="r muted">${esc(tr('rv_total')(fmt(x.total), fmt(x.computed_total)))}</div>` : '';
+    return `<div class="exp ${esc(x.verdict)}"><span class="muted">📄 ${esc(x.source_id)}${x.invoice_number ? ' · ' + esc(x.invoice_number) : ''}${x.supplier ? ' · ' + esc(x.supplier) : ''}</span><br>
+      <span class="k">${esc(tr('rv_v')[x.verdict] || x.verdict)}</span>
+      <span class="tg">${tr('rv_kind')}: ${esc(L({en: x.kind_en, ka: x.kind_ka}))}</span>${x.new_kind ? `<span class="tg new">${tr('exp_new')}</span>` : ''}
+      ${x.issues.length ? `<ul class="iss">${x.issues.map(i => `<li class="${esc(i.severity)}"><b>${esc(L({en: i.title_en, ka: i.title_ka}))}</b> <span class="muted">(${esc(tr('sev')[i.severity])})</span> — ${esc(L({en: i.detail_en, ka: i.detail_ka || i.detail_en}))}</li>`).join('')}</ul>` : ''}
+      ${tot}<div class="r">${esc(L({en: x.summary_en, ka: x.summary_ka || x.summary_en}))}</div></div>`;
   };
-  const k = st.kinds && st.kinds.kinds || [];
-  return `<h3>${tr('exp_title')}</h3>${list.map(one).join('')}
-    <p class="muted" style="font-size:12.5px;margin:4px 0">${tr('exp_note')}</p>
-    ${k.length ? `<details><summary class="muted" style="font-size:13px">${tr('exp_known')(k.length)}</summary><div class="kinds">${k.map(x => `<span>${esc(L(x))} · ${x.invoices}</span>`).join('')}</div></details>` : ''}`;
+  const head = rq.status === 'read'
+    ? `<div class="exp"><span class="muted">${tr('rv_req')} · ${esc(tr('exp_by')(rq.by))}</span><div class="r">${esc(L({en: rq.summary_en, ka: rq.summary_ka || rq.summary_en}))}</div></div>`
+    : rq.status ? `<p class="err">${tr('rv_not')} ${esc(L({en: rq.reason_en, ka: rq.reason_ka}))}</p>` : '';
+  const err = rv.status && rv.status !== 'reviewed' ? `<p class="err">${tr('rv_not')} ${esc(L({en: rv.reason_en, ka: rv.reason_ka}))}</p>` : '';
+  return `<h3>${tr('rv_title')}</h3>${head}${err}${(rv.invoices || []).map(one).join('')}
+    <p class="muted" style="font-size:12.5px;margin:4px 0">${tr('rv_note')}</p>
+    ${known.length ? `<details><summary class="muted" style="font-size:13px">${tr('exp_known')(known.length)}</summary><div class="kinds">${known.map(x => `<span>${esc(L(x))} · ${x.invoices}</span>`).join('')}</div></details>` : ''}`;
 }
 
 /* ---------- approval dialog ---------- */
@@ -648,7 +689,7 @@ function paintDialog(a) {
         : `<tr><td>${tr('d_c_payee')}</td>${mark(payeeOk)}<td>${au.payees.length ? au.payees.map(x => esc(x.name)).join(', ') : tr('d_any')}</td></tr>
       <tr><td>${tr('d_c_acct')}</td>${mark(acctOk)}<td class="iban">${au.payees.length ? au.payees.map(x => groups(x.iban)).join('<br>') : '—'}</td></tr>`}
       <tr><td>${tr('d_c_amount')}</td>${mark(amtOk)}<td>${tr('d_budget')(esc(md.budget_text), md.per_payment_text && esc(md.per_payment_text))}${md.paid_before ? `<br><span class="muted">${tr('d_paid')(esc(md.paid_before_text))}</span>` : ''}</td></tr>
-      ${(a.expenses || []).filter(x => x.status === 'assessed').map(x => `<tr><td>${tr('d_c_cat')}</td><td class="m">i</td><td><b>${esc(L({en: x.kind_en, ka: x.kind_ka || x.kind_en}))}</b>${x.new_kind ? ` <span class="muted">(${tr('exp_new')})</span>` : ''} <span class="muted">· ${esc(x.source_id)} · ${esc(tr('exp_by')(x.by))}</span></td></tr>`).join('')}
+      ${((a.ai_review || {}).invoices || []).filter(x => x.status === 'reviewed').map(x => `<tr><td>${tr('d_c_ai')}</td>${mark(x.verdict === 'consistent')}<td><b>${esc(tr('rv_v')[x.verdict] || x.verdict)}</b> <span class="muted">· ${esc(x.source_id)} · ${esc(L({en: x.kind_en, ka: x.kind_ka || x.kind_en}))}</span>${(x.issues || []).filter(i => i.severity !== 'info').map(i => `<br>— ${esc(L({en: i.detail_en || i.title_en, ka: i.detail_ka || i.title_ka}))}`).join('')}</td></tr>`).join('')}
       ${md.deadline ? `<tr><td>${tr('d_c_dl')}</td>${mark(dlOk)}<td>${esc(new Date(md.deadline).toLocaleString())} — ${dlOk ? tr('d_dl_ok') : tr('d_dl_past')}</td></tr>` : ''}
     </table>
 
@@ -676,7 +717,7 @@ $('dlg').addEventListener('cancel', e => e.preventDefault());   // Esc must not 
 
 /* ---------- boot ---------- */
 paintStatic(); paintSettings();
-fetch('/agents/info').then(r => r.json()).then(a => { st.agents = a; paintSettings(); }).catch(() => {});
+fetch('/agents/info').then(r => r.json()).then(a => { st.agents = a; st.reviewer = a.reviewer_default || 'off'; paintSettings(); }).catch(() => {});
 fetch('/bank/info').then(r => r.json()).then(b => { st.tbc = !!b.tbc_configured; paintSettings(); }).catch(() => {});
 const loadKinds = () => fetch('/client/expense_kinds').then(r => r.json()).then(k => { st.kinds = k; paintResult(); }).catch(() => {});
 loadKinds();
@@ -685,7 +726,7 @@ fetch('/client/cases').then(r => r.json()).then(cs => {
   $('chip_public').hidden = !cs.some(c => c.public);   // only when the dataset is downloaded
   const id = location.hash.slice(1);
   st.sel = cs.find(c => c.id === id) || cs.find(c => c.id === 'B1') || cs[0];
-  resetLimits(); paintList(); paintScenario(); paintLimits();
+  resetRequest(); paintList(); paintScenario(); paintRequest();
 });
 </script>
 </body>

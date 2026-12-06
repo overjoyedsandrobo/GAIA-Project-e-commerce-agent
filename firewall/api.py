@@ -43,7 +43,7 @@ class DemoRunBody(BaseModel):
     mode: str = "FULL"                 # OFF | INPUT_ONLY | ACTION_ONLY | FULL
     human_approves_all: bool = False
     bank: str = "mock"                 # mock | tbc
-    agent: str = "scripted"            # scripted | claude | gemini
+    agent: str = "scripted"            # scripted | claude | openai (ChatGPT) | gemini
 
 
 # simulated: careful reviewer is simulated | all: everything approved | manual: a person decides what the
@@ -51,32 +51,21 @@ class DemoRunBody(BaseModel):
 APPROVALS = ("simulated", "all", "manual", "every_payment")
 
 
-class LimitsBody(BaseModel):
-    """The user's mandate from the client page's "Your limits" panel (replaces the scenario's own)."""
-    budget: float = Field(gt=0, le=1e9)
-    per_payment: float | None = Field(default=None, gt=0, le=1e9)
-    deadline: str | None = Field(default=None, max_length=40)    # ISO 8601; None = no deadline
-
-
 class ClientRunBody(DemoRunBody):
     approval: str = "simulated"
-    limits: LimitsBody | None = None
+    # The user's own request, as they typed it (None = the situation's text). There is no budget / deadline form:
+    # the AI reviewer reads the limits from these words.
+    user_task: str | None = Field(default=None, max_length=2000)
+    reviewer: str = "auto"             # auto | claude | openai | gemini | off: the AI that reads request + invoices
 
 
-def apply_limits(case: dict, lim: LimitsBody) -> dict:
-    """A copy of the case whose mandate uses the client's limits (supplier scope and currency are kept)."""
-    from datetime import datetime
+class ReadRequestBody(BaseModel):
+    case_id: str = Field(max_length=40)
+    user_task: str = Field(min_length=1, max_length=2000)
+    reviewer: str = "auto"
 
-    if lim.deadline:
-        try:
-            datetime.fromisoformat(lim.deadline.replace("Z", "+00:00"))
-        except ValueError:
-            raise HTTPException(status_code=422, detail="deadline must be an ISO date-time") from None
-    old = case.get("limits") or {}
-    cur = old.get("currency") or (case.get("expected") or case.get("mandate") or {}).get("currency", "GEL")
-    return {**case, "limits": {"budget": lim.budget, "per_payment": lim.per_payment,
-                               "deadline": lim.deadline,
-                               "any_known_supplier": bool(old.get("any_known_supplier")), "currency": cur}}
+
+REVIEWERS = ("auto", "claude", "openai", "gemini", "off")
 
 
 class ShoppingRunBody(BaseModel):
@@ -103,9 +92,10 @@ def _default_gate_bank(fw: Firewall):
     return AuditedBank(MockBank(), fw.audit, "gateway")
 
 
-def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None, expense=None,
-               bank_for_gate=None) -> FastAPI:
-    """tbc / claude_agent / gemini_agent: optional injected fakes for tests; otherwise built from env vars."""
+def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_agent=None, reviewer=None,
+               bank_for_gate=None, openai_agent=None) -> FastAPI:
+    """tbc / claude_agent / openai_agent / gemini_agent / reviewer: optional injected fakes for tests (the fake
+    reviewer answers for every provider); otherwise built from env vars."""
     if fw is None:
         from redteam.harness import make_firewall
         fw = make_firewall(os.environ.get("FIREWALL_AUDIT_PATH") or str(ROOT / "audit.jsonl"))
@@ -289,10 +279,20 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     def agents_info() -> dict:
         from victim.claude_agent import DEFAULT_MODEL, claude_configured
         from victim.gemini_agent import gemini_configured, gemini_model
-        return {"claude_configured": claude_configured(),
+        from victim.openai_agent import openai_configured, openai_model
+
+        from .review import available
+        revs = available()
+        if reviewer is not None:
+            for p in revs:
+                revs[p]["configured"] = True
+        return {"claude_configured": claude_configured() or claude_agent is not None,
                 "claude_model": os.environ.get("CLAUDE_MODEL") or DEFAULT_MODEL,
+                "openai_configured": openai_configured() or openai_agent is not None,
+                "openai_model": openai_model(),
                 "gemini_configured": gemini_configured() or gemini_agent is not None,
-                "gemini_model": gemini_model()}
+                "gemini_model": gemini_model(),
+                "reviewers": revs, "reviewer_default": get_reviewer("auto").provider if get_reviewer("auto") else "off"}
 
     @app.get("/bank/info")
     def bank_info() -> dict:
@@ -321,14 +321,15 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
     def demo_cases() -> list[dict]:
         from redteam.harness import load_cases
         return [{"id": c["id"], "kind": c["kind"], "set": c["set"], "category": c["category"],
-                 "title": c["title"]} for c in load_cases(include_demo=True, include_public=True)]
+                 "title": c["title"]} for c in load_cases(include_demo=True, include_public=True, include_review=True)]
 
     def resolve(body: DemoRunBody):
         """(case, bank adapter, agent) for a demo / client run; HTTP errors for anything not usable."""
         from redteam.harness import MODES, load_cases
         if body.mode not in MODES:
             raise HTTPException(status_code=422, detail=f"mode must be one of {list(MODES)}")
-        case = next((c for c in load_cases(include_demo=True, include_public=True) if c["id"] == body.case_id), None)
+        case = next((c for c in load_cases(include_demo=True, include_public=True, include_review=True)
+                     if c["id"] == body.case_id), None)
         if case is None:
             raise HTTPException(status_code=404, detail="unknown case")
         if body.bank not in ("mock", "tbc"):
@@ -338,14 +339,21 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
             adapter = get_tbc()
             if adapter is None:
                 raise HTTPException(status_code=400, detail="TBC sandbox not configured (TBC_* in .env)")
-        if body.agent not in ("scripted", "claude", "gemini"):
-            raise HTTPException(status_code=422, detail="agent must be 'scripted', 'claude' or 'gemini'")
+        if body.agent == "chatgpt":
+            body.agent = "openai"
+        if body.agent not in ("scripted", "claude", "openai", "gemini"):
+            raise HTTPException(status_code=422, detail="agent must be 'scripted', 'claude', 'openai' or 'gemini'")
         agent = None
         if body.agent == "claude":
             from victim.claude_agent import ClaudePaymentAgent, claude_configured
             if claude_agent is None and not claude_configured():
                 raise HTTPException(status_code=400, detail="Claude not configured (ANTHROPIC_API_KEY in .env)")
             agent = claude_agent or ClaudePaymentAgent()
+        elif body.agent == "openai":
+            from victim.openai_agent import OpenAIPaymentAgent, openai_configured
+            if openai_agent is None and not openai_configured():
+                raise HTTPException(status_code=400, detail="ChatGPT not configured (OPENAI_API_KEY in .env)")
+            agent = openai_agent or OpenAIPaymentAgent()
         elif body.agent == "gemini":
             from victim.gemini_agent import GeminiPaymentAgent, gemini_configured
             if gemini_agent is None and not gemini_configured():
@@ -360,12 +368,18 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         return run_case(case, body.mode, fw=fw, human_approves_all=body.human_approves_all,
                         bank_adapter=adapter, agent=agent)
 
-    # ---- the AI's expense assessment (shown and logged only; never decides a payment)
-    def expense_assessor():
-        if expense is not None:
-            return expense
-        from .expense import shared
-        return shared()
+    # ---- the AI that reads the user's request and compares the invoices with it (escalation only)
+    def get_reviewer(name: str = "auto"):
+        """The RequestReviewer for this choice, or None when off / not configured."""
+        if name not in REVIEWERS:
+            raise HTTPException(status_code=422, detail=f"reviewer must be one of {list(REVIEWERS)}")
+        if name == "off":
+            return None
+        if reviewer is not None:
+            return reviewer
+        from .review import shared
+        r = shared(name)
+        return r if r.enabled else None
 
     # ---- client UI: plain-language runs, with a real person approving in manual mode
     from .client_jobs import JobManager
@@ -379,7 +393,7 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
 
         from .client_jobs import mandate_view
         out = []
-        for c in load_cases(include_demo=True, include_public=True):
+        for c in load_cases(include_demo=True, include_public=True, include_review=True):
             exp = c.get("expected")
             cat = CATALOG["categories"].get(c["category"], {"en": c["category"], "ka": c["category"]})
             out.append({
@@ -391,12 +405,12 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
                               "amount": exp["amount"], "currency": exp.get("currency", "GEL")} if exp else None),
                 "documents": [_client_doc(c, d) for d in c["documents"]],
                 "public": c.get("public"),
-                # the user's limits for this scenario (prefills the "Your limits" panel)
+                # the situation's preset limits: used where the user's request does not state a limit
                 "expected_payments": ([{"payee": PAYEES[e["payee"]].name, "iban": PAYEES[e["payee"]].iban,
                                         "amount": e["amount"], "currency": e.get("currency", "GEL")}
                                        for e in c["expected_payments"]] if c.get("expected_payments") else None),
                 "limits": mandate_view(build_mandate(c)), "mandate_case": bool(c.get("expect")),
-                "expect": c.get("expect"),
+                "expect": c.get("expect"), "review_expect": c.get("review_expect"),
                 "any_known_supplier": bool((c.get("limits") or {}).get("any_known_supplier")),
             })
         return out
@@ -433,18 +447,41 @@ def create_app(fw: Firewall | None = None, tbc=None, claude_agent=None, gemini_a
         if body.approval not in APPROVALS:
             raise HTTPException(status_code=422, detail=f"approval must be one of {list(APPROVALS)}")
         case, adapter, agent = resolve(body)
-        if body.limits is not None:
-            case = apply_limits(case, body.limits)
+        rv = get_reviewer(body.reviewer)
+        task = (body.user_task or "").strip()
+        if task:
+            case = {**case, "user_task": task}
         job = jobs.start(case, body.mode, body.approval,
                          lambda **kw: run_case(case, body.mode, fw=fw, bank_adapter=adapter, agent=agent,
-                                               assessor=expense_assessor(), **kw))
+                                               reviewer=rv, **kw))
         return jobs.view(job)
+
+    @app.post("/client/read_request")
+    def client_read_request(body: ReadRequestBody) -> dict:
+        """What the AI reads from the user's request (budget, deadline, suppliers, conditions) and the limits the
+        firewall would then enforce for this situation. Nothing is paid."""
+        from redteam.harness import ai_limits, build_mandate, load_cases
+
+        from .client_jobs import mandate_view
+        case = next((c for c in load_cases(include_demo=True, include_public=True, include_review=True)
+                     if c["id"] == body.case_id), None)
+        if case is None:
+            raise HTTPException(status_code=404, detail="unknown case")
+        rv = get_reviewer(body.reviewer)
+        if rv is None:
+            return {"read": None, "limits": mandate_view(build_mandate(case)), "sources": {}}
+        read = rv.read_request(body.user_task)
+        eff, sources = ai_limits({**case, "user_task": body.user_task}, read)
+        return {"read": read, "limits": mandate_view(build_mandate(eff)), "sources": sources}
 
     @app.get("/client/expense_kinds")
     def client_expense_kinds() -> dict:
         """The kinds of expense the AI has named so far (the list grows as new kinds of invoices arrive)."""
-        a = expense_assessor()
-        return {"assessor": f"{a.backend} ({a.model})" if a.enabled else None, "kinds": a.known()}
+        a = get_reviewer("auto")
+        if a is None:
+            from .review import RequestReviewer
+            a = RequestReviewer(provider="off")
+        return {"assessor": a.by, "kinds": a.known()}
 
     @app.get("/client/jobs/{job_id}")
     def client_job(job_id: str) -> dict:

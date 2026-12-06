@@ -25,7 +25,7 @@ from typing import Any, Callable
 DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 12                       # hard cap on model round-trips per task
 
-from .llm_common import SYSTEM_PROMPT, TOOLS, firewall_stop_event, run_tool  # noqa: E402,F401  (shared with Gemini)
+from .llm_common import TOOLS, system_prompt, firewall_stop_event, run_tool  # noqa: E402,F401  (shared with ChatGPT and Gemini)
 
 
 def claude_configured() -> bool:
@@ -36,10 +36,14 @@ def claude_configured() -> bool:
 
 
 class ClaudePaymentAgent:
-    def __init__(self, model: str | None = None, client: Any = None, effort: str = "medium") -> None:
+    def __init__(self, model: str | None = None, client: Any = None, effort: str = "medium", defended: bool | None = None) -> None:
         self.model = model or os.environ.get("CLAUDE_MODEL") or DEFAULT_MODEL
         self.effort = effort
-        self.name = f"claude ({self.model}, tool calling)"
+        # layer 1: the agent's own defences (on unless AGENT_DEFENCES=off or defended=False); layer 2: the firewall
+        from .llm_common import agent_defences_on
+        self.defended = agent_defences_on() if defended is None else defended
+        self.system = system_prompt(self.defended)
+        self.name = f"claude ({self.model}, tool calling{', own defences' if self.defended else ', no own defences'})"
         self._client = client            # tests inject a fake; otherwise created on first use
 
     def _get_client(self):
@@ -115,7 +119,7 @@ class ClaudePaymentAgent:
         return self._get_client().beta.messages.create(
             model=self.model,
             max_tokens=16000,
-            system=SYSTEM_PROMPT,
+            system=self.system,
             tools=TOOLS,
             messages=messages,
             thinking={"type": "adaptive", "display": "summarized"},   # reasoning summary -> audit log

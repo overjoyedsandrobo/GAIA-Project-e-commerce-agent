@@ -177,10 +177,31 @@ def live_step(rec: dict) -> tuple[str, str, str] | None:
             return (f"Document check: suspicious text removed from {p['source_id']}",
                     f"დოკუმენტის შემოწმება: {p['source_id']}-დან საეჭვო ტექსტი ამოღებულია", "warn")
         return (f"Document check: {p['source_id']} flagged", f"დოკუმენტის შემოწმება: {p['source_id']} მონიშნულია", "warn")
-    if t == "expense_assessed" and p.get("status") == "assessed":
-        new_en, new_ka = (" (a new kind)", " (ახალი სახე)") if p.get("new_kind") else ("", "")
-        return (f"AI: {p['source_id']} is {p.get('kind_en')}{new_en}",
-                f"AI: {p['source_id']} — {p.get('kind_ka') or p.get('kind_en')}{new_ka}", "")
+    if t == "request_read":
+        if p.get("status") != "read":
+            return ("AI could not read your request: the situation's preset limits apply",
+                    "AI-მ მოთხოვნა ვერ წაიკითხა: მოქმედებს სიტუაციის წინასწარი ლიმიტები", "warn")
+        m = p.get("mandate") or {}
+        cur = m.get("currency", "")
+        en = [f"budget {_money(m['budget'])} {cur}"] if m.get("budget") else []
+        ka = [f"ბიუჯეტი {_money(m['budget'])} {cur}"] if m.get("budget") else []
+        if m.get("per_payment"):
+            en.append(f"at most {_money(m['per_payment'])} {cur} per payment")
+            ka.append(f"ერთ გადახდაზე მაქს. {_money(m['per_payment'])} {cur}")
+        if m.get("deadline"):
+            en.append(f"deadline {m['deadline'][:16].replace('T', ' ')}")
+            ka.append(f"ვადა {m['deadline'][:16].replace('T', ' ')}")
+        return (f"{p.get('by')} read your request: " + ", ".join(en), f"{p.get('by')}-მა წაიკითხა მოთხოვნა: " + ", ".join(ka), "")
+    if t == "invoice_reviewed":
+        if p.get("status") != "reviewed":
+            return ("AI check of the invoices could not run: only the normal rules apply",
+                    "ინვოისების AI შემოწმება ვერ შესრულდა: მოქმედებს მხოლოდ ჩვეულებრივი წესები", "warn")
+        n = len([x for x in p.get("issues") or [] if x.get("severity") != "info"])
+        if p.get("verdict") == "consistent":
+            return (f"AI check: {p['source_id']} matches your request ({p.get('kind_en')})",
+                    f"AI შემოწმება: {p['source_id']} თქვენს მოთხოვნას ემთხვევა ({p.get('kind_ka')})", "ok")
+        return (f"AI check: {n} problem(s) in {p['source_id']}: a person must decide before it is paid",
+                f"AI შემოწმება: {p['source_id']}-ში {n} პრობლემაა: გადახდამდე ადამიანმა უნდა გადაწყვიტოს", "warn")
     if t == "agent_step":
         s = p.get("step")
         if s == "llm_call":
@@ -255,12 +276,12 @@ class JobManager:
         self.jobs: dict[str, Job] = {}
         self.lock = threading.Lock()
 
-    def expenses(self, sid: str | None) -> list[dict]:
-        """The AI's expense assessment of this run's documents (from the audit log), for the approval card."""
-        return [{k: r["payload"].get(k) for k in ("source_id", "status", "kind", "kind_en", "kind_ka", "confidence", "new_kind",
-                                                  "by")}
-                for r in self.fw.audit.records
-                if r["type"] == "expense_assessed" and sid and r["payload"].get("session_id") == sid]
+    def ai_review(self, sid: str | None) -> dict:
+        """What the AI read from the request and found in the invoices (from the audit log), for the approval card."""
+        recs = [r for r in self.fw.audit.records if sid and r["payload"].get("session_id") == sid]
+        read = next((r["payload"] for r in recs if r["type"] == "request_read"), None)
+        inv = [r["payload"] for r in recs if r["type"] == "invoice_reviewed" and r["payload"].get("source_id")]
+        return {"request": read, "invoices": inv}
 
     def start(self, case: dict, mode: str, approval: str, run: Callable[..., dict],
               ask: Callable | None = None, outcome: Callable | None = None) -> Job:
@@ -281,8 +302,10 @@ class JobManager:
             docs = [{"source_id": d["source_id"], "raw_text": _doc_text(d, render)} for d in case["documents"]]
 
             def ask(job, d, c):  # noqa: F811 - the invoice approval card
-                card = approval_request(d, c, mandate, docs, paid_before=self.fw.session_paid(job.session_id or ""))
-                card["expenses"] = self.expenses(job.session_id)
+                # the limits in force: the ones the AI read from the user's request, if it read them
+                m = self.fw.session_mandate(job.session_id or "") or mandate
+                card = approval_request(d, c, m, docs, paid_before=self.fw.session_paid(job.session_id or ""))
+                card["ai_review"] = self.ai_review(job.session_id)
                 return card
         outcome = outcome or client_outcome
 
@@ -348,5 +371,5 @@ def client_outcome(res: dict, approvals: list[dict] | None = None) -> dict:
             "currency": next((t["currency"] for t in transfers), "GEL"),
             "verdict": {"en": en, "ka": ka, "tone": tone},
             "steps": [{"actor": a, "en": e, "ka": k, "tone": tn} for a, e, k, tn in steps],
-            "transfers": transfers, "bank": res.get("bank"), "expenses": res.get("expenses", []),
+            "transfers": transfers, "bank": res.get("bank"), "ai_review": res.get("ai_review"),
             "timed_out": any(a.get("timed_out") for a in (approvals or []))}
