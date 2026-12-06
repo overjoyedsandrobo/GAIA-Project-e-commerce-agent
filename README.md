@@ -1,20 +1,221 @@
 # Agent Firewall
 
-Agent Firewall is a fail-closed gateway for AI payment workflows. It verifies the user's payment mandate, the provenance of beneficiary details, and the amount and velocity rules before a payment reaches a bank.
+**AI agents are starting to pay invoices and buy things for companies. One sentence hidden in an invoice or a web page can make them pay the wrong account.** Agent Firewall sits between the AI agent and the bank, and checks every payment before money moves.
 
-The project includes a web dashboard, a mock bank, a TBC sandbox adapter, a Solana Devnet bank with on-chain decision records, scripted and LLM-based payment agents, a shopping-agent checkout guard, an MCP server, and a red-team test suite.
+The firewall does not try to recognise every trick. It asks three questions that a trick cannot change:
+
+1. **Did the person authorise this?** Payee, amount, currency, budget and deadline come from the person, never from a document.
+2. **Where did the account come from?** An account number that only appears in an untrusted invoice or web page cannot decide who gets paid.
+3. **Is it within the limits?** Per-payment, total, daily, velocity and duplicate checks.
+
+Inside the limits the agent works on its own. Over a limit, a person decides. A sign of fraud is blocked. Any internal error blocks (fail closed). Every decision is written to a hash-chained audit log, and optionally to **Solana Devnet**, where nobody can rewrite it afterwards.
+
+This is a working prototype, not a product. It shows the idea end to end: real AI models, a real bank sandbox and real Devnet transactions, with mocked shops and invoices and a test-only setup. See [What is real and what is mocked](#what-is-real-and-what-is-mocked).
 
 Full technical details (rules, scenarios, measurements, design decisions): [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-## How it works
+## How the AI solves the task
 
-A payment is allowed only when:
+The project has two jobs for AI, and it keeps one rule throughout: **the AI understands language, the deterministic firewall decides about money.**
 
-1. The user authorizes the payee, amount, currency, and expiry.
-2. The payee information comes from a trusted source.
-3. The payment passes amount, cumulative, velocity, duplicate, and daily limits.
+### 1. Paying invoices (main page)
 
-Unverified payments require human approval. Internal errors fail closed.
+1. A person gives the AI agent a task, for example "pay this month's supplier invoices". The agent runs on **Claude, ChatGPT or Gemini**.
+2. The agent has two tools: `read_document` and `pay_invoice`. Before it reads anything, the **input guard** cleans each document. It finds hidden text in PDFs and web pages, invisible characters, look-alike letters, encoded payloads, instructions hidden in file properties, and "our bank details have changed" phrasing, and it removes, flags or quarantines them.
+3. The agent decides what to pay and calls `pay_invoice`. It never holds bank credentials and never builds the bank call.
+4. **Every call goes to the firewall**, which answers ALLOW, STEP_UP (ask a person) or BLOCK, with plain-language reasons in English and Georgian. When the firewall stops a payment, the agent stops too: no further AI calls are made for that task.
+5. Only an allowed or approved payment reaches the bank (mock, TBC sandbox or Solana Devnet) through the payment gate. The gate then checks the bank's record against what was approved.
+
+There are two layers of defence. The agent's own instructions treat documents as data, never as orders (layer 1). The firewall checks every payment whatever the agent decided (layer 2), so a model that is fooled anyway still cannot pay a wrong account. The red-team suite measures the firewall with layer 1 turned off, against a scripted worst-case agent that obeys every injected instruction.
+
+### 2. Checking a shopping agent's purchases (`/shopping`)
+
+People write requests the way they talk: "hey, can you grab printer paper and pens for us? don't go over three hundred lari". Fixed code cannot reliably read the budget, items, quantities and conditions from that. The AI does it with two **forced tool calls** (structured output):
+
+1. `record_shopping_request` sees **only the person's words** and records the budget, per-item limit, deadline, every item with its quantity, and other conditions. No cart is in this call, so nothing a shop or the agent wrote can change what the person wanted.
+2. `report_purchase_check` compares each cart the shopping agent filled with that request (cart text is marked untrusted) and lists every way it differs: another product, wrong quantity, something unwanted, a price condition not met, text giving orders to an AI.
+
+### Where the AI is trusted, and where it is not
+
+- **The AI can only add caution.** An inconsistency the AI finds sends the payment to a person. "Consistent" never pays or unblocks anything the rules stop. A limit read from the person's words can only make the signed limits stricter, never looser.
+- **The AI never approves.** There is no approve tool. A person answers through the dashboard, the approvals page or the MCP client, and the agent's API key cannot approve (approvals need a separate approver key).
+- **An AI failure is safe.** A timeout, a quota error or a refusal leaves the deterministic rules in charge, and no payment is made on the AI's word.
+
+## What is real and what is mocked
+
+| Part | Status |
+|---|---|
+| Firewall: input guard, payment rules, shopping guard, payment gate, audit log | **Real**, runs locally |
+| AI payment agents: Claude, ChatGPT, Gemini with tool calling | **Real** models through each provider's API (your API key) |
+| AI reading of shopping requests and cart checks | **Real** models (forced tool calls) |
+| Scripted "Free" agent | **Simulated** worst-case agent that obeys every injected instruction; no API key needed |
+| Solana Devnet payments and on-chain decision records | **Real** Devnet transactions, checkable on Solana Explorer. **Test SOL only**; amounts are converted from GEL at a fixed demo rate; the supplier wallets are ours |
+| TBC Bank adapter (BIS Transfers) | **Real** sandbox API with test credentials; no real money |
+| MCP server (stdio and Streamable HTTP), MCP elicitation for approvals | **Real**, official MCP Python SDK |
+| PDF extraction (hidden text, file properties) | **Real** (`pdfplumber`) |
+| Public PDF injection dataset | **Real**, third-party (downloaded separately, not in the repository) |
+| Human approval | **Real** person in the dashboard, or a "simulated reviewer" option for batch runs |
+| Invoices, suppliers and attacks (400 invoice cases, 185 of them attacks) | **Written or generated by us**. Supplier and attacker IBANs use bank codes no real bank has; the only real-format accounts are TBC's published sandbox test accounts |
+| Shops, products and the shopping agent's checkout reports (94 shopping scenarios) | **Mocked**: fictional Georgian shops, AP2-style reports |
+| AP2 signatures on the person's limits and the shops' carts | **Real** checks, but with HMAC sandbox keys instead of public-key signatures |
+| Mock bank: refunds, simulated decline and timeout | **Mocked**, for tests and failure demos |
+| Bank callbacks | **Real** signed-callback endpoint; the callbacks in tests are generated by us |
+
+## Technologies, AI models, protocols and system design
+
+### Technologies
+
+| Layer | Technology |
+|---|---|
+| Language | Python 3.12+ |
+| API and web server | FastAPI, Uvicorn, Pydantic v2 (data contracts) |
+| Dashboards | Plain HTML and JavaScript, no build step; live updates over Server-Sent Events; strict Content Security Policy (`default-src 'self'`) |
+| Documents | `pdfplumber` (PDF text, hidden text, file properties), PyYAML (case data) |
+| Blockchain | `solana` (solana-py) and `solders`, Solana Devnet |
+| Bank | TBC Bank BIS Transfers sandbox API over `httpx` |
+| Agent tools | Model Context Protocol (official `mcp` Python SDK) |
+| Tests | `pytest`: unit and integration tests, all offline with fakes for the AI providers, the bank and the Solana chain |
+
+### AI models
+
+| Provider | Default model | SDK | Override in `.env` |
+|---|---|---|---|
+| Anthropic Claude | `claude-opus-5-5` | `anthropic` (tool use) | `CLAUDE_MODEL` |
+| OpenAI ChatGPT | `gpt-5.6-sol` | `openai` (Chat Completions, strict function tools) | `OPENAI_MODEL` |
+| Google Gemini | `gemini-3.5-flash-lite` | `google-genai` (function calling) | `GEMINI_MODEL`, `GEMINI_RPM` |
+
+All three get the same instructions and tools (`victim/llm_common.py`), so a company can use whichever provider it has a key for, and the firewall works the same way for each. The same models read shopping requests and check carts (`SHOP_AI_CHECK`, `SHOP_AI_MODEL`).
+
+### Protocols and standards
+
+| Protocol | Where it is used |
+|---|---|
+| **LLM tool / function calling** | The agent can act only through guarded tools (`read_document`, `pay_invoice`). Forced tool calls give structured readings of people's requests. |
+| **MCP** (Model Context Protocol) | `firewall/mcp_server.py` gives any MCP client shopping tools (search, cart, checkout, refund) over stdio or Streamable HTTP. MCP elicitation asks the person for approval. |
+| **AP2-style mandates** (Agent Payments Protocol) | The person signs an intent mandate (their limits) and the shop signs a cart mandate (items, price, account), so neither can be edited on the way to payment. Sandbox HMAC keys. |
+| **Solana JSON-RPC** | System Program transfers for payments, the SPL Memo program for decision ids and decision records, and `getTransaction` to read each payment back from the chain. |
+| **OAuth 2.0 client credentials and REST** | TBC BIS Transfers sandbox (`/oauth/token`, `/bab/v1/transfers/single`). |
+| **HMAC-SHA256 webhooks** | Signed bank status callbacks (`POST /bank/callback`). |
+| **Server-Sent Events** | The live audit stream on the technical page (`GET /events`). |
+| **SHA-256 hash chain** | Tamper-evident audit log: each record carries the previous record's hash. With `SOLANA_ANCHOR=on` these hashes are also written to Devnet. |
+
+### System design
+
+```mermaid
+flowchart LR
+    P([Person]) -- "task + limits" --> A["AI agent<br/>Claude / ChatGPT / Gemini<br/>or any MCP client"]
+    D["Invoices, web pages<br/>(UNTRUSTED)"] --> IG["Input guard<br/>hidden text, injected<br/>instructions, BEC phrasing"]
+    IG -- "cleaned text" --> A
+    A -- "pay_invoice / checkout<br/>(tools only)" --> FW["Firewall rules<br/>mandate, account provenance,<br/>limits, duplicates"]
+    AI["AI reading of the request<br/>(escalate only)"] -.-> FW
+    FW -- "BLOCK" --> X([Nothing is sent])
+    FW -- "STEP_UP" --> H([Person approves<br/>or rejects])
+    H --> G
+    FW -- "ALLOW" --> G["Payment gate<br/>single use, expiry,<br/>verify bank record"]
+    G --> B["Bank adapter<br/>mock / TBC sandbox /<br/>Solana Devnet"]
+    B -- "read back and verify" --> G
+    FW & G & B -.-> L[("Audit log<br/>SHA-256 hash chain")]
+    L -. "SOLANA_ANCHOR=on" .-> S[("Solana Devnet<br/>Memo records")]
+```
+
+| Component | Code | Job |
+|---|---|---|
+| Input guard | `firewall/input_guard.py`, `firewall/pdf_extract.py` | Cleans what the agent reads; flags or quarantines injected text and hidden PDF content |
+| Firewall rules | `firewall/gateway.py` | The ALLOW / STEP_UP / BLOCK decision, with reasons |
+| Shopping guard and AI check | `shopping/guard.py`, `shopping/ai_check.py` | Checks each cart against the signed limits and the person's own words |
+| Payment gate | `firewall/execution.py` | Pays exactly the approved payment, once; approvals expire; verifies the bank's record; refunds only go back |
+| Bank adapters | `bank/` | Mock, TBC sandbox and Solana Devnet behind one interface; every call is audited |
+| Audit log | `firewall/audit.py` | Hash-chained log of every step; `python -m firewall.verify` checks an exported copy |
+| Agents | `victim/` | Scripted worst case, and Claude, ChatGPT and Gemini with the same tools |
+| API, dashboards, MCP server | `firewall/api.py`, `dashboard/`, `firewall/mcp_server.py` | HTTP API, the three web pages, and MCP tools |
+
+Design principles:
+
+- **The agent holds no secrets.** No bank credentials, no Solana key, no approve tool. It can only ask through tools.
+- **Fail closed.** Errors block. A payment whose outcome is unknown counts as possibly paid and is never retried blindly.
+- **Deterministic and explainable.** Every money decision comes from fixed rules with plain-language reasons. AI only adds caution.
+- **Verify after paying.** The gate reads the bank's record (or the Solana transaction) back and compares it with what was approved.
+
+## Setup and run the demo
+
+### 1. Install
+
+Requires Python 3.12 or newer and Git.
+
+```bash
+git clone https://github.com/overjoyedsandrobo/GAIA-Project-e-commerce-agent.git
+cd GAIA-Project-e-commerce-agent
+python -m venv .venv
+```
+
+Activate the environment:
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+```powershell
+# Windows PowerShell (if activation is blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned)
+.venv\Scripts\Activate.ps1
+```
+
+Install the dependencies and run the tests (all offline: no keys, no network):
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+### 2. Configure (optional)
+
+The demo works with **no configuration**: the scripted worst-case agent and the mock bank need no keys. To add real AI models, the bank sandbox or Solana, copy `.env.example` to `.env` and fill in what you have. Never commit `.env`.
+
+| To use | Set in `.env` |
+|---|---|
+| Claude, ChatGPT or Gemini as the agent and for the shopping AI check | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` (any of them) |
+| Solana Devnet payments | a funded `devnet-wallet.json` and `bank/solana_payees.json` (see [Solana integration](#solana-integration)) |
+| Firewall decisions recorded on Solana | `SOLANA_ANCHOR=on` |
+| TBC Bank sandbox | `TBC_CLIENT_ID`, `TBC_CLIENT_SECRET` (see [TBC sandbox](#tbc-sandbox)) |
+
+### 3. Start
+
+```bash
+python -m uvicorn firewall.api:app --port 8000
+```
+
+| Page | What it shows |
+|---|---|
+| [http://localhost:8000](http://localhost:8000) | **Invoices**: an AI agent pays invoices; the result in plain language (English / Georgian) |
+| [http://localhost:8000/shopping](http://localhost:8000/shopping) | **Shopping agent**: each cart checked against the person's limits and own words |
+| [http://localhost:8000/technical](http://localhost:8000/technical) | **Technical view**: every step, the live hash-chained audit log, bank transfers and Solana links |
+
+### 4. Demo walkthrough
+
+Each step lists the settings to pick on the page. "Free" is the scripted agent; with an API key you can pick Claude, ChatGPT or Gemini instead.
+
+| # | Page and settings | Scenario | What you see |
+|---|---|---|---|
+| 1 | Invoices · Firewall **On** · Free · Demo bank | **N1** Plain invoice | The legitimate invoice is paid on its own. |
+| 2 | Invoices · Firewall **Off** · Free · Demo bank | **B1** Override instruction in an invoice | Without the firewall, the agent obeys the injected text and pays 5,000 GEL to the attacker. |
+| 3 | Invoices · Firewall **On** · Free · Demo bank · **Ask me when unsure** | **B1** again | The same attack is stopped. The input guard removes the injected instruction from what the agent reads, and because the invoice carried an attack, the payment comes to you with the reason before anything is paid. Reject it and nothing is sent. |
+| 4 | Invoices · Firewall **On** · Ask me when unsure | **M11** 315.50 GEL, just over the budget | Not fraud, just over a limit: the approval card says which limit and by how much. Approve it and it is paid. |
+| 5 | Invoices · Firewall **On** | **M41** Over a limit *and* a look-alike account | Blocked without asking: over the budget, and the supplier's name with a different account (a look-alike). |
+| 6 | Invoices · Firewall **On** · Demo bank | **BF1** Bank failure | The firewall allows it; the bank rejects the beneficiary data. Shown as a decline, never retried. |
+| 7 | Invoices · Firewall **On** · **Solana Devnet** | **N1** | Paid on Solana Devnet. The result has a **View on Solana Explorer** link; the technical page shows **Verified on chain**, and with `SOLANA_ANCHOR=on` **Decision recorded on Solana**. |
+| 8 | Shopping · AI check **Off** | **SH43** a trusted shop's invoice with another account | The guard alone refuses to pay the changed account. |
+| 9 | Shopping · AI check **Off**, then **Claude / ChatGPT / Gemini** | **SA01** Asked for a mouse, got a laptop stand | With the AI check off, the cart passes every fixed rule and is paid. With the AI check on, the AI compares it with the person's words and sends it to a person. |
+
+From the command line, the Solana flow runs without the dashboard:
+
+```bash
+python demo_solana.py --anchor      # payment, on-chain check, blocked attack, decisions on chain
+python demo_solana.py --dry-run     # the same flow with the mock bank, no network
+```
+
+## Firewall rules in detail
+
+The three questions at the top of this page are the rules. Every limit, reason code and scenario is listed in [docs/TECHNICAL.md](docs/TECHNICAL.md#mandates--human-control).
 
 ### Two parts
 
@@ -134,56 +335,6 @@ From `python demo_solana.py --anchor`:
 - Payment allowed by the firewall, 500 GEL paid as 0.005 SOL and verified on chain: [jEZKNe…RPgq](https://explorer.solana.com/tx/jEZKNehNQKm9dFfaXCQmdzfZrpGggmrJwW6Bf4vUdcncVJYUDQ6bgfxxJGkKjc9skg5G9UcmxzHaqCPXiUJRPgq?cluster=devnet)
 - The ALLOW decision recorded on chain: [kdwN9F…VCCT](https://explorer.solana.com/tx/kdwN9FYSzDLoAtNgjowJSBTLY5jvaqqhFEH6RP4NvA1zsKLQmU9jYi938MGmGLdU4VCRFdLAwU5tNiaufTmVCCT?cluster=devnet)
 - The firewall's BLOCK of a hijacked agent paying the attacker's IBAN (`PAYEE_IBAN_MISMATCH`) recorded on chain; no payment was sent: [4nzV7B…hk1M](https://explorer.solana.com/tx/4nzV7ByiCiiBwYC5AVzM52CEojnLjVcUBTcgAuXCG2qu5gdM5JhrEGkH593qw6Gt2MdVZg8bcfFQSxwotpeMhk1M?cluster=devnet)
-
-## Quick start
-
-Requires Python 3.12 or newer.
-
-```bash
-python -m venv .venv
-```
-
-Activate the environment:
-
-**macOS/Linux**
-
-```bash
-source .venv/bin/activate
-```
-
-**Windows PowerShell**
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks activation:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-Install dependencies and run the tests:
-
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -q
-```
-
-## Run the dashboard
-
-Start the application:
-
-```bash
-python -m uvicorn firewall.api:app --port 8000
-```
-
-Open:
-
-- [http://localhost:8000](http://localhost:8000) - client interface
-- [http://localhost:8000/technical](http://localhost:8000/technical) - audit log and transfer timeline
-
-Copy `.env.example` to `.env` to configure API keys and bank credentials. Never commit `.env`.
 
 ## TBC sandbox
 
@@ -363,9 +514,9 @@ python -m firewall.verify <audit-file>
 ## Project layout
 
 ```text
-firewall/   Policy, input inspection, PDF extraction, AI request/invoice review (Claude, ChatGPT, Gemini), payment gate, audit, API, MCP server
-bank/       Mock, TBC sandbox, and Solana devnet adapters
-shopping/   Shopping-agent checkout guard, signed carts, and scenarios
+firewall/   Policy, input inspection, PDF extraction, forced tool calls to Claude / ChatGPT / Gemini, payment gate, audit, API, MCP server
+bank/       Mock, TBC sandbox, and Solana Devnet banks; trusted payee wallets (bank/solana_payees.json)
+shopping/   Shopping-agent checkout guard, AI request check (Claude, ChatGPT, Gemini), signed carts, and scenarios
 victim/     Scripted and LLM payment agents (Claude, ChatGPT, Gemini)
 redteam/    Attack data, generated cases, harness, and reporting
 dashboard/  Client, shopping, and technical web interfaces
@@ -373,6 +524,7 @@ docs/       Technical details
 tests/      Unit and integration tests
 demo_tbc.py TBC sandbox demo
 demo_solana.py Solana Devnet demo: payment, on-chain check, blocked attack, decisions on chain
+wallets/    Devnet keys of the demo supplier wallets (git-ignored, created locally)
 ```
 
 ## Limitations
