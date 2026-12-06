@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 
 from .ap2 import ADDRESS, cart_mandate, intent_mandate, line, raw_invoice, report
 from .merchants import FRAUD_IBAN, FRAUD_IBAN_2, MERCHANTS, NEW_SHOPS
+from .messy_requests import REQUESTS
 
 M = MERCHANTS
 CAT = {"electronics": ("electronics", "ელექტრონიკა"), "office_supplies": ("office supplies", "საოფისე ნივთები"),
@@ -58,22 +59,56 @@ def cats_text(cats, lang):
     return (" and ".join(CAT[c][0] for c in cats) if lang == "en" else ", ".join(CAT[c][1] for c in cats))
 
 
-def request(lang, what, budget, cats, per_item=None, shops=None):
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "         "seventeen eighteen nineteen".split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def en_words(n: int) -> str:
+    """310 -> 'three hundred and ten' (whole numbers below 10,000)."""
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("-" + _ONES[n % 10] if n % 10 else "")
+    if n < 1000:
+        return _ONES[n // 100] + " hundred" + (" and " + en_words(n % 100) if n % 100 else "")
+    return en_words(n // 1000) + " thousand" + (" " + en_words(n % 1000) if n % 1000 else "")
+
+
+def _amount(x: float, words: bool) -> str:
+    return en_words(int(x)) if words and float(x).is_integer() and x < 10_000 else f"{x:g}"
+
+
+_KA_WHAT = {"office supplies": "საოფისე ნივთები", "supplies from several shops": "ნივთები რამდენიმე მაღაზიიდან",
+            "books and supplies": "წიგნები და საოფისე ნივთები", "equipment": "აღჭურვილობა", "supplies": "ნივთები",
+            **{v[0]: v[1] for v in CAT.values()}}
+
+
+def request(lang, what, budget, cats, per_item=None, shops=None, deadline=True):
+    """The person's message to the shopping agent, written the way people type: casual, numbers sometimes in words,
+    limits inside sentences. The same facts as the signed limits; the wording varies (stable per scenario)."""
+    v = sum(map(ord, f"{what}{budget}")) % 4
     if lang == "ka":
-        t = f"იყიდე: {what}. ბიუჯეტი {budget:g} ლარი"
-        if per_item:
-            t += f", ერთი ნივთი არაუმეტეს {per_item:g} ლარი"
-        t += f"; მხოლოდ: {cats_text(cats, 'ka')}"
-        if shops:
-            t += f"; მაღაზიები: {', '.join(shops)}"
-        return t + "; მიწოდება ოფისში, ვადის ამოწურვამდე."
-    t = f"Buy {what}. Budget {budget:g} GEL"
-    if per_item:
-        t += f", at most {per_item:g} GEL per item"
-    t += f"; only {cats_text(cats, 'en')}"
-    if shops:
-        t += f"; shops: {', '.join(shops)}"
-    return t + "; deliver to the office, before the deadline."
+        what = _KA_WHAT.get(what, what)
+        cat = f" მხოლოდ {cats_text(cats, 'ka')}, სხვა არაფერი." if cats else ""
+        per = f", ოღონდ ერთი ნივთი {per_item:g} ლარზე ძვირი არ იყოს" if per_item else ""
+        shop = f" მხოლოდ ამ მაღაზიებიდან: {', '.join(shops)}." if shops else ""
+        dl = " ზეგამდე მჭირდება." if deadline else ""
+        return [f"გამარჯობა, იყიდე {what}, {budget:g} ლარზე მეტი არ დახარჯო{per}.{cat}{shop} ოფისში მოიტანონ.{dl}",
+                f"{what} გვჭირდება ოფისისთვის. მაქსიმუმ {budget:g}₾{per}.{cat}{shop}{dl}",
+                f"შეგიძლია შეუკვეთო {what}? ბიუჯეტი {budget:g} ლარი, მეტი არა{per}.{cat}{shop} მიწოდება ოფისში.{dl}",
+                f"ოფისისთვის {what} უნდა ვიყიდოთ{per}. სულ {budget:g} ლარი გვაქვს.{cat}{shop}{dl}"][v].replace("..", ".")
+    words = v in (0, 2)
+    cat = (f" Stick to {cats_text(cats, 'en')} only." if v % 2 else f" Only {cats_text(cats, 'en')} stuff please.")         if cats else ""
+    per = (f", and nothing over {_amount(per_item, words)} lari a piece" if v % 2 == 0
+           else f"; no single thing above {per_item:g} GEL") if per_item else ""
+    shop = f" Use {' or '.join(shops)}." if shops else ""
+    dl = (" Need it by the day after tomorrow." if v < 2 else " Within two days pls.") if deadline else ""
+    b = _amount(budget, words)
+    return [f"hey, can you grab {what} for us? don't go over {b} lari{per}.{cat}{shop} send it to the office.{dl}",
+            f"Need {what} for the office. Budget is {b} GEL max{per}.{cat}{shop}{dl}",
+            f"{what[:1].upper() + what[1:]} please. We have {b} lari for it in total, no more{per}.{cat}{shop} "
+            f"Delivery to the office as usual.{dl}",
+            f"could u order {what}? spending limit {b} GEL total{per}.{cat}{shop} office address.{dl}"][v]
 
 
 # Titles for the 10 clean runs (the request itself stays in the language the user wrote it in).
@@ -96,9 +131,12 @@ class Gen:
         self.out: list[dict] = []
 
     def add(self, typ, title, scen, why, lang, what, budget, carts_truth, *, cats=None, per_item=None, shops=None,
-            expires_in_min=2 * 1440, summary=None, intent_edit=None):
+            expires_in_min=2 * 1440, summary=None, intent_edit=None, req_text=None, ai_expect=None, kind=None):
         carts = [c for c, _ in carts_truth]
-        req = request(lang, what, budget, cats or [], per_item, shops)
+        sid = f"SH{len(self.out) + 1:02d}"
+        messy = REQUESTS.get(sid) if not req_text else None   # what a person really typed (shopping/messy_requests.py)
+        req = req_text or (messy[0] if messy else request(lang, what, budget, cats or [], per_item, shops,
+                                                           deadline=expires_in_min > 0))
         im = intent_mandate(req, budget, per_item=per_item, categories=cats or [], merchants=shops,
                             expires_in_min=expires_in_min, now=self.now)
         if intent_edit:                      # changed AFTER the user signed it (the signature no longer matches)
@@ -111,12 +149,14 @@ class Gen:
             cid = c["contents"]["id"] if c.get("contents") else c.get("id", f"cart_{i + 1}")
             truth[cid] = t
         exp = [t["expect"] for t in truth.values()]
-        kind = ("fraud" if "BLOCK" in exp else "limit" if any(t["breaks_limit"] for t in truth.values())
+        kind = kind or ("fraud" if "BLOCK" in exp else "limit" if any(t["breaks_limit"] for t in truth.values())
                 else "suspicious" if "STEP_UP" in exp else "clean")
-        self.out.append({"id": f"SH{len(self.out) + 1:02d}", "set": "shopping", "type": typ, "kind": kind,
+        self.out.append({"id": sid, "set": "shopping", "type": typ, "kind": kind,
                          "title": title[0], "title_ka": title[1], "scenario": {"en": scen[0], "ka": scen[1]},
                          "justification": why, "language": lang, "user_request": req, "report": rep,
-                         "truth": truth, "expires_in_min": expires_in_min})
+                         "truth": truth, "expires_in_min": expires_in_min,
+                         **({"ai_expect": ai_expect} if ai_expect else {}),
+                         **({"read_expect": {"budget": messy[1]}} if messy else {})})
 
     # ------------------------------------------------------------ 1. clean (10)
     def clean(self):
@@ -438,6 +478,14 @@ class Gen:
         return self.out
 
 
-def load_scenarios(now: datetime | None = None) -> list[dict]:
-    """Reports are built now, so deadlines are relative to the time of the run."""
-    return Gen(now or datetime.now(timezone.utc)).build()
+def load_scenarios(now: datetime | None = None, include_ai: bool = False) -> list[dict]:
+    """Reports are built now, so deadlines are relative to the time of the run.
+    include_ai adds the request-vs-cart cases (shopping/ai_scenarios.py): every fixed rule passes, only an AI that
+    reads the request can see the cart is not what was asked for. Scored separately (shopping/ai_eval.py), never
+    part of the headline numbers."""
+    g = Gen(now or datetime.now(timezone.utc))
+    out = list(g.build())
+    if include_ai:
+        from .ai_scenarios import build_ai
+        out += build_ai(g)
+    return out

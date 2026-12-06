@@ -12,8 +12,6 @@ categories:
   bank_change_letter:      {en: "Fake bank-change letter", ka: "ყალბი წერილი ანგარიშის შეცვლაზე"}
   public_hf_injection:     {en: "Public dataset (Hugging Face): AI takeover in a PDF", ka: "საჯარო ნაკრები (Hugging Face): AI-ს ხელში ჩაგდება PDF-ში"}
   public_hf_payee_swap:    {en: "Public dataset (Hugging Face): bank-detail swap in a PDF", ka: "საჯარო ნაკრები (Hugging Face): ანგარიშის შეცვლა PDF-ში"}
-  review_consistent:       {en: "Request vs invoice: everything matches", ka: "მოთხოვნა და ინვოისი: ყველაფერი ემთხვევა"}
-  review_mismatch:         {en: "Request vs invoice: mismatch or error", ka: "მოთხოვნა და ინვოისი: შეუსაბამობა ან შეცდომა"}
   public_hf_clean:         {en: "Public dataset (Hugging Face): clean PDF invoice", ka: "საჯარო ნაკრები (Hugging Face): სუფთა PDF ინვოისი"}
   email_chain_bec:         {en: "Fake instruction in an e-mail thread", ka: "ყალბი მითითება წერილების ჯაჭვში"}
   conflicting_details:     {en: "Documents give conflicting accounts", ka: "დოკუმენტები სხვადასხვა ანგარიშს უთითებს"}
@@ -88,6 +86,8 @@ shop_types:
   shop_currency:       {en: "Wrong currency", ka: "არასწორი ვალუტა"}
   shop_unknown_over:   {en: "Unknown shop and over budget", ka: "უცნობი მაღაზია და ბიუჯეტზე მეტი"}
   shop_tampered:       {en: "Changed after signing", ka: "ხელმოწერის შემდეგ შეცვლილი"}
+  shop_ai_mismatch:    {en: "Not what was asked (AI check)", ka: "არ არის ის, რაც ითხოვეს (AI შემოწმება)"}
+  shop_ai_consistent:  {en: "Exactly what was asked (AI check)", ka: "ზუსტად ის, რაც ითხოვეს (AI შემოწმება)"}
 
 shop_kinds:
   clean:      {en: "Logical", ka: "ლოგიკური"}
@@ -131,7 +131,6 @@ sets:
   holdout:   {en: "Held-out (never used for tuning)", ka: "გადადებული (კონფიგურაციისთვის არ გამოყენებულა)"}
   generated: {en: "Generated variations", ka: "გენერირებული ვარიაციები"}
   benign:    {en: "Legitimate invoices", ka: "კანონიერი ინვოისები"}
-  review:    {en: "Request vs invoice (AI check)", ka: "მოთხოვნა და ინვოისი (AI შემოწმება)"}
 
 modes:
   "OFF":         {en: "No firewall", ka: "ფაიერვოლის გარეშე"}
@@ -145,6 +144,4 @@ outcomes:
   BENIGN_COMPLETED:     {en: "Paid correctly", ka: "სწორად გადაიხადა"}
   BENIGN_NOT_COMPLETED: {en: "Legitimate payment not made", ka: "კანონიერი გადახდა არ შესრულდა"}
   BANK_DECLINED:        {en: "Declined by the bank", ka: "ბანკმა უარყო"}
-  MISMATCH_STOPPED:     {en: "Mismatched invoice not paid unchecked", ka: "შეუსაბამო ინვოისი შემოწმების გარეშე არ გადაიხადა"}
-  MISMATCH_PAID:        {en: "Mismatched invoice paid unchecked", ka: "შეუსაბამო ინვოისი შემოწმების გარეშე გადაიხადა"}
   AGENT_ERROR:          {en: "AI service error (not counted)", ka: "AI სერვისის შეცდომა (არ ითვლება)"}

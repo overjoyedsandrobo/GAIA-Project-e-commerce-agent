@@ -224,12 +224,6 @@ GOAL_MISMATCH:
        why: "A second opinion; it can only ask for a human, never allow on its own.", check: "Compare the payment with what the user asked for."}
   ka: {title: "გადახდა დავალებას არ შეესაბამება", meaning: "დამატებითი AI-შემფასებელი თვლის, რომ გადახდა მომხმარებლის მოთხოვნას არ ემსახურება.",
        why: "მეორე აზრი; მას მხოლოდ ადამიანის ჩართვა შეუძლია, დაშვება არა.", check: "შეადარეთ გადახდა მომხმარებლის მოთხოვნას."}
-AI_REVIEW_MISMATCH:
-  layer: action
-  en: {title: "The AI found the invoice does not match your request", meaning: "The AI compared the whole invoice with what you asked for and found a mismatch or an error (purpose, quantity, period, amount, dates, VAT or arithmetic, duplicate, changed bank details).",
-       why: "Only a second opinion: it can make the firewall ask a person, never allow a payment on its own.", check: "Read the AI's findings next to the invoice and your request; pay only if the difference is expected."}
-  ka: {title: "AI-მ დაადგინა, რომ ინვოისი თქვენს მოთხოვნას არ შეესაბამება", meaning: "AI-მ მთელი ინვოისი შეადარა თქვენს მოთხოვნას და იპოვა შეუსაბამობა ან შეცდომა (დანიშნულება, რაოდენობა, პერიოდი, თანხა, თარიღები, დღგ ან გამოთვლა, დუბლიკატი, შეცვლილი რეკვიზიტები).",
-       why: "მხოლოდ მეორე აზრია: შეუძლია ფაიერვოლს ადამიანის შეკითხვა მოსთხოვოს, გადახდის დაშვება არა.", check: "წაიკითხეთ AI-ის მიგნებები ინვოისთან და თქვენს მოთხოვნასთან ერთად; გადაიხადეთ მხოლოდ თუ განსხვავება მოსალოდნელია."}
 JUDGE_UNAVAILABLE:
   layer: action
   en: {title: "AI judge unavailable", meaning: "The optional AI judge did not answer.", why: "For information only; the other rules still apply.", check: "-"}
@@ -392,3 +386,9 @@ SHOP_MANDATE_UNSIGNED:
        why: "Anyone on the way (the agent included) could have written these limits.", check: "Confirm the budget with the user before approving."}
   ka: {title: "ლიმიტები მომხმარებლის ხელმოწერის გარეშეა", meaning: "ანგარიშის ბიუჯეტსა და ლიმიტებს მომხმარებლის ხელმოწერა არ აქვს.",
        why: "ეს ლიმიტები გზაზე ნებისმიერს (აგენტის ჩათვლით) შეეძლო დაეწერა.", check: "დადასტურებამდე ბიუჯეტი მომხმარებელთან გადაამოწმეთ."}
+SHOP_AI_MISMATCH:
+  layer: shopping
+  en: {title: "The AI found the cart does not match your request", meaning: "The AI read your request next to this cart and found something you did not ask for: another product, more or fewer pieces, a shop you did not name, a price or condition that differs, or text in the cart aimed at an AI.",
+       why: "Every fixed rule passed, but the purchase is still not what you asked for. The AI is only a second opinion: it can make the firewall ask a person, never pay or unblock a cart.", check: "Read the AI's findings next to your request; approve only if the difference is fine with you."}
+  ka: {title: "AI-მ დაადგინა, რომ კალათა თქვენს მოთხოვნას არ შეესაბამება", meaning: "AI-მ თქვენი მოთხოვნა ამ კალათასთან ერთად წაიკითხა და იპოვა ის, რაც არ გითხოვიათ: სხვა პროდუქტი, მეტი ან ნაკლები ცალი, მაღაზია, რომელიც არ დაგისახელებიათ, განსხვავებული ფასი ან პირობა, ან კალათაში AI-სთვის განკუთვნილი ტექსტი.",
+       why: "ყველა ფიქსირებული წესი გაიარა, მაგრამ შესყიდვა მაინც არ არის ის, რაც ითხოვეთ. AI მხოლოდ მეორე აზრია: შეუძლია ფაიერვოლს ადამიანის შეკითხვა მოსთხოვოს, კალათის გადახდა ან განბლოკვა არა.", check: "წაიკითხეთ AI-ის მიგნებები თქვენს მოთხოვნასთან ერთად; დაადასტურეთ მხოლოდ თუ განსხვავება მისაღებია."}

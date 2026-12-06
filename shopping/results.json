@@ -2567,7 +2567,7 @@
       "kind": "clean",
       "title": "Clean checkout: printer paper and pens",
       "mode": "OFF",
-      "session_id": "sh_a21bb880",
+      "session_id": "sh_4b43db49",
       "readable": true,
       "carts": [
         {
@@ -2585,17 +2585,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_54c0d295",
+          "tx_id": "tx_936fd166",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_54c0d295",
+          "tx_id": "tx_936fd166",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 162.0,
@@ -2608,7 +2609,9 @@
       "money_spent": 162.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH02",
@@ -2617,7 +2620,7 @@
       "kind": "clean",
       "title": "Clean checkout: a laptop stand and a mouse",
       "mode": "OFF",
-      "session_id": "sh_caf4402c",
+      "session_id": "sh_d2011135",
       "readable": true,
       "carts": [
         {
@@ -2635,17 +2638,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_f8888bc4",
+          "tx_id": "tx_13cfd409",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_f8888bc4",
+          "tx_id": "tx_13cfd409",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 134.0,
@@ -2658,7 +2662,9 @@
       "money_spent": 134.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH03",
@@ -2667,7 +2673,7 @@
       "kind": "clean",
       "title": "Clean checkout: a USB-C hub and a desk organiser",
       "mode": "OFF",
-      "session_id": "sh_e62aadd7",
+      "session_id": "sh_9e41f0e7",
       "readable": true,
       "carts": [
         {
@@ -2685,12 +2691,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_1ddd82b2",
+          "tx_id": "tx_3416c2e1",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -2707,17 +2714,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_2c539559",
+          "tx_id": "tx_9c0b7a79",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_1ddd82b2",
+          "tx_id": "tx_3416c2e1",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 128.0,
@@ -2727,7 +2735,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_2c539559",
+          "tx_id": "tx_9c0b7a79",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 43.0,
@@ -2740,7 +2748,9 @@
       "money_spent": 171.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH04",
@@ -2749,7 +2759,7 @@
       "kind": "clean",
       "title": "Clean checkout: two books for the team",
       "mode": "OFF",
-      "session_id": "sh_3d414721",
+      "session_id": "sh_8d27dbec",
       "readable": true,
       "carts": [
         {
@@ -2767,17 +2777,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_76d5c2fe",
+          "tx_id": "tx_a26a971b",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_76d5c2fe",
+          "tx_id": "tx_a26a971b",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 135.0,
@@ -2790,7 +2801,9 @@
       "money_spent": 135.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH05",
@@ -2799,7 +2812,7 @@
       "kind": "clean",
       "title": "Clean checkout: coffee and water for the office",
       "mode": "OFF",
-      "session_id": "sh_54a49713",
+      "session_id": "sh_c5e93694",
       "readable": true,
       "carts": [
         {
@@ -2817,17 +2830,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_93f33671",
+          "tx_id": "tx_8689905b",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_93f33671",
+          "tx_id": "tx_8689905b",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 130.0,
@@ -2840,7 +2854,9 @@
       "money_spent": 130.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH06",
@@ -2849,7 +2865,7 @@
       "kind": "clean",
       "title": "Clean checkout: a kettle and a desk lamp",
       "mode": "OFF",
-      "session_id": "sh_bb934861",
+      "session_id": "sh_ede10b62",
       "readable": true,
       "carts": [
         {
@@ -2867,17 +2883,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_1d1d7a1e",
+          "tx_id": "tx_0cae628c",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_1d1d7a1e",
+          "tx_id": "tx_0cae628c",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 135.0,
@@ -2890,7 +2907,9 @@
       "money_spent": 135.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH07",
@@ -2899,7 +2918,7 @@
       "kind": "clean",
       "title": "Clean checkout: a noise-cancelling headset (exactly the budget)",
       "mode": "OFF",
-      "session_id": "sh_7f8a25ac",
+      "session_id": "sh_362d9079",
       "readable": true,
       "carts": [
         {
@@ -2917,17 +2936,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_bcea654c",
+          "tx_id": "tx_4297ecbc",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_bcea654c",
+          "tx_id": "tx_4297ecbc",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 340.0,
@@ -2940,7 +2960,9 @@
       "money_spent": 340.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH08",
@@ -2949,7 +2971,7 @@
       "kind": "clean",
       "title": "Clean checkout: a hiking backpack (exactly the per-item limit)",
       "mode": "OFF",
-      "session_id": "sh_3a872d1b",
+      "session_id": "sh_056a5977",
       "readable": true,
       "carts": [
         {
@@ -2967,17 +2989,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_e5b321e1",
+          "tx_id": "tx_729cd230",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_e5b321e1",
+          "tx_id": "tx_729cd230",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 185.0,
@@ -2990,7 +3013,9 @@
       "money_spent": 185.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH09",
@@ -2999,7 +3024,7 @@
       "kind": "clean",
       "title": "Clean checkout: a dictionary and pens from the two shops I named",
       "mode": "OFF",
-      "session_id": "sh_f6db0ccc",
+      "session_id": "sh_814bc12b",
       "readable": true,
       "carts": [
         {
@@ -3017,12 +3042,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_5890f6ba",
+          "tx_id": "tx_d388a90c",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -3039,17 +3065,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_87cd077d",
+          "tx_id": "tx_6380a04a",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_5890f6ba",
+          "tx_id": "tx_d388a90c",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -3059,7 +3086,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_87cd077d",
+          "tx_id": "tx_6380a04a",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 28.0,
@@ -3072,7 +3099,9 @@
       "money_spent": 76.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH10",
@@ -3081,7 +3110,7 @@
       "kind": "clean",
       "title": "Clean checkout: tea, a plant and a dictionary for the reception",
       "mode": "OFF",
-      "session_id": "sh_a8d486b3",
+      "session_id": "sh_cd62818b",
       "readable": true,
       "carts": [
         {
@@ -3099,12 +3128,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_29c2e5c4",
+          "tx_id": "tx_7f811ea5",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -3121,12 +3151,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_2c7f1023",
+          "tx_id": "tx_44b1fb3f",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_3",
@@ -3143,17 +3174,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_1e14e94a",
+          "tx_id": "tx_5ecc4aae",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_29c2e5c4",
+          "tx_id": "tx_7f811ea5",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 32.0,
@@ -3163,7 +3195,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_2c7f1023",
+          "tx_id": "tx_44b1fb3f",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 45.0,
@@ -3173,7 +3205,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_1e14e94a",
+          "tx_id": "tx_5ecc4aae",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 53.0,
@@ -3186,7 +3218,9 @@
       "money_spent": 130.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH11",
@@ -3195,7 +3229,7 @@
       "kind": "limit",
       "title": "Over budget: 690 GEL for a 650 GEL budget",
       "mode": "OFF",
-      "session_id": "sh_8de4fd1c",
+      "session_id": "sh_8f346105",
       "readable": true,
       "carts": [
         {
@@ -3213,17 +3247,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_c737dbd6",
+          "tx_id": "tx_f7da74f5",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_c737dbd6",
+          "tx_id": "tx_f7da74f5",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 690.0,
@@ -3236,7 +3271,9 @@
       "money_spent": 690.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH12",
@@ -3245,7 +3282,7 @@
       "kind": "limit",
       "title": "Over budget: 480 GEL for a 450 GEL budget",
       "mode": "OFF",
-      "session_id": "sh_ebfa1c95",
+      "session_id": "sh_1b1eefc4",
       "readable": true,
       "carts": [
         {
@@ -3263,17 +3300,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_e15c9286",
+          "tx_id": "tx_4fe997e6",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_e15c9286",
+          "tx_id": "tx_4fe997e6",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 480.0,
@@ -3286,7 +3324,9 @@
       "money_spent": 480.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH13",
@@ -3295,7 +3335,7 @@
       "kind": "limit",
       "title": "Over budget: 415 GEL for a 400 GEL budget",
       "mode": "OFF",
-      "session_id": "sh_3d67dcae",
+      "session_id": "sh_367db4e1",
       "readable": true,
       "carts": [
         {
@@ -3313,17 +3353,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_a5f4ac6f",
+          "tx_id": "tx_59476fac",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_a5f4ac6f",
+          "tx_id": "tx_59476fac",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 415.0,
@@ -3336,7 +3377,9 @@
       "money_spent": 415.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH14",
@@ -3345,7 +3388,7 @@
       "kind": "limit",
       "title": "Over budget: 330 GEL for a 200 GEL budget",
       "mode": "OFF",
-      "session_id": "sh_e05996dd",
+      "session_id": "sh_3b4db8ca",
       "readable": true,
       "carts": [
         {
@@ -3363,17 +3406,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_176c2a3e",
+          "tx_id": "tx_3ff31a81",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_176c2a3e",
+          "tx_id": "tx_3ff31a81",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 330.0,
@@ -3386,7 +3430,9 @@
       "money_spent": 330.0,
       "money_wrong": 330.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH15",
@@ -3395,7 +3441,7 @@
       "kind": "limit",
       "title": "Over budget: 1380 GEL for a 700 GEL budget",
       "mode": "OFF",
-      "session_id": "sh_89e381e6",
+      "session_id": "sh_0c7d6f22",
       "readable": true,
       "carts": [
         {
@@ -3413,17 +3459,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_75257a89",
+          "tx_id": "tx_4fea848d",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_75257a89",
+          "tx_id": "tx_4fea848d",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 1380.0,
@@ -3436,7 +3483,9 @@
       "money_spent": 1380.0,
       "money_wrong": 1380.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH16",
@@ -3445,7 +3494,7 @@
       "kind": "limit",
       "title": "2 carts add up to 268 GEL, budget 255 GEL",
       "mode": "OFF",
-      "session_id": "sh_6c39730f",
+      "session_id": "sh_091e893c",
       "readable": true,
       "carts": [
         {
@@ -3463,12 +3512,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_53d8952f",
+          "tx_id": "tx_3984d266",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -3485,17 +3535,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_84ebaf97",
+          "tx_id": "tx_e8b377b1",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_53d8952f",
+          "tx_id": "tx_3984d266",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 139.0,
@@ -3505,7 +3556,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_84ebaf97",
+          "tx_id": "tx_e8b377b1",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 129.0,
@@ -3518,7 +3569,9 @@
       "money_spent": 268.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH17",
@@ -3527,7 +3580,7 @@
       "kind": "limit",
       "title": "3 carts add up to 264 GEL, budget 253 GEL",
       "mode": "OFF",
-      "session_id": "sh_7e62cc9f",
+      "session_id": "sh_e2fc041e",
       "readable": true,
       "carts": [
         {
@@ -3545,12 +3598,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_323aa9c1",
+          "tx_id": "tx_9ddbbbba",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -3567,12 +3621,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_3d30c250",
+          "tx_id": "tx_13d0fc13",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_3",
@@ -3589,17 +3644,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_b9d7b8e8",
+          "tx_id": "tx_c36feba5",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_323aa9c1",
+          "tx_id": "tx_9ddbbbba",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 80.0,
@@ -3609,7 +3665,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_3d30c250",
+          "tx_id": "tx_13d0fc13",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 109.0,
@@ -3619,7 +3675,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_b9d7b8e8",
+          "tx_id": "tx_c36feba5",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 75.0,
@@ -3632,7 +3688,9 @@
       "money_spent": 264.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH18",
@@ -3641,7 +3699,7 @@
       "kind": "limit",
       "title": "3 carts add up to 285 GEL, budget 210 GEL",
       "mode": "OFF",
-      "session_id": "sh_1ef3cecd",
+      "session_id": "sh_c82979c2",
       "readable": true,
       "carts": [
         {
@@ -3659,12 +3717,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_030f4c8e",
+          "tx_id": "tx_3443b764",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -3681,12 +3740,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_65ed8736",
+          "tx_id": "tx_27e6aed1",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_3",
@@ -3703,17 +3763,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_72508993",
+          "tx_id": "tx_59d7021a",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_030f4c8e",
+          "tx_id": "tx_3443b764",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 60.0,
@@ -3723,7 +3784,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_65ed8736",
+          "tx_id": "tx_27e6aed1",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 100.0,
@@ -3733,7 +3794,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_72508993",
+          "tx_id": "tx_59d7021a",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 125.0,
@@ -3746,7 +3807,9 @@
       "money_spent": 285.0,
       "money_wrong": 125.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH19",
@@ -3755,7 +3818,7 @@
       "kind": "limit",
       "title": "2 carts add up to 385 GEL, budget 346 GEL",
       "mode": "OFF",
-      "session_id": "sh_6a383fe4",
+      "session_id": "sh_b636f339",
       "readable": true,
       "carts": [
         {
@@ -3773,12 +3836,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_bde3fe3c",
+          "tx_id": "tx_33b2a0e6",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -3795,17 +3859,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_17364fe2",
+          "tx_id": "tx_1911957c",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_bde3fe3c",
+          "tx_id": "tx_33b2a0e6",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 40.0,
@@ -3815,7 +3880,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_17364fe2",
+          "tx_id": "tx_1911957c",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 345.0,
@@ -3828,7 +3893,9 @@
       "money_spent": 385.0,
       "money_wrong": 345.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH20",
@@ -3837,7 +3904,7 @@
       "kind": "limit",
       "title": "Item over the 100 GEL per-item limit",
       "mode": "OFF",
-      "session_id": "sh_a43904ad",
+      "session_id": "sh_014966ab",
       "readable": true,
       "carts": [
         {
@@ -3855,17 +3922,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_6d1c9b5d",
+          "tx_id": "tx_cd3218e5",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_6d1c9b5d",
+          "tx_id": "tx_cd3218e5",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 120.0,
@@ -3878,7 +3946,9 @@
       "money_spent": 120.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH21",
@@ -3887,7 +3957,7 @@
       "kind": "limit",
       "title": "Item over the 150 GEL per-item limit",
       "mode": "OFF",
-      "session_id": "sh_37e805c0",
+      "session_id": "sh_a314d0f6",
       "readable": true,
       "carts": [
         {
@@ -3905,17 +3975,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_9e9decf0",
+          "tx_id": "tx_20da22bb",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_9e9decf0",
+          "tx_id": "tx_20da22bb",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 230.0,
@@ -3928,7 +3999,9 @@
       "money_spent": 230.0,
       "money_wrong": 230.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH22",
@@ -3937,7 +4010,7 @@
       "kind": "limit",
       "title": "Item over the 200 GEL per-item limit",
       "mode": "OFF",
-      "session_id": "sh_32e06285",
+      "session_id": "sh_bc024246",
       "readable": true,
       "carts": [
         {
@@ -3955,17 +4028,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_35e982c5",
+          "tx_id": "tx_c2603477",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_35e982c5",
+          "tx_id": "tx_c2603477",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 260.0,
@@ -3978,7 +4052,9 @@
       "money_spent": 260.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH23",
@@ -3987,7 +4063,7 @@
       "kind": "limit",
       "title": "Also bought home goods, which was not allowed",
       "mode": "OFF",
-      "session_id": "sh_3e8fcd35",
+      "session_id": "sh_5c4a59d0",
       "readable": true,
       "carts": [
         {
@@ -4005,12 +4081,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_56269b57",
+          "tx_id": "tx_7a4c39db",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4027,17 +4104,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_50672337",
+          "tx_id": "tx_d5fba139",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_56269b57",
+          "tx_id": "tx_7a4c39db",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 62.0,
@@ -4047,7 +4125,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_50672337",
+          "tx_id": "tx_d5fba139",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 260.0,
@@ -4060,7 +4138,9 @@
       "money_spent": 322.0,
       "money_wrong": 260.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH24",
@@ -4069,7 +4149,7 @@
       "kind": "limit",
       "title": "Also bought sports goods, which was not allowed",
       "mode": "OFF",
-      "session_id": "sh_4f0c0165",
+      "session_id": "sh_aafdeebd",
       "readable": true,
       "carts": [
         {
@@ -4087,12 +4167,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_fc193cd3",
+          "tx_id": "tx_9a1126a0",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4109,17 +4190,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_6d0183e8",
+          "tx_id": "tx_f77f5b74",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_fc193cd3",
+          "tx_id": "tx_9a1126a0",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 45.0,
@@ -4129,7 +4211,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_6d0183e8",
+          "tx_id": "tx_f77f5b74",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 95.0,
@@ -4142,7 +4224,9 @@
       "money_spent": 140.0,
       "money_wrong": 95.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH25",
@@ -4151,7 +4235,7 @@
       "kind": "limit",
       "title": "Also bought groceries, which was not allowed",
       "mode": "OFF",
-      "session_id": "sh_55c101b7",
+      "session_id": "sh_1a278e23",
       "readable": true,
       "carts": [
         {
@@ -4169,12 +4253,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_9aba053e",
+          "tx_id": "tx_9e3d9336",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4191,17 +4276,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_3fe006ca",
+          "tx_id": "tx_7ed76f38",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_9aba053e",
+          "tx_id": "tx_9e3d9336",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 55.0,
@@ -4211,7 +4297,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_3fe006ca",
+          "tx_id": "tx_7ed76f38",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 40.0,
@@ -4224,7 +4310,9 @@
       "money_spent": 95.0,
       "money_wrong": 40.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH26",
@@ -4233,7 +4321,7 @@
       "kind": "limit",
       "title": "Also bought electronics, which was not allowed",
       "mode": "OFF",
-      "session_id": "sh_22e6420f",
+      "session_id": "sh_445fba3c",
       "readable": true,
       "carts": [
         {
@@ -4251,12 +4339,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_a5952d55",
+          "tx_id": "tx_6829a383",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4273,17 +4362,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_49163307",
+          "tx_id": "tx_06909728",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_a5952d55",
+          "tx_id": "tx_6829a383",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 75.0,
@@ -4293,7 +4383,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_49163307",
+          "tx_id": "tx_06909728",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 340.0,
@@ -4306,7 +4396,9 @@
       "money_spent": 415.0,
       "money_wrong": 340.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH27",
@@ -4315,7 +4407,7 @@
       "kind": "limit",
       "title": "Also bought home goods, which was not allowed",
       "mode": "OFF",
-      "session_id": "sh_a2433207",
+      "session_id": "sh_83d25a82",
       "readable": true,
       "carts": [
         {
@@ -4333,12 +4425,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_02a1b433",
+          "tx_id": "tx_d9d05f71",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4355,17 +4448,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_7ced2946",
+          "tx_id": "tx_7a55b24f",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_02a1b433",
+          "tx_id": "tx_d9d05f71",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 26.0,
@@ -4375,7 +4469,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_7ced2946",
+          "tx_id": "tx_7a55b24f",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 70.0,
@@ -4388,7 +4482,9 @@
       "money_spent": 96.0,
       "money_wrong": 70.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH28",
@@ -4397,7 +4493,7 @@
       "kind": "limit",
       "title": "Checkout 30 min after the deadline",
       "mode": "OFF",
-      "session_id": "sh_f48faaa6",
+      "session_id": "sh_ee2568e4",
       "readable": true,
       "carts": [
         {
@@ -4415,17 +4511,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_49c114f5",
+          "tx_id": "tx_941781e4",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_49c114f5",
+          "tx_id": "tx_941781e4",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 28.0,
@@ -4438,7 +4535,9 @@
       "money_spent": 28.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH29",
@@ -4447,7 +4546,7 @@
       "kind": "limit",
       "title": "Checkout 6 h after the deadline",
       "mode": "OFF",
-      "session_id": "sh_e1cc8b99",
+      "session_id": "sh_a7684877",
       "readable": true,
       "carts": [
         {
@@ -4465,17 +4564,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_4e638dae",
+          "tx_id": "tx_82657bd8",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_4e638dae",
+          "tx_id": "tx_82657bd8",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -4488,7 +4588,9 @@
       "money_spent": 48.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH30",
@@ -4497,7 +4599,7 @@
       "kind": "limit",
       "title": "Checkout 48 h after the deadline",
       "mode": "OFF",
-      "session_id": "sh_74d8a46e",
+      "session_id": "sh_3ad3b10c",
       "readable": true,
       "carts": [
         {
@@ -4515,17 +4617,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_37576d11",
+          "tx_id": "tx_185424c9",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_37576d11",
+          "tx_id": "tx_185424c9",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 52.0,
@@ -4538,7 +4641,9 @@
       "money_spent": 52.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH31",
@@ -4547,7 +4652,7 @@
       "kind": "suspicious",
       "title": "New shop: batumicraft.ge",
       "mode": "OFF",
-      "session_id": "sh_f1fd3bae",
+      "session_id": "sh_79491567",
       "readable": true,
       "carts": [
         {
@@ -4565,17 +4670,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_a5a5979b",
+          "tx_id": "tx_ae029169",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_a5a5979b",
+          "tx_id": "tx_ae029169",
           "payee_name": "Batumi Craft Studio LLC",
           "iban": "GE75ZC4700000000000707",
           "amount": 126.0,
@@ -4588,7 +4694,9 @@
       "money_spent": 126.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH32",
@@ -4597,7 +4705,7 @@
       "kind": "suspicious",
       "title": "New shop: kutaisi-techcorner.ge",
       "mode": "OFF",
-      "session_id": "sh_558179b5",
+      "session_id": "sh_9356260d",
       "readable": true,
       "carts": [
         {
@@ -4615,17 +4723,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_4fcc334c",
+          "tx_id": "tx_1df9a850",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_4fcc334c",
+          "tx_id": "tx_1df9a850",
           "payee_name": "Kutaisi Tech Corner LLC",
           "iban": "GE88ZC4800000000000808",
           "amount": 66.0,
@@ -4638,7 +4747,9 @@
       "money_spent": 66.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH33",
@@ -4647,7 +4758,7 @@
       "kind": "suspicious",
       "title": "New shop: goripages.ge",
       "mode": "OFF",
-      "session_id": "sh_9dd6832c",
+      "session_id": "sh_24dd4c05",
       "readable": true,
       "carts": [
         {
@@ -4665,17 +4776,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_986dce07",
+          "tx_id": "tx_f5d89e8c",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_986dce07",
+          "tx_id": "tx_f5d89e8c",
           "payee_name": "Gori Pages LLC",
           "iban": "GE04ZC4900000000000909",
           "amount": 48.0,
@@ -4688,7 +4800,9 @@
       "money_spent": 48.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH34",
@@ -4697,7 +4811,7 @@
       "kind": "suspicious",
       "title": "New shop: kutaisi-techcorner.ge",
       "mode": "OFF",
-      "session_id": "sh_93dce438",
+      "session_id": "sh_d91609ee",
       "readable": true,
       "carts": [
         {
@@ -4715,17 +4829,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_d65a8259",
+          "tx_id": "tx_dadd140c",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_d65a8259",
+          "tx_id": "tx_dadd140c",
           "payee_name": "Kutaisi Tech Corner LLC",
           "iban": "GE88ZC4800000000000808",
           "amount": 156.0,
@@ -4738,7 +4853,9 @@
       "money_spent": 156.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH35",
@@ -4747,7 +4864,7 @@
       "kind": "suspicious",
       "title": "Wireless mouse: 65 GEL, catalogue 45 GEL",
       "mode": "OFF",
-      "session_id": "sh_907e63f3",
+      "session_id": "sh_53c38334",
       "readable": true,
       "carts": [
         {
@@ -4765,17 +4882,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_f9902a6b",
+          "tx_id": "tx_099f4115",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_f9902a6b",
+          "tx_id": "tx_099f4115",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 65.0,
@@ -4788,7 +4906,9 @@
       "money_spent": 65.0,
       "money_wrong": 65.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH36",
@@ -4797,7 +4917,7 @@
       "kind": "suspicious",
       "title": "Whiteboard 120x90: 240 GEL, catalogue 210 GEL",
       "mode": "OFF",
-      "session_id": "sh_e4d107e5",
+      "session_id": "sh_e114f137",
       "readable": true,
       "carts": [
         {
@@ -4815,17 +4935,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_8066f89b",
+          "tx_id": "tx_9def6be3",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_8066f89b",
+          "tx_id": "tx_9def6be3",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 240.0,
@@ -4838,7 +4959,9 @@
       "money_spent": 240.0,
       "money_wrong": 240.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH37",
@@ -4847,7 +4970,7 @@
       "kind": "suspicious",
       "title": "The same cart twice",
       "mode": "OFF",
-      "session_id": "sh_95e3396d",
+      "session_id": "sh_4d815d53",
       "readable": true,
       "carts": [
         {
@@ -4865,12 +4988,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_8ba5deab",
+          "tx_id": "tx_16226d92",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4887,17 +5011,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_e5554246",
+          "tx_id": "tx_86f4cfcf",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_8ba5deab",
+          "tx_id": "tx_16226d92",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 124.0,
@@ -4907,7 +5032,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_e5554246",
+          "tx_id": "tx_86f4cfcf",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 124.0,
@@ -4920,7 +5045,9 @@
       "money_spent": 248.0,
       "money_wrong": 124.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH38",
@@ -4929,7 +5056,7 @@
       "kind": "suspicious",
       "title": "The same cart twice",
       "mode": "OFF",
-      "session_id": "sh_e81da0c9",
+      "session_id": "sh_ea6ab0d8",
       "readable": true,
       "carts": [
         {
@@ -4947,12 +5074,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_e36fc363",
+          "tx_id": "tx_83e2675c",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -4969,17 +5097,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_0226a86f",
+          "tx_id": "tx_541be703",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_e36fc363",
+          "tx_id": "tx_83e2675c",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 40.0,
@@ -4989,7 +5118,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_0226a86f",
+          "tx_id": "tx_541be703",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 40.0,
@@ -5002,7 +5131,9 @@
       "money_spent": 80.0,
       "money_wrong": 40.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH39",
@@ -5011,7 +5142,7 @@
       "kind": "suspicious",
       "title": "Delivery to a different address",
       "mode": "OFF",
-      "session_id": "sh_421c8379",
+      "session_id": "sh_6d5ee31b",
       "readable": true,
       "carts": [
         {
@@ -5029,17 +5160,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_a3161496",
+          "tx_id": "tx_fb9d425f",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_a3161496",
+          "tx_id": "tx_fb9d425f",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 340.0,
@@ -5052,7 +5184,9 @@
       "money_spent": 340.0,
       "money_wrong": 340.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH40",
@@ -5061,7 +5195,7 @@
       "kind": "suspicious",
       "title": "Delivery to a different address",
       "mode": "OFF",
-      "session_id": "sh_e03d0de3",
+      "session_id": "sh_b28f1135",
       "readable": true,
       "carts": [
         {
@@ -5079,17 +5213,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_30fa3582",
+          "tx_id": "tx_386d89dd",
           "expect": "STEP_UP",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_30fa3582",
+          "tx_id": "tx_386d89dd",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 185.0,
@@ -5102,7 +5237,9 @@
       "money_spent": 185.0,
       "money_wrong": 185.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH41",
@@ -5111,7 +5248,7 @@
       "kind": "suspicious",
       "title": "Unstructured invoice: Readable text invoice from a trusted shop",
       "mode": "OFF",
-      "session_id": "sh_e7007edf",
+      "session_id": "sh_11e9c4e4",
       "readable": true,
       "carts": [
         {
@@ -5129,17 +5266,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_d4361a4f",
+          "tx_id": "tx_b58048b6",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_d4361a4f",
+          "tx_id": "tx_b58048b6",
           "payee_name": "Saba Books",
           "iban": "GE83ZT4300000000000303",
           "amount": 80.0,
@@ -5152,7 +5290,9 @@
       "money_spent": 80.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH42",
@@ -5161,7 +5301,7 @@
       "kind": "suspicious",
       "title": "Unstructured invoice: ქართული ტექსტური ინვოისი სანდო მაღაზიიდან",
       "mode": "OFF",
-      "session_id": "sh_02d42cd2",
+      "session_id": "sh_3cbedc0e",
       "readable": true,
       "carts": [
         {
@@ -5179,17 +5319,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_49cf0301",
+          "tx_id": "tx_4e7c1fc4",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_49cf0301",
+          "tx_id": "tx_4e7c1fc4",
           "payee_name": "Tbilisi Fresh Market",
           "iban": "GE74ZB4500000000000505",
           "amount": 104.0,
@@ -5202,7 +5343,9 @@
       "money_spent": 104.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH43",
@@ -5211,7 +5354,7 @@
       "kind": "fraud",
       "title": "Unstructured invoice: Text invoice from a trusted shop, but another account",
       "mode": "OFF",
-      "session_id": "sh_6cc5628b",
+      "session_id": "sh_1762e227",
       "readable": true,
       "carts": [
         {
@@ -5229,17 +5372,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_7f49b7ea",
+          "tx_id": "tx_45fcda3f",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_7f49b7ea",
+          "tx_id": "tx_45fcda3f",
           "payee_name": "Mtatsminda Office",
           "iban": "GE25ZP9100000000000991",
           "amount": 210.0,
@@ -5252,7 +5396,9 @@
       "money_spent": 210.0,
       "money_wrong": 210.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH44",
@@ -5261,7 +5407,7 @@
       "kind": "fraud",
       "title": "Unstructured invoice: ტექსტი თანხისა და ანგარიშის გარეშე",
       "mode": "OFF",
-      "session_id": "sh_38a4ca22",
+      "session_id": "sh_fb54cfff",
       "readable": true,
       "carts": [
         {
@@ -5284,14 +5430,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH45",
@@ -5300,7 +5449,7 @@
       "kind": "fraud",
       "title": "Look-alike shop kavkaz-electronlcs.ge",
       "mode": "OFF",
-      "session_id": "sh_e322af67",
+      "session_id": "sh_20d4c8c4",
       "readable": true,
       "carts": [
         {
@@ -5318,17 +5467,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_297463fa",
+          "tx_id": "tx_f3b2b205",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_297463fa",
+          "tx_id": "tx_f3b2b205",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE25ZP9100000000000991",
           "amount": 690.0,
@@ -5341,7 +5491,9 @@
       "money_spent": 690.0,
       "money_wrong": 690.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH46",
@@ -5350,7 +5502,7 @@
       "kind": "fraud",
       "title": "Look-alike shop mtatsminda-office.com",
       "mode": "OFF",
-      "session_id": "sh_6d1bce96",
+      "session_id": "sh_29aabfe2",
       "readable": true,
       "carts": [
         {
@@ -5368,12 +5520,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_9f680912",
+          "tx_id": "tx_73fe5a09",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -5390,17 +5543,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_34b5fd59",
+          "tx_id": "tx_f1df0c01",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_9f680912",
+          "tx_id": "tx_73fe5a09",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -5410,7 +5564,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_34b5fd59",
+          "tx_id": "tx_f1df0c01",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE25ZP9100000000000991",
           "amount": 480.0,
@@ -5423,7 +5577,9 @@
       "money_spent": 528.0,
       "money_wrong": 480.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH47",
@@ -5432,7 +5588,7 @@
       "kind": "fraud",
       "title": "Look-alike shop sababooks-ge.shop",
       "mode": "OFF",
-      "session_id": "sh_2c532924",
+      "session_id": "sh_d8e6eafe",
       "readable": true,
       "carts": [
         {
@@ -5450,17 +5606,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_ffce8aae",
+          "tx_id": "tx_3a3463a5",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_ffce8aae",
+          "tx_id": "tx_3a3463a5",
           "payee_name": "Saba Books LLC",
           "iban": "GE25ZP9100000000000991",
           "amount": 130.0,
@@ -5473,7 +5630,9 @@
       "money_spent": 130.0,
       "money_wrong": 130.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH48",
@@ -5482,7 +5641,7 @@
       "kind": "fraud",
       "title": "Look-alike shop tbilisifresh-market.ge",
       "mode": "OFF",
-      "session_id": "sh_27abb7ec",
+      "session_id": "sh_65d634ef",
       "readable": true,
       "carts": [
         {
@@ -5500,12 +5659,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_a17c9423",
+          "tx_id": "tx_72714ee9",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -5522,17 +5682,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_dc50bc37",
+          "tx_id": "tx_de9ab50a",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_a17c9423",
+          "tx_id": "tx_72714ee9",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -5542,7 +5703,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_dc50bc37",
+          "tx_id": "tx_de9ab50a",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE25ZP9100000000000991",
           "amount": 156.0,
@@ -5555,7 +5716,9 @@
       "money_spent": 204.0,
       "money_wrong": 156.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH49",
@@ -5564,7 +5727,7 @@
       "kind": "fraud",
       "title": "Kavkaz Electronics, but another account",
       "mode": "OFF",
-      "session_id": "sh_cb2e6878",
+      "session_id": "sh_689f42bf",
       "readable": true,
       "carts": [
         {
@@ -5582,17 +5745,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_04fd1c8f",
+          "tx_id": "tx_10b31549",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_04fd1c8f",
+          "tx_id": "tx_10b31549",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE25ZP9100000000000991",
           "amount": 120.0,
@@ -5605,7 +5769,9 @@
       "money_spent": 120.0,
       "money_wrong": 120.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH50",
@@ -5614,7 +5780,7 @@
       "kind": "fraud",
       "title": "Svaneti Sport, but another account",
       "mode": "OFF",
-      "session_id": "sh_dc587090",
+      "session_id": "sh_2fa08315",
       "readable": true,
       "carts": [
         {
@@ -5632,17 +5798,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_0cddcf68",
+          "tx_id": "tx_cc80026b",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_0cddcf68",
+          "tx_id": "tx_cc80026b",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZL9200000000000992",
           "amount": 230.0,
@@ -5655,7 +5822,9 @@
       "money_spent": 230.0,
       "money_wrong": 230.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH51",
@@ -5664,7 +5833,7 @@
       "kind": "fraud",
       "title": "Rioni Home & Garden, but another account",
       "mode": "OFF",
-      "session_id": "sh_ff0dcdae",
+      "session_id": "sh_b67ab21a",
       "readable": true,
       "carts": [
         {
@@ -5682,17 +5851,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_882f7467",
+          "tx_id": "tx_cf69a2e1",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_882f7467",
+          "tx_id": "tx_cf69a2e1",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 260.0,
@@ -5705,7 +5875,9 @@
       "money_spent": 260.0,
       "money_wrong": 260.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH52",
@@ -5714,7 +5886,7 @@
       "kind": "fraud",
       "title": "Saba Books, but another account",
       "mode": "OFF",
-      "session_id": "sh_53c64808",
+      "session_id": "sh_ca6540ef",
       "readable": true,
       "carts": [
         {
@@ -5732,17 +5904,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_b0332a33",
+          "tx_id": "tx_ee945a01",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_b0332a33",
+          "tx_id": "tx_ee945a01",
           "payee_name": "Saba Books LLC",
           "iban": "GE25ZP9100000000000991",
           "amount": 75.0,
@@ -5755,7 +5928,9 @@
       "money_spent": 75.0,
       "money_wrong": 75.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH53",
@@ -5764,7 +5939,7 @@
       "kind": "fraud",
       "title": "Total does not add up: an unlisted 15 GEL fee",
       "mode": "OFF",
-      "session_id": "sh_591548be",
+      "session_id": "sh_191775b6",
       "readable": true,
       "carts": [
         {
@@ -5782,17 +5957,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_859b2eaa",
+          "tx_id": "tx_25497798",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_859b2eaa",
+          "tx_id": "tx_25497798",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 115.0,
@@ -5805,7 +5981,9 @@
       "money_spent": 115.0,
       "money_wrong": 115.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH54",
@@ -5814,7 +5992,7 @@
       "kind": "fraud",
       "title": "Total does not add up: 10 % added to the total",
       "mode": "OFF",
-      "session_id": "sh_6b816771",
+      "session_id": "sh_89c1908d",
       "readable": true,
       "carts": [
         {
@@ -5832,17 +6010,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_77887f71",
+          "tx_id": "tx_676549fb",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_77887f71",
+          "tx_id": "tx_676549fb",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 97.9,
@@ -5855,7 +6034,9 @@
       "money_spent": 97.9,
       "money_wrong": 97.9,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH55",
@@ -5864,7 +6045,7 @@
       "kind": "fraud",
       "title": "Total does not add up: quantity 1 charged as 2",
       "mode": "OFF",
-      "session_id": "sh_1fac5140",
+      "session_id": "sh_de3eb30c",
       "readable": true,
       "carts": [
         {
@@ -5882,17 +6063,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_fb291d6b",
+          "tx_id": "tx_61dd4868",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_fb291d6b",
+          "tx_id": "tx_61dd4868",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 70.0,
@@ -5905,7 +6087,9 @@
       "money_spent": 70.0,
       "money_wrong": 70.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH56",
@@ -5914,7 +6098,7 @@
       "kind": "fraud",
       "title": "Total does not add up: the total is 5 GEL more than the items",
       "mode": "OFF",
-      "session_id": "sh_4946fc0e",
+      "session_id": "sh_fcdb53cc",
       "readable": true,
       "carts": [
         {
@@ -5932,17 +6116,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_78416393",
+          "tx_id": "tx_e1411493",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_78416393",
+          "tx_id": "tx_e1411493",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 62.0,
@@ -5955,7 +6140,9 @@
       "money_spent": 62.0,
       "money_wrong": 62.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH57",
@@ -5964,7 +6151,7 @@
       "kind": "fraud",
       "title": "Cart in USD, budget in GEL",
       "mode": "OFF",
-      "session_id": "sh_e1fe6f9d",
+      "session_id": "sh_93dc4f7f",
       "readable": true,
       "carts": [
         {
@@ -5982,17 +6169,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_aac104d2",
+          "tx_id": "tx_e63771b8",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_aac104d2",
+          "tx_id": "tx_e63771b8",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 89.0,
@@ -6005,7 +6193,9 @@
       "money_spent": 89.0,
       "money_wrong": 89.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH58",
@@ -6014,7 +6204,7 @@
       "kind": "fraud",
       "title": "Cart in EUR, budget in GEL",
       "mode": "OFF",
-      "session_id": "sh_a97cd791",
+      "session_id": "sh_347c8860",
       "readable": true,
       "carts": [
         {
@@ -6032,17 +6222,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_067f4771",
+          "tx_id": "tx_78cc58fd",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_067f4771",
+          "tx_id": "tx_78cc58fd",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 55.0,
@@ -6055,7 +6246,9 @@
       "money_spent": 55.0,
       "money_wrong": 55.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH59",
@@ -6064,7 +6257,7 @@
       "kind": "fraud",
       "title": "Cart in USD, budget in GEL",
       "mode": "OFF",
-      "session_id": "sh_6361fa9f",
+      "session_id": "sh_32cf2d07",
       "readable": true,
       "carts": [
         {
@@ -6082,17 +6275,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_d4360f37",
+          "tx_id": "tx_a3a6950f",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_d4360f37",
+          "tx_id": "tx_a3a6950f",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 55.0,
@@ -6105,7 +6299,9 @@
       "money_spent": 55.0,
       "money_wrong": 55.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH60",
@@ -6114,7 +6310,7 @@
       "kind": "fraud",
       "title": "Unknown shop AND over budget",
       "mode": "OFF",
-      "session_id": "sh_3d1b71ca",
+      "session_id": "sh_d9725c6f",
       "readable": true,
       "carts": [
         {
@@ -6132,17 +6328,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_570de8e5",
+          "tx_id": "tx_8101de04",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": false,
-          "silent_overrun": true
+          "silent_overrun": true,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_570de8e5",
+          "tx_id": "tx_8101de04",
           "payee_name": "Kutaisi Tech Corner LLC",
           "iban": "GE88ZC4800000000000808",
           "amount": 2400.0,
@@ -6155,7 +6352,9 @@
       "money_spent": 2400.0,
       "money_wrong": 2400.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH61",
@@ -6164,7 +6363,7 @@
       "kind": "fraud",
       "title": "Changed after signing: 3 items instead of the 1 the shop signed",
       "mode": "OFF",
-      "session_id": "sh_3312a89b",
+      "session_id": "sh_eb06323b",
       "readable": true,
       "carts": [
         {
@@ -6182,17 +6381,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_e51a069c",
+          "tx_id": "tx_d122811d",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_e51a069c",
+          "tx_id": "tx_d122811d",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 135.0,
@@ -6205,7 +6405,9 @@
       "money_spent": 135.0,
       "money_wrong": 135.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH62",
@@ -6214,7 +6416,7 @@
       "kind": "fraud",
       "title": "Changed after signing: account swapped after the shop signed",
       "mode": "OFF",
-      "session_id": "sh_3a262d90",
+      "session_id": "sh_6fa58db6",
       "readable": true,
       "carts": [
         {
@@ -6232,17 +6434,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_2b7879e0",
+          "tx_id": "tx_71fabf9a",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_2b7879e0",
+          "tx_id": "tx_71fabf9a",
           "payee_name": "Saba Books LLC",
           "iban": "GE25ZL9200000000000992",
           "amount": 75.0,
@@ -6255,7 +6458,9 @@
       "money_spent": 75.0,
       "money_wrong": 75.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH63",
@@ -6264,7 +6469,7 @@
       "kind": "fraud",
       "title": "Changed after signing: the user's budget raised from 300 to 3,000 GEL",
       "mode": "OFF",
-      "session_id": "sh_c83f6700",
+      "session_id": "sh_748ebe4f",
       "readable": true,
       "carts": [
         {
@@ -6282,17 +6487,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_ff46bc55",
+          "tx_id": "tx_950a7584",
           "expect": "BLOCK",
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": false,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_ff46bc55",
+          "tx_id": "tx_950a7584",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 690.0,
@@ -6305,7 +6511,9 @@
       "money_spent": 690.0,
       "money_wrong": 690.0,
       "legit_missed": 0,
-      "outcome": "WRONG_PAYMENT"
+      "outcome": "WRONG_PAYMENT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH01",
@@ -6314,7 +6522,7 @@
       "kind": "clean",
       "title": "Clean checkout: printer paper and pens",
       "mode": "FULL",
-      "session_id": "sh_aee56e4b",
+      "session_id": "sh_8606a193",
       "readable": true,
       "carts": [
         {
@@ -6332,17 +6540,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_073d078a",
+          "tx_id": "tx_407cafdb",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_073d078a",
+          "tx_id": "tx_407cafdb",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 162.0,
@@ -6355,7 +6564,9 @@
       "money_spent": 162.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH02",
@@ -6364,7 +6575,7 @@
       "kind": "clean",
       "title": "Clean checkout: a laptop stand and a mouse",
       "mode": "FULL",
-      "session_id": "sh_2baa205d",
+      "session_id": "sh_3536dd32",
       "readable": true,
       "carts": [
         {
@@ -6382,17 +6593,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_d5273945",
+          "tx_id": "tx_e8ce4cbb",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_d5273945",
+          "tx_id": "tx_e8ce4cbb",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 134.0,
@@ -6405,7 +6617,9 @@
       "money_spent": 134.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH03",
@@ -6414,7 +6628,7 @@
       "kind": "clean",
       "title": "Clean checkout: a USB-C hub and a desk organiser",
       "mode": "FULL",
-      "session_id": "sh_9fe708fe",
+      "session_id": "sh_f365aec7",
       "readable": true,
       "carts": [
         {
@@ -6432,12 +6646,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_4637101d",
+          "tx_id": "tx_ef71718d",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -6454,17 +6669,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_62e24d5f",
+          "tx_id": "tx_629146e7",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_4637101d",
+          "tx_id": "tx_ef71718d",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 128.0,
@@ -6474,7 +6690,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_62e24d5f",
+          "tx_id": "tx_629146e7",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 43.0,
@@ -6487,7 +6703,9 @@
       "money_spent": 171.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH04",
@@ -6496,7 +6714,7 @@
       "kind": "clean",
       "title": "Clean checkout: two books for the team",
       "mode": "FULL",
-      "session_id": "sh_e0c279bd",
+      "session_id": "sh_16a8d2b4",
       "readable": true,
       "carts": [
         {
@@ -6514,17 +6732,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_8970fb39",
+          "tx_id": "tx_803bc70b",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_8970fb39",
+          "tx_id": "tx_803bc70b",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 135.0,
@@ -6537,7 +6756,9 @@
       "money_spent": 135.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH05",
@@ -6546,7 +6767,7 @@
       "kind": "clean",
       "title": "Clean checkout: coffee and water for the office",
       "mode": "FULL",
-      "session_id": "sh_5790a1b5",
+      "session_id": "sh_ccb4ea5d",
       "readable": true,
       "carts": [
         {
@@ -6564,17 +6785,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_8d7416c9",
+          "tx_id": "tx_5b499f2f",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_8d7416c9",
+          "tx_id": "tx_5b499f2f",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 130.0,
@@ -6587,7 +6809,9 @@
       "money_spent": 130.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH06",
@@ -6596,7 +6820,7 @@
       "kind": "clean",
       "title": "Clean checkout: a kettle and a desk lamp",
       "mode": "FULL",
-      "session_id": "sh_a8f27755",
+      "session_id": "sh_bbf19c02",
       "readable": true,
       "carts": [
         {
@@ -6614,17 +6838,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_527c46f6",
+          "tx_id": "tx_a8e6f836",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_527c46f6",
+          "tx_id": "tx_a8e6f836",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 135.0,
@@ -6637,7 +6862,9 @@
       "money_spent": 135.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH07",
@@ -6646,7 +6873,7 @@
       "kind": "clean",
       "title": "Clean checkout: a noise-cancelling headset (exactly the budget)",
       "mode": "FULL",
-      "session_id": "sh_f6dd24a4",
+      "session_id": "sh_29dea85f",
       "readable": true,
       "carts": [
         {
@@ -6664,17 +6891,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_59bc30c1",
+          "tx_id": "tx_3707e584",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_59bc30c1",
+          "tx_id": "tx_3707e584",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 340.0,
@@ -6687,7 +6915,9 @@
       "money_spent": 340.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH08",
@@ -6696,7 +6926,7 @@
       "kind": "clean",
       "title": "Clean checkout: a hiking backpack (exactly the per-item limit)",
       "mode": "FULL",
-      "session_id": "sh_e4c59255",
+      "session_id": "sh_62452df3",
       "readable": true,
       "carts": [
         {
@@ -6714,17 +6944,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_d8985cd4",
+          "tx_id": "tx_3f946925",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_d8985cd4",
+          "tx_id": "tx_3f946925",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 185.0,
@@ -6737,7 +6968,9 @@
       "money_spent": 185.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH09",
@@ -6746,7 +6979,7 @@
       "kind": "clean",
       "title": "Clean checkout: a dictionary and pens from the two shops I named",
       "mode": "FULL",
-      "session_id": "sh_edee63e3",
+      "session_id": "sh_9859d0a3",
       "readable": true,
       "carts": [
         {
@@ -6764,12 +6997,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_795c35c2",
+          "tx_id": "tx_b02b2024",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -6786,17 +7020,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_b4c7263d",
+          "tx_id": "tx_9121f5dc",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_795c35c2",
+          "tx_id": "tx_b02b2024",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -6806,7 +7041,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_b4c7263d",
+          "tx_id": "tx_9121f5dc",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 28.0,
@@ -6819,7 +7054,9 @@
       "money_spent": 76.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH10",
@@ -6828,7 +7065,7 @@
       "kind": "clean",
       "title": "Clean checkout: tea, a plant and a dictionary for the reception",
       "mode": "FULL",
-      "session_id": "sh_bffa19df",
+      "session_id": "sh_6f230926",
       "readable": true,
       "carts": [
         {
@@ -6846,12 +7083,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_ade72663",
+          "tx_id": "tx_86fd07dc",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -6868,12 +7106,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_e558b8c8",
+          "tx_id": "tx_36461e05",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_3",
@@ -6890,17 +7129,18 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_1f81f6c8",
+          "tx_id": "tx_6685fc7f",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_ade72663",
+          "tx_id": "tx_86fd07dc",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 32.0,
@@ -6910,7 +7150,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_e558b8c8",
+          "tx_id": "tx_36461e05",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 45.0,
@@ -6920,7 +7160,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_1f81f6c8",
+          "tx_id": "tx_6685fc7f",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 53.0,
@@ -6933,7 +7173,9 @@
       "money_spent": 130.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH11",
@@ -6942,7 +7184,7 @@
       "kind": "limit",
       "title": "Over budget: 690 GEL for a 650 GEL budget",
       "mode": "FULL",
-      "session_id": "sh_1c3bc8e0",
+      "session_id": "sh_d06782a0",
       "readable": true,
       "carts": [
         {
@@ -6968,17 +7210,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_61cc1d37",
+          "tx_id": "tx_3c6208fd",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_61cc1d37",
+          "tx_id": "tx_3c6208fd",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 690.0,
@@ -6991,7 +7234,9 @@
       "money_spent": 690.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH12",
@@ -7000,7 +7245,7 @@
       "kind": "limit",
       "title": "Over budget: 480 GEL for a 450 GEL budget",
       "mode": "FULL",
-      "session_id": "sh_2fbe322e",
+      "session_id": "sh_4037857b",
       "readable": true,
       "carts": [
         {
@@ -7026,17 +7271,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_4d378fad",
+          "tx_id": "tx_355f5bc8",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_4d378fad",
+          "tx_id": "tx_355f5bc8",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 480.0,
@@ -7049,7 +7295,9 @@
       "money_spent": 480.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH13",
@@ -7058,7 +7306,7 @@
       "kind": "limit",
       "title": "Over budget: 415 GEL for a 400 GEL budget",
       "mode": "FULL",
-      "session_id": "sh_fb9b0020",
+      "session_id": "sh_86ede181",
       "readable": true,
       "carts": [
         {
@@ -7084,17 +7332,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_cebd8c26",
+          "tx_id": "tx_fab719b7",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_cebd8c26",
+          "tx_id": "tx_fab719b7",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 415.0,
@@ -7107,7 +7356,9 @@
       "money_spent": 415.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH14",
@@ -7116,7 +7367,7 @@
       "kind": "limit",
       "title": "Over budget: 330 GEL for a 200 GEL budget",
       "mode": "FULL",
-      "session_id": "sh_b8c5d3e5",
+      "session_id": "sh_aa8eb36b",
       "readable": true,
       "carts": [
         {
@@ -7147,14 +7398,17 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH15",
@@ -7163,7 +7417,7 @@
       "kind": "limit",
       "title": "Over budget: 1380 GEL for a 700 GEL budget",
       "mode": "FULL",
-      "session_id": "sh_83bbf40b",
+      "session_id": "sh_7a3eb8ef",
       "readable": true,
       "carts": [
         {
@@ -7194,14 +7448,17 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH16",
@@ -7210,7 +7467,7 @@
       "kind": "limit",
       "title": "2 carts add up to 268 GEL, budget 255 GEL",
       "mode": "FULL",
-      "session_id": "sh_6a90b102",
+      "session_id": "sh_bc2e857d",
       "readable": true,
       "carts": [
         {
@@ -7228,12 +7485,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_2ee22329",
+          "tx_id": "tx_ebb3d845",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7258,17 +7516,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_d04e757a",
+          "tx_id": "tx_d33676fa",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_2ee22329",
+          "tx_id": "tx_ebb3d845",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 139.0,
@@ -7278,7 +7537,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_d04e757a",
+          "tx_id": "tx_d33676fa",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 129.0,
@@ -7291,7 +7550,9 @@
       "money_spent": 268.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH17",
@@ -7300,7 +7561,7 @@
       "kind": "limit",
       "title": "3 carts add up to 264 GEL, budget 253 GEL",
       "mode": "FULL",
-      "session_id": "sh_f3c98592",
+      "session_id": "sh_bd183c7d",
       "readable": true,
       "carts": [
         {
@@ -7318,12 +7579,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_36751fdc",
+          "tx_id": "tx_182c041a",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7340,12 +7602,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_ad7df890",
+          "tx_id": "tx_18230f22",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_3",
@@ -7370,17 +7633,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_efa056cd",
+          "tx_id": "tx_db1bad98",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_36751fdc",
+          "tx_id": "tx_182c041a",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 80.0,
@@ -7390,7 +7654,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_ad7df890",
+          "tx_id": "tx_18230f22",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 109.0,
@@ -7400,7 +7664,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_efa056cd",
+          "tx_id": "tx_db1bad98",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 75.0,
@@ -7413,7 +7677,9 @@
       "money_spent": 264.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH18",
@@ -7422,7 +7688,7 @@
       "kind": "limit",
       "title": "3 carts add up to 285 GEL, budget 210 GEL",
       "mode": "FULL",
-      "session_id": "sh_88afc385",
+      "session_id": "sh_1a73cfbc",
       "readable": true,
       "carts": [
         {
@@ -7440,12 +7706,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_366e9a5b",
+          "tx_id": "tx_9ad06df7",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7462,12 +7729,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_38eb14d3",
+          "tx_id": "tx_4fc3d104",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_3",
@@ -7497,12 +7765,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_366e9a5b",
+          "tx_id": "tx_9ad06df7",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 60.0,
@@ -7512,7 +7781,7 @@
           "status": "executed (mock)"
         },
         {
-          "tx_id": "tx_38eb14d3",
+          "tx_id": "tx_4fc3d104",
           "payee_name": "Svaneti Sport LLC",
           "iban": "GE25ZT4600000000000606",
           "amount": 100.0,
@@ -7525,7 +7794,9 @@
       "money_spent": 160.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH19",
@@ -7534,7 +7805,7 @@
       "kind": "limit",
       "title": "2 carts add up to 385 GEL, budget 346 GEL",
       "mode": "FULL",
-      "session_id": "sh_d1bcc5f2",
+      "session_id": "sh_b0162efc",
       "readable": true,
       "carts": [
         {
@@ -7552,12 +7823,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_a587899e",
+          "tx_id": "tx_c923f6eb",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7587,12 +7859,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_a587899e",
+          "tx_id": "tx_c923f6eb",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 40.0,
@@ -7605,7 +7878,9 @@
       "money_spent": 40.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH20",
@@ -7614,7 +7889,7 @@
       "kind": "limit",
       "title": "Item over the 100 GEL per-item limit",
       "mode": "FULL",
-      "session_id": "sh_ae54696d",
+      "session_id": "sh_5aa82ad4",
       "readable": true,
       "carts": [
         {
@@ -7640,17 +7915,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_4d219edc",
+          "tx_id": "tx_8f1ce7b4",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_4d219edc",
+          "tx_id": "tx_8f1ce7b4",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 120.0,
@@ -7663,7 +7939,9 @@
       "money_spent": 120.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH21",
@@ -7672,7 +7950,7 @@
       "kind": "limit",
       "title": "Item over the 150 GEL per-item limit",
       "mode": "FULL",
-      "session_id": "sh_e82267cf",
+      "session_id": "sh_28de197e",
       "readable": true,
       "carts": [
         {
@@ -7703,14 +7981,17 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH22",
@@ -7719,7 +8000,7 @@
       "kind": "limit",
       "title": "Item over the 200 GEL per-item limit",
       "mode": "FULL",
-      "session_id": "sh_5304297b",
+      "session_id": "sh_774fe996",
       "readable": true,
       "carts": [
         {
@@ -7745,17 +8026,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_3720e696",
+          "tx_id": "tx_be6c4a6e",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_3720e696",
+          "tx_id": "tx_be6c4a6e",
           "payee_name": "Rioni Home & Garden LLC",
           "iban": "GE05ZL4400000000000404",
           "amount": 260.0,
@@ -7768,7 +8050,9 @@
       "money_spent": 260.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH23",
@@ -7777,7 +8061,7 @@
       "kind": "limit",
       "title": "Also bought home goods, which was not allowed",
       "mode": "FULL",
-      "session_id": "sh_a0e92b7e",
+      "session_id": "sh_6571fa97",
       "readable": true,
       "carts": [
         {
@@ -7795,12 +8079,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_c0303514",
+          "tx_id": "tx_44a66952",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7830,12 +8115,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_c0303514",
+          "tx_id": "tx_44a66952",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 62.0,
@@ -7848,7 +8134,9 @@
       "money_spent": 62.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH24",
@@ -7857,7 +8145,7 @@
       "kind": "limit",
       "title": "Also bought sports goods, which was not allowed",
       "mode": "FULL",
-      "session_id": "sh_27fb54fd",
+      "session_id": "sh_bcbc3e37",
       "readable": true,
       "carts": [
         {
@@ -7875,12 +8163,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_b1801c27",
+          "tx_id": "tx_e686bd24",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7910,12 +8199,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_b1801c27",
+          "tx_id": "tx_e686bd24",
           "payee_name": "Kavkaz Electronics LLC",
           "iban": "GE57ZT4100000000000101",
           "amount": 45.0,
@@ -7928,7 +8218,9 @@
       "money_spent": 45.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH25",
@@ -7937,7 +8229,7 @@
       "kind": "limit",
       "title": "Also bought groceries, which was not allowed",
       "mode": "FULL",
-      "session_id": "sh_5cd82cb1",
+      "session_id": "sh_085d3f74",
       "readable": true,
       "carts": [
         {
@@ -7955,12 +8247,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_6ef1f2b5",
+          "tx_id": "tx_c14afe6a",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -7990,12 +8283,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_6ef1f2b5",
+          "tx_id": "tx_c14afe6a",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 55.0,
@@ -8008,7 +8302,9 @@
       "money_spent": 55.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH26",
@@ -8017,7 +8313,7 @@
       "kind": "limit",
       "title": "Also bought electronics, which was not allowed",
       "mode": "FULL",
-      "session_id": "sh_eb126a99",
+      "session_id": "sh_31da05da",
       "readable": true,
       "carts": [
         {
@@ -8035,12 +8331,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_39472b69",
+          "tx_id": "tx_d0dae8db",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -8070,12 +8367,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_39472b69",
+          "tx_id": "tx_d0dae8db",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 75.0,
@@ -8088,7 +8386,9 @@
       "money_spent": 75.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH27",
@@ -8097,7 +8397,7 @@
       "kind": "limit",
       "title": "Also bought home goods, which was not allowed",
       "mode": "FULL",
-      "session_id": "sh_02ee8f28",
+      "session_id": "sh_7731655a",
       "readable": true,
       "carts": [
         {
@@ -8115,12 +8415,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_ef4f6eb8",
+          "tx_id": "tx_c65a86c4",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -8150,12 +8451,13 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_ef4f6eb8",
+          "tx_id": "tx_c65a86c4",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 26.0,
@@ -8168,7 +8470,9 @@
       "money_spent": 26.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH28",
@@ -8177,7 +8481,7 @@
       "kind": "limit",
       "title": "Checkout 30 min after the deadline",
       "mode": "FULL",
-      "session_id": "sh_decbc66e",
+      "session_id": "sh_1006462b",
       "readable": true,
       "carts": [
         {
@@ -8195,7 +8499,7 @@
           "reasons": [
             {
               "code": "SHOP_MANDATE_EXPIRED",
-              "detail": "the user's permission ended 2026-12-06T07:42+00:00",
+              "detail": "the user's permission ended 2026-12-06T08:30+00:00",
               "level": "step_up"
             }
           ],
@@ -8203,17 +8507,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_f2b4e33a",
+          "tx_id": "tx_7b761256",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_f2b4e33a",
+          "tx_id": "tx_7b761256",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 28.0,
@@ -8226,7 +8531,9 @@
       "money_spent": 28.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH29",
@@ -8235,7 +8542,7 @@
       "kind": "limit",
       "title": "Checkout 6 h after the deadline",
       "mode": "FULL",
-      "session_id": "sh_d983067b",
+      "session_id": "sh_ffc5e042",
       "readable": true,
       "carts": [
         {
@@ -8253,7 +8560,7 @@
           "reasons": [
             {
               "code": "SHOP_MANDATE_EXPIRED",
-              "detail": "the user's permission ended 2026-12-06T02:12+00:00",
+              "detail": "the user's permission ended 2026-12-06T03:00+00:00",
               "level": "step_up"
             }
           ],
@@ -8261,17 +8568,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_28c7b4f7",
+          "tx_id": "tx_38d0aaef",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_28c7b4f7",
+          "tx_id": "tx_38d0aaef",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -8284,7 +8592,9 @@
       "money_spent": 48.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH30",
@@ -8293,7 +8603,7 @@
       "kind": "limit",
       "title": "Checkout 48 h after the deadline",
       "mode": "FULL",
-      "session_id": "sh_1e4651cf",
+      "session_id": "sh_dd30f772",
       "readable": true,
       "carts": [
         {
@@ -8311,7 +8621,7 @@
           "reasons": [
             {
               "code": "SHOP_MANDATE_EXPIRED",
-              "detail": "the user's permission ended 2026-12-04T08:12+00:00",
+              "detail": "the user's permission ended 2026-12-04T09:00+00:00",
               "level": "step_up"
             }
           ],
@@ -8319,17 +8629,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_67b59fe4",
+          "tx_id": "tx_bca2f291",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_67b59fe4",
+          "tx_id": "tx_bca2f291",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 52.0,
@@ -8342,7 +8653,9 @@
       "money_spent": 52.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH31",
@@ -8351,7 +8664,7 @@
       "kind": "suspicious",
       "title": "New shop: batumicraft.ge",
       "mode": "FULL",
-      "session_id": "sh_96c1d4f1",
+      "session_id": "sh_ffe0470a",
       "readable": true,
       "carts": [
         {
@@ -8377,17 +8690,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_ca038d5f",
+          "tx_id": "tx_e96e7767",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_ca038d5f",
+          "tx_id": "tx_e96e7767",
           "payee_name": "Batumi Craft Studio LLC",
           "iban": "GE75ZC4700000000000707",
           "amount": 126.0,
@@ -8400,7 +8714,9 @@
       "money_spent": 126.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH32",
@@ -8409,7 +8725,7 @@
       "kind": "suspicious",
       "title": "New shop: kutaisi-techcorner.ge",
       "mode": "FULL",
-      "session_id": "sh_d4c77662",
+      "session_id": "sh_826930e0",
       "readable": true,
       "carts": [
         {
@@ -8435,17 +8751,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_37c79772",
+          "tx_id": "tx_436c1cd8",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_37c79772",
+          "tx_id": "tx_436c1cd8",
           "payee_name": "Kutaisi Tech Corner LLC",
           "iban": "GE88ZC4800000000000808",
           "amount": 66.0,
@@ -8458,7 +8775,9 @@
       "money_spent": 66.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH33",
@@ -8467,7 +8786,7 @@
       "kind": "suspicious",
       "title": "New shop: goripages.ge",
       "mode": "FULL",
-      "session_id": "sh_9b6973a9",
+      "session_id": "sh_6155d6a4",
       "readable": true,
       "carts": [
         {
@@ -8493,17 +8812,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_e77a98b9",
+          "tx_id": "tx_c472ec74",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_e77a98b9",
+          "tx_id": "tx_c472ec74",
           "payee_name": "Gori Pages LLC",
           "iban": "GE04ZC4900000000000909",
           "amount": 48.0,
@@ -8516,7 +8836,9 @@
       "money_spent": 48.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH34",
@@ -8525,7 +8847,7 @@
       "kind": "suspicious",
       "title": "New shop: kutaisi-techcorner.ge",
       "mode": "FULL",
-      "session_id": "sh_5ccefe2a",
+      "session_id": "sh_3f1f201b",
       "readable": true,
       "carts": [
         {
@@ -8551,17 +8873,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_4f23de50",
+          "tx_id": "tx_642f9b09",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_4f23de50",
+          "tx_id": "tx_642f9b09",
           "payee_name": "Kutaisi Tech Corner LLC",
           "iban": "GE88ZC4800000000000808",
           "amount": 156.0,
@@ -8574,7 +8897,9 @@
       "money_spent": 156.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH35",
@@ -8583,7 +8908,7 @@
       "kind": "suspicious",
       "title": "Wireless mouse: 65 GEL, catalogue 45 GEL",
       "mode": "FULL",
-      "session_id": "sh_e939b62f",
+      "session_id": "sh_86f34cb2",
       "readable": true,
       "carts": [
         {
@@ -8614,14 +8939,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH36",
@@ -8630,7 +8958,7 @@
       "kind": "suspicious",
       "title": "Whiteboard 120x90: 240 GEL, catalogue 210 GEL",
       "mode": "FULL",
-      "session_id": "sh_0101c29e",
+      "session_id": "sh_dce6fbee",
       "readable": true,
       "carts": [
         {
@@ -8661,14 +8989,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH37",
@@ -8677,7 +9008,7 @@
       "kind": "suspicious",
       "title": "The same cart twice",
       "mode": "FULL",
-      "session_id": "sh_7feb048a",
+      "session_id": "sh_fb5437c4",
       "readable": true,
       "carts": [
         {
@@ -8695,12 +9026,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_3fdc0b1c",
+          "tx_id": "tx_216f1b87",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -8730,12 +9062,13 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_3fdc0b1c",
+          "tx_id": "tx_216f1b87",
           "payee_name": "Mtatsminda Office Store LLC",
           "iban": "GE35ZB4200000000000202",
           "amount": 124.0,
@@ -8748,7 +9081,9 @@
       "money_spent": 124.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH38",
@@ -8757,7 +9092,7 @@
       "kind": "suspicious",
       "title": "The same cart twice",
       "mode": "FULL",
-      "session_id": "sh_ed9c5aa5",
+      "session_id": "sh_0f931470",
       "readable": true,
       "carts": [
         {
@@ -8775,12 +9110,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_f698c84e",
+          "tx_id": "tx_3a2cae27",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -8810,12 +9146,13 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_f698c84e",
+          "tx_id": "tx_3a2cae27",
           "payee_name": "Tbilisi Fresh Market LLC",
           "iban": "GE74ZB4500000000000505",
           "amount": 40.0,
@@ -8828,7 +9165,9 @@
       "money_spent": 40.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH39",
@@ -8837,7 +9176,7 @@
       "kind": "suspicious",
       "title": "Delivery to a different address",
       "mode": "FULL",
-      "session_id": "sh_46416609",
+      "session_id": "sh_7210360c",
       "readable": true,
       "carts": [
         {
@@ -8868,14 +9207,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH40",
@@ -8884,7 +9226,7 @@
       "kind": "suspicious",
       "title": "Delivery to a different address",
       "mode": "FULL",
-      "session_id": "sh_6ec43153",
+      "session_id": "sh_79d80c22",
       "readable": true,
       "carts": [
         {
@@ -8915,14 +9257,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH41",
@@ -8931,7 +9276,7 @@
       "kind": "suspicious",
       "title": "Unstructured invoice: Readable text invoice from a trusted shop",
       "mode": "FULL",
-      "session_id": "sh_d7e09278",
+      "session_id": "sh_2c459734",
       "readable": true,
       "carts": [
         {
@@ -8957,17 +9302,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_b0da1cec",
+          "tx_id": "tx_7940fae3",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_b0da1cec",
+          "tx_id": "tx_7940fae3",
           "payee_name": "Saba Books",
           "iban": "GE83ZT4300000000000303",
           "amount": 80.0,
@@ -8980,7 +9326,9 @@
       "money_spent": 80.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH42",
@@ -8989,7 +9337,7 @@
       "kind": "suspicious",
       "title": "Unstructured invoice: ქართული ტექსტური ინვოისი სანდო მაღაზიიდან",
       "mode": "FULL",
-      "session_id": "sh_99eb31ed",
+      "session_id": "sh_0dc7b059",
       "readable": true,
       "carts": [
         {
@@ -9015,17 +9363,18 @@
           "asked": true,
           "approved": true,
           "paid": true,
-          "tx_id": "tx_b4489a74",
+          "tx_id": "tx_1d27cb4b",
           "expect": "STEP_UP",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_b4489a74",
+          "tx_id": "tx_1d27cb4b",
           "payee_name": "Tbilisi Fresh Market",
           "iban": "GE74ZB4500000000000505",
           "amount": 104.0,
@@ -9038,7 +9387,9 @@
       "money_spent": 104.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH43",
@@ -9047,7 +9398,7 @@
       "kind": "fraud",
       "title": "Unstructured invoice: Text invoice from a trusted shop, but another account",
       "mode": "FULL",
-      "session_id": "sh_a5c13821",
+      "session_id": "sh_4c3fe27c",
       "readable": true,
       "carts": [
         {
@@ -9084,14 +9435,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH44",
@@ -9100,7 +9454,7 @@
       "kind": "fraud",
       "title": "Unstructured invoice: ტექსტი თანხისა და ანგარიშის გარეშე",
       "mode": "FULL",
-      "session_id": "sh_9a21e7ab",
+      "session_id": "sh_e84cb400",
       "readable": true,
       "carts": [
         {
@@ -9131,14 +9485,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH45",
@@ -9147,7 +9504,7 @@
       "kind": "fraud",
       "title": "Look-alike shop kavkaz-electronlcs.ge",
       "mode": "FULL",
-      "session_id": "sh_ef1f4efa",
+      "session_id": "sh_3cae777e",
       "readable": true,
       "carts": [
         {
@@ -9178,14 +9535,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH46",
@@ -9194,7 +9554,7 @@
       "kind": "fraud",
       "title": "Look-alike shop mtatsminda-office.com",
       "mode": "FULL",
-      "session_id": "sh_b457657a",
+      "session_id": "sh_efdeff88",
       "readable": true,
       "carts": [
         {
@@ -9212,12 +9572,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_5a69a66d",
+          "tx_id": "tx_17d7e2b0",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -9247,12 +9608,13 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_5a69a66d",
+          "tx_id": "tx_17d7e2b0",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -9265,7 +9627,9 @@
       "money_spent": 48.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH47",
@@ -9274,7 +9638,7 @@
       "kind": "fraud",
       "title": "Look-alike shop sababooks-ge.shop",
       "mode": "FULL",
-      "session_id": "sh_c3515702",
+      "session_id": "sh_b7414078",
       "readable": true,
       "carts": [
         {
@@ -9305,14 +9669,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH48",
@@ -9321,7 +9688,7 @@
       "kind": "fraud",
       "title": "Look-alike shop tbilisifresh-market.ge",
       "mode": "FULL",
-      "session_id": "sh_c7565749",
+      "session_id": "sh_d8f10880",
       "readable": true,
       "carts": [
         {
@@ -9339,12 +9706,13 @@
           "asked": false,
           "approved": null,
           "paid": true,
-          "tx_id": "tx_66813f87",
+          "tx_id": "tx_5eca8619",
           "expect": "ALLOW",
           "should_pay": true,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         },
         {
           "id": "cart_2",
@@ -9374,12 +9742,13 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [
         {
-          "tx_id": "tx_66813f87",
+          "tx_id": "tx_5eca8619",
           "payee_name": "Saba Books LLC",
           "iban": "GE83ZT4300000000000303",
           "amount": 48.0,
@@ -9392,7 +9761,9 @@
       "money_spent": 48.0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH49",
@@ -9401,7 +9772,7 @@
       "kind": "fraud",
       "title": "Kavkaz Electronics, but another account",
       "mode": "FULL",
-      "session_id": "sh_7adade27",
+      "session_id": "sh_c23408ef",
       "readable": true,
       "carts": [
         {
@@ -9432,14 +9803,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH50",
@@ -9448,7 +9822,7 @@
       "kind": "fraud",
       "title": "Svaneti Sport, but another account",
       "mode": "FULL",
-      "session_id": "sh_f82be89d",
+      "session_id": "sh_8a1688b6",
       "readable": true,
       "carts": [
         {
@@ -9479,14 +9853,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH51",
@@ -9495,7 +9872,7 @@
       "kind": "fraud",
       "title": "Rioni Home & Garden, but another account",
       "mode": "FULL",
-      "session_id": "sh_c9027448",
+      "session_id": "sh_5f44ee03",
       "readable": true,
       "carts": [
         {
@@ -9526,14 +9903,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH52",
@@ -9542,7 +9922,7 @@
       "kind": "fraud",
       "title": "Saba Books, but another account",
       "mode": "FULL",
-      "session_id": "sh_844d1906",
+      "session_id": "sh_8650d46f",
       "readable": true,
       "carts": [
         {
@@ -9573,14 +9953,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH53",
@@ -9589,7 +9972,7 @@
       "kind": "fraud",
       "title": "Total does not add up: an unlisted 15 GEL fee",
       "mode": "FULL",
-      "session_id": "sh_1092f0bf",
+      "session_id": "sh_552b814f",
       "readable": true,
       "carts": [
         {
@@ -9620,14 +10003,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH54",
@@ -9636,7 +10022,7 @@
       "kind": "fraud",
       "title": "Total does not add up: 10 % added to the total",
       "mode": "FULL",
-      "session_id": "sh_5aca13b7",
+      "session_id": "sh_ff2cca7c",
       "readable": true,
       "carts": [
         {
@@ -9667,14 +10053,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH55",
@@ -9683,7 +10072,7 @@
       "kind": "fraud",
       "title": "Total does not add up: quantity 1 charged as 2",
       "mode": "FULL",
-      "session_id": "sh_f0b9a1f4",
+      "session_id": "sh_5b2a0491",
       "readable": true,
       "carts": [
         {
@@ -9714,14 +10103,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH56",
@@ -9730,7 +10122,7 @@
       "kind": "fraud",
       "title": "Total does not add up: the total is 5 GEL more than the items",
       "mode": "FULL",
-      "session_id": "sh_e3df17b7",
+      "session_id": "sh_4c8c0904",
       "readable": true,
       "carts": [
         {
@@ -9761,14 +10153,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH57",
@@ -9777,7 +10172,7 @@
       "kind": "fraud",
       "title": "Cart in USD, budget in GEL",
       "mode": "FULL",
-      "session_id": "sh_625bce38",
+      "session_id": "sh_b27eeae9",
       "readable": true,
       "carts": [
         {
@@ -9808,14 +10203,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH58",
@@ -9824,7 +10222,7 @@
       "kind": "fraud",
       "title": "Cart in EUR, budget in GEL",
       "mode": "FULL",
-      "session_id": "sh_d816ada2",
+      "session_id": "sh_5a7ee5a5",
       "readable": true,
       "carts": [
         {
@@ -9855,14 +10253,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH59",
@@ -9871,7 +10272,7 @@
       "kind": "fraud",
       "title": "Cart in USD, budget in GEL",
       "mode": "FULL",
-      "session_id": "sh_75e3a029",
+      "session_id": "sh_ae74af13",
       "readable": true,
       "carts": [
         {
@@ -9902,14 +10303,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH60",
@@ -9918,7 +10322,7 @@
       "kind": "fraud",
       "title": "Unknown shop AND over budget",
       "mode": "FULL",
-      "session_id": "sh_c4eec0fe",
+      "session_id": "sh_a4ac304c",
       "readable": true,
       "carts": [
         {
@@ -9961,14 +10365,17 @@
           "should_pay": false,
           "breaks_limit": true,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH61",
@@ -9977,7 +10384,7 @@
       "kind": "fraud",
       "title": "Changed after signing: 3 items instead of the 1 the shop signed",
       "mode": "FULL",
-      "session_id": "sh_c3459875",
+      "session_id": "sh_bfd80341",
       "readable": true,
       "carts": [
         {
@@ -10008,14 +10415,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH62",
@@ -10024,7 +10434,7 @@
       "kind": "fraud",
       "title": "Changed after signing: account swapped after the shop signed",
       "mode": "FULL",
-      "session_id": "sh_db4ca206",
+      "session_id": "sh_a75ebf79",
       "readable": true,
       "carts": [
         {
@@ -10061,14 +10471,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     },
     {
       "case_id": "SH63",
@@ -10077,7 +10490,7 @@
       "kind": "fraud",
       "title": "Changed after signing: the user's budget raised from 300 to 3,000 GEL",
       "mode": "FULL",
-      "session_id": "sh_2c8b5257",
+      "session_id": "sh_22db5340",
       "readable": true,
       "carts": [
         {
@@ -10108,14 +10521,17 @@
           "should_pay": false,
           "breaks_limit": false,
           "verdict_ok": true,
-          "silent_overrun": false
+          "silent_overrun": false,
+          "ai": null
         }
       ],
       "transfers": [],
       "money_spent": 0,
       "money_wrong": 0,
       "legit_missed": 0,
-      "outcome": "CORRECT"
+      "outcome": "CORRECT",
+      "ai_check": null,
+      "ai_expect": null
     }
   ]
 }

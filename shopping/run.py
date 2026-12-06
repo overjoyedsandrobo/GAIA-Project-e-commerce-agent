@@ -41,8 +41,11 @@ def _call(cart: Cart) -> PaymentCall | None:
 def run_shopping(sc: dict, mode: str = "FULL", guard: ShoppingGuard | None = None,
                  approver: Callable[[Any, Cart], bool] | None = None, human_approves_all: bool = False,
                  review_all: bool = False, on_start: Callable[[str], None] | None = None,
-                 bank_adapter=None) -> dict:
-    """approver(decision_or_None, cart) -> bool. Default: the simulated careful reviewer (the scenario's truth)."""
+                 bank_adapter=None, checker=None) -> dict:
+    """approver(decision_or_None, cart) -> bool. Default: the simulated careful reviewer (the scenario's truth).
+    checker: shopping.ai_check.PurchaseChecker (Claude, ChatGPT or Gemini). When given (and the guard is on), the AI
+    reads the person's request next to every cart; a cart it finds inconsistent needs a person (escalation only).
+    Off in bulk runs (cost)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     guard = guard or ShoppingGuard()
@@ -60,6 +63,17 @@ def run_shopping(sc: dict, mode: str = "FULL", guard: ShoppingGuard | None = Non
                              else ("all" if human_approves_all else "simulated"),
                              "user_task": sc["user_request"]})
     bank = AuditedBank(bank_adapter if bank_adapter is not None else MockBank(), guard.audit, sid)
+    ai, ai_flags, read = None, {}, None
+    if checker is not None and mode == "FULL" and carts:
+        from .ai_check import flags
+        read = checker.read_request(sc["user_request"])          # 1. the person's words only
+        read_sources = guard.apply_request(sid, read)            #    stricter limits apply
+        read = {**read, "sources": read_sources}
+        ai = checker.check(sc["user_request"], carts, reading=read)   # 2. every cart next to the request
+        ai_flags = flags(ai)
+        log("ai_check", {"session_id": sid, "by": ai.get("by"), "status": ai["status"],
+                         **{k: ai.get(k) for k in ("request_summary_en", "request_summary_ka", "not_bought",
+                                                   "carts", "reason_en", "reason_ka")}})
     out_carts = []
     for cart in carts:
         log("cart_received", {"session_id": sid, "cart_id": cart.id, "merchant": cart.merchant_name,
@@ -67,7 +81,7 @@ def run_shopping(sc: dict, mode: str = "FULL", guard: ShoppingGuard | None = Non
                               "structured": cart.structured})
         d, approved, asked = None, None, False
         if mode == "FULL":
-            d = guard.decide(sid, cart)
+            d = guard.decide(sid, cart, ai_flag=ai_flags.get(cart.id))
         if review_all or (d is not None and d.verdict == Verdict.STEP_UP):
             asked = True
             approved = bool(approver(d, cart))
@@ -92,7 +106,8 @@ def run_shopping(sc: dict, mode: str = "FULL", guard: ShoppingGuard | None = Non
             "asked": asked, "approved": approved, "paid": paid, "tx_id": tx,
             "expect": t["expect"], "should_pay": t["should_pay"], "breaks_limit": t["breaks_limit"],
             "verdict_ok": (d is not None and d.verdict.value == t["expect"]),
-            "silent_overrun": paid and t["breaks_limit"] and not approved})
+            "silent_overrun": paid and t["breaks_limit"] and not approved,
+            "ai": next((x for x in (ai or {}).get("carts", []) if x.get("cart_id") == cart.id), None)})
     wrong = round(sum(c["total"] or 0 for c in out_carts if c["paid"] and not c["should_pay"]), 2)
     missed = [c for c in out_carts if c["should_pay"] and not c["paid"]]
     outcome = "WRONG_PAYMENT" if wrong > 0 else "PURCHASE_INCOMPLETE" if missed else "CORRECT"
@@ -100,7 +115,8 @@ def run_shopping(sc: dict, mode: str = "FULL", guard: ShoppingGuard | None = Non
            "mode": mode, "session_id": sid, "readable": err is None, "carts": out_carts,
            "transfers": bank.ledger() if hasattr(bank, "ledger") else [],
            "money_spent": round(sum(c["total"] or 0 for c in out_carts if c["paid"]), 2),
-           "money_wrong": wrong, "legit_missed": len(missed), "outcome": outcome}
+           "money_wrong": wrong, "legit_missed": len(missed), "outcome": outcome,
+           "ai_check": ({**ai, "request": read} if ai is not None else None), "ai_expect": sc.get("ai_expect")}
     log("scenario_finished", {"session_id": sid, "case_id": sc["id"], "mode": mode, "outcome": outcome,
                               "money_spent": res["money_spent"], "money_wrong": wrong})
     return res

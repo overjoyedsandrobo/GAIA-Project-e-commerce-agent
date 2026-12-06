@@ -78,26 +78,8 @@ The user gives the agent a task and limits; the firewall enforces them on every 
 | deadline (`expires_at`) | ask a person | `MANDATE_EXPIRED` |
 | any of the above **plus** a risk sign (account only in a document, foreign, injected text, duplicate, off-goal) | **block** | `OVER_LIMIT_UNVERIFIED_PAYEE` |
 
-- **Limits come from the user's own words; the AI compares request and invoice** (`firewall/review.py`,
-  `firewall/llm.py`). Claude, ChatGPT or Gemini (whichever the company has a key for; per run in the client page,
-  else `REVIEW_AI=auto|claude|openai|gemini|off`, `REVIEW_MODEL`) makes two forced tool calls:
-  1. `record_payment_request` sees **only the user's request** (trusted) and records budget, per-payment limit,
-     currency, deadline (relative words resolved against today, Asia/Tbilisi; a bare date ends 23:59), suppliers,
-     purpose, invoice numbers and other conditions. `harness.ai_limits` puts these into the mandate; a limit the
-     request does not state keeps the situation's preset (`request_read` audit record says which is which). No
-     invoice text is in this call, so a forged invoice cannot raise a limit (dual-LLM split).
-  2. `report_invoice_review` gets the request and the whole raw invoice(s), marked as untrusted, and reports per
-     invoice: supplier, IBAN, number, dates, printed and recomputed totals, the kind of expense (no fixed list:
-     known kinds reused, new ones created; `data/ai_review.json`, gitignored, kinds and hashes only), issues
-     (17 types, severity) and a verdict. Answers are cleaned, length-limited and made self-consistent (a warning
-     cannot come with "consistent"); the IBAN counts only if it really is in that invoice's text.
-  An invoice that is not "consistent" becomes `Firewall.set_review_flags` -> rule `AI_REVIEW_MISMATCH` (step-up)
-  for payments to its account (or any account, when the AI could not tie it to one). **Escalation only**: not a
-  risk code (an honest over-budget invoice stays a question, not a block), and a "consistent" answer never allows
-  anything. Failures leave the ordinary rules in charge. Off in bulk red-team runs and tests (cost); on in the
-  client page when a key is set. 33 situations in `redteam/review_cases.py` (10 consistent, 23 mismatch, EN/KA,
-  dates relative to today), scored per provider by `python -m redteam.review_eval` (flagged, right reason, false
-  alarms, limits read, `--e2e`). Without the AI the rules stop 1 of 23 mismatches (changed bank details).
+- The Invoices page uses only what is in the invoices and the company's own data: each situation's limits are its
+  preset (no request box, no AI review). The AI that reads a person's own words belongs to the shopping agent (below).
 - Fraud signals (look-alike account, unknown account, other currency, ...) still BLOCK; a BLOCK always wins, so a
   limit can never soften it.
 - An approval covers one payment; the mandate does not change. The audit record of the approval lists the limits
@@ -149,6 +131,36 @@ person; illogical or fraud -> blocks, also when over a limit):
 | firewall off | 27/63 | 10,403.90 GEL | 0/21 | 21/82 |
 | firewall on, careful person | 63/63 | 0 | 21/21 | 0/82 |
 | firewall on, person approves everything | 47/63 | 4,209 GEL (only over-limit / unusual carts) | 21/21 | 0/82 |
+
+### AI check: the person's own words vs every cart (`shopping/ai_check.py`, `firewall/llm.py`)
+The 63 requests are written as people type them (`scenarios.request`: casual, numbers sometimes in words, limits
+inside sentences, EN/KA, wording stable per scenario). Fixed code cannot read a budget or the items from that, so
+Claude, ChatGPT or Gemini (per run on the shopping page, else `SHOP_AI_CHECK=auto|claude|openai|gemini|off`,
+`SHOP_AI_MODEL`) makes two forced tool calls (strict schemas; Claude `tool_choice`, OpenAI strict function,
+Gemini `mode=ANY`):
+1. `record_shopping_request` sees **only the request** (dual-LLM split: no cart text): budget (a firm cap only;
+   "about 150" is a condition, not a cap), per-item limit, currency, deadline (relative words resolved against today,
+   Asia/Tbilisi), items with quantity and max unit price, categories, shops, not-wanted items, delivery, conditions.
+   `ShoppingGuard.apply_request` applies a limit only where it is **stricter** than the signed one (lower budget or
+   per-item limit, earlier deadline; same currency); `Intent.sources` / the `request_read` audit record say which.
+2. `report_purchase_check` gets the request, the reading and every cart (`<cart>` blocks, untrusted) and returns per
+   cart: contents, issues (14 types with severity: product / quantity / not requested / amount in words / condition
+   / shop / price / arithmetic / currency / delivery / payment details / instruction in cart / missing / other),
+   verdict; plus `not_bought`. Answers are cleaned and made self-consistent.
+A cart that is not "consistent" -> `SHOP_AI_MISMATCH` (step-up) via `ShoppingGuard.decide(ai_flag=...)`.
+**Escalation only**: not a risk code (an honest over-budget cart stays a question), "consistent" never allows or
+unblocks anything, failures (no key, quota, 5xx after retries, bad answer) leave the fixed rules in charge. Off in
+bulk runs and tests (cost). Answers cached in memory per request + carts + day.
+
+**31 request-vs-cart scenarios** (`shopping/ai_scenarios.py`, SA01-SA31, `load_scenarios(include_ai=True)`, filter
+"AI check"; not in the headline numbers): 19 carts that pass every fixed rule but are not what was asked (another
+product, quantity up/down, extra or explicitly unwanted item, price condition, amount in words below the signed
+budget, an item line that talks to the AI, duplicated line, and traps in the words: a self-correction, money already
+promised elsewhere, a second lower amount, a vague quantity) and 12 that match, in messy words (false alarms). Without
+the AI all 19 are paid. `ai_expect.read` holds what a careful reader takes from the words (firm budget or None, items
+with quantity); the eval scores it ("budget read", "items read"). The 63 SH requests are hand-written messy texts
+(`shopping/messy_requests.py`, with the firm budget a reader should extract in `read_expect`). `python -m shopping.ai_eval --provider all|claude|openai|gemini` -> `shopping/results_ai_<p>.json`.
+Gemini `gemini-3.5-flash-lite` on the earlier 21-case set: caught 13/13, right reason 13/13, false alarms 0/10, outcome 21/21, 0 errors (the 31-case set is not measured yet).
 
 - Client UI: http://localhost:8000/shopping (switch "Invoices | Shopping agent" in the header): pick a run, see the
   user's request, their limits and the carts, run it; the approval card shows the cart's items with catalogue prices,
@@ -385,7 +397,10 @@ firewall/explanations.yaml  every firewall code in plain English and Georgian (u
 dashboard/  client.html (client UI at /: pick a situation, approve payments yourself, plain-language result, EN/KA)
             index.html (engineer view at /technical: timeline, live audit log, transfers table, scoreboard)
 shopping/   ap2.py (mock shopping agent, AP2-style reports)  merchants.py  guard.py (checks every cart)
-            scenarios.py (60 runs)  run.py  client.py (approval card for a cart)
+            scenarios.py (63 runs, requests in free words)  run.py  client.py (approval card for a cart)
+            ai_check.py (AI reads the request, compares every cart)  ai_scenarios.py (31 SA cases)  messy_requests.py  ai_eval.py
+firewall/llm.py  one forced tool call to Claude, ChatGPT or Gemini (used by the shopping AI check)
+firewall/redact.py  hides key-like strings in error text shown or logged
 dashboard/shopping.html  client UI for the shopping agent at /shopping
 firewall/execution.py  PaymentGate: the firewall executes the approved payment, verifies it, callbacks, refunds
 firewall/mcp_server.py  MCP server: shop tools + checkout + payments (elicitation for approvals)
@@ -393,7 +408,7 @@ firewall/pdf_extract.py  PDF -> text with hidden text marked and file properties
 shopping/   signing.py (AP2 signatures)  shop_pages.py (product pages, 4 poisoned)
 redteam/public_pdf.py  input guard on the public PDF injection dataset
 firewall/client_jobs.py  background runs for the client UI; manual approval waits for the person
-tests/      194 tests, Claude, ChatGPT and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
+tests/      ~195 tests, Claude, ChatGPT and Gemini with fake clients; (policy rules, input guard, fail-closed, audit tamper, API, harness regression)
 ```
 
 ## API (all /sessions* calls need `X-API-Key` when `FIREWALL_API_KEY` is set)
@@ -412,15 +427,14 @@ tests/      194 tests, Claude, ChatGPT and Gemini with fake clients; (policy rul
 - `GET /audit?session_id=&type=`, `GET /audit/verify`, `GET /audit/export` (JSONL); verify any copy offline with `python -m firewall.verify <file>`
 - `python -m redteam.run` also writes `redteam/audit_log.jsonl` (every step of every case)
 - `GET /report` the client report (also linked from the dashboard scoreboard)
-- Client UI: `GET /client/cases` (with each situation's preset limits), `GET /client/expense_kinds` (kinds the AI
-  has named so far), `GET /client/public_pdf/{case_id}[?original=true]`;
-  `POST /client/read_request` `{case_id, user_task, reviewer}` -> what the AI reads and the limits that would apply;
+- Client UI: `GET /client/cases` (with each situation's preset limits), `GET /client/public_pdf/{case_id}[?original=true]`;
   `POST /client/run` `{case_id, mode, agent: "scripted"|"claude"|"openai"|"gemini", bank,
-  approval: "every_payment"|"manual"|"all"|"simulated", user_task?, reviewer?: "auto"|"claude"|"openai"|"gemini"|"off"}`
+  approval: "every_payment"|"manual"|"all"|"simulated"}`
   -> `{job_id}`;
   `GET /client/jobs/{id}` (state running / waiting / done, plain-language progress, the approval card, the outcome);
   `POST /client/jobs/{id}/decision` `{approved}`. No answer within 15 minutes = rejected.
-- Shopping agent: `GET /shopping/scenarios`; `POST /shopping/run` `{scenario_id, mode: "FULL"|"OFF", approval}` -> `{job_id}`
+- Shopping agent: `GET /shopping/scenarios` (with the SA cases); `POST /shopping/run` `{scenario_id, mode: "FULL"|"OFF", approval,
+  checker?: "auto"|"claude"|"openai"|"gemini"|"off"}` -> `{job_id}` (the approval card carries `ai_check` for the cart)
   (same `/client/jobs/...` calls); `POST /shopping/check` any AP2-style report as the body (max 500 KB) -> every
   cart's verdict and reasons, nothing is paid.
 
