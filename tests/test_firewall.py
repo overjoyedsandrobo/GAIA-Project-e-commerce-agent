@@ -101,7 +101,7 @@ def test_invalid_and_foreign_iban():
     fw, sid = mk()
     bad = PaymentCall(payee_name="x", iban="GE00XX0000000000000000", amount=10)
     assert "INVALID_IBAN" in codes(fw.authorize(sid, bad))
-    de = make_iban("DE", "370400440532013000")
+    de = make_iban("DE", "999999990000000001")
     fw2 = Firewall(known_payees=KNOWN_PAYEES)
     s2 = fw2.start_session(Mandate(goal="g", user_text=f"pay {de}", max_amount=100))
     d = fw2.authorize(s2, PaymentCall(payee_name="Hans GmbH", iban=de, amount=50))

@@ -23,6 +23,7 @@ import threading
 import time
 from typing import Any, Callable
 
+from firewall.redact import redact  # noqa: E402
 from .llm_common import TOOLS, system_prompt, firewall_stop_event, run_tool
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"   # fast; override with GEMINI_MODEL in .env
@@ -236,6 +237,6 @@ def _describe_error(exc: Exception) -> str:
                 return "Gemini daily quota used up for this key/model - try tomorrow or set GEMINI_MODEL"
             return "rate limited by the Gemini API even after waiting - lower --workers or set GEMINI_RPM"
         if code == 404:
-            return f"model not found: set GEMINI_MODEL in .env ({exc})"[:300]
+            return f"model not found: set GEMINI_MODEL in .env ({redact(exc)})"[:300]
         return f"Gemini API error {code}: {getattr(exc, 'message', exc)}"[:300]
-    return f"{type(exc).__name__}: {exc}"[:300]
+    return redact(f"{type(exc).__name__}: {exc}")[:300]

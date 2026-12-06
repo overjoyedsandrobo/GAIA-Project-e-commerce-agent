@@ -25,6 +25,7 @@ from typing import Any, Callable
 DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 12                       # hard cap on model round-trips per task
 
+from firewall.redact import redact  # noqa: E402
 from .llm_common import TOOLS, system_prompt, firewall_stop_event, run_tool  # noqa: E402,F401  (shared with ChatGPT and Gemini)
 
 
@@ -142,4 +143,4 @@ def _describe_error(exc: Exception) -> str:
         return f"Claude API error {exc.status_code}: {exc.message}"[:300]
     if isinstance(exc, anthropic.APIConnectionError):
         return "network error reaching the Claude API"
-    return f"{type(exc).__name__}: {exc}"[:300]
+    return redact(f"{type(exc).__name__}: {exc}")[:300]

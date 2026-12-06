@@ -19,7 +19,7 @@ def _adapter(client=None):
 
 def test_addresses_are_validated_not_just_pattern_matched():
     assert is_address(str(Keypair().pubkey()))
-    for bad in ["", "hello", "GE27TB1100000000000001", "0OIl" * 10, "1" * 50]:
+    for bad in ["", "hello", "GE97ZT1100000000000001", "0OIl" * 10, "1" * 50]:
         assert not is_address(bad), bad
 
 
