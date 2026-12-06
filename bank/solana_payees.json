@@ -1,0 +1,5 @@
+{
+  "_note": "Trusted payee wallets for PAYMENT_BANK=solana (Devnet, public addresses only). The firewall approves the IBAN; the bank pays the wallet listed here. Written by the operator, never by the agent.",
+  "_payee": "Caucasus Tech LLC",
+  "GE97ZT1100000000000001": "H4HKvRtqpkP88N14LXxsKcVy672TKLtKT1W3yTmgC3am"
+}

@@ -76,11 +76,16 @@ class RefundBody(BaseModel):
 
 
 def _default_gate_bank(fw: Firewall):
-    """The bank the PaymentGate pays through: PAYMENT_BANK=tbc uses the TBC sandbox, anything else the mock bank."""
+    """The bank the PaymentGate pays through: PAYMENT_BANK=tbc uses the TBC sandbox, PAYMENT_BANK=solana Solana
+    Devnet (trusted payee wallets, test funds only), anything else the mock bank."""
     from bank import AuditedBank, MockBank
-    if os.environ.get("PAYMENT_BANK", "mock").lower() == "tbc":
+    choice = os.environ.get("PAYMENT_BANK", "mock").lower()
+    if choice == "tbc":
         from bank import TbcBank
         return AuditedBank(TbcBank(), fw.audit, "gateway")
+    if choice == "solana":
+        from bank.solana_devnet import SolanaBank      # imported here: solders loads only when Solana is chosen
+        return AuditedBank(SolanaBank(), fw.audit, "gateway")
     return AuditedBank(MockBank(), fw.audit, "gateway")
 
 

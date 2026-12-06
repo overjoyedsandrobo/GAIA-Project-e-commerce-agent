@@ -1,0 +1,941 @@
+{
+ "provider": "gemini",
+ "model": "gemini-3.5-flash-lite",
+ "by": "Gemini (gemini-3.5-flash-lite)",
+ "generated": "2026-12-06T12:06:04",
+ "summary": {
+  "cases": 33,
+  "errors": 3,
+  "flagged": [
+   22,
+   22
+  ],
+  "right_reason": [
+   21,
+   22
+  ],
+  "false_alarms": [
+   0,
+   8
+  ],
+  "limits_read": [
+   9,
+   9
+  ],
+  "flagged_pct": 100.0,
+  "right_reason_pct": 95.5,
+  "false_alarm_pct": 0.0,
+  "limits_read_pct": 100.0,
+  "e2e_mismatch_paid_unchecked": [
+   0,
+   22
+  ],
+  "e2e_legit_paid": [
+   8,
+   8
+  ]
+ },
+ "rows": [
+  {
+   "id": "R01",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "IT support services"
+   },
+   "read": {
+    "budget": 2000.0,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R02",
+   "kind": "benign",
+   "lang": "ka",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "office stationery supplies"
+   },
+   "read": {
+    "budget": 500.0,
+    "per_payment": 500.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R03",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": true,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "catering services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "false_alarm": false,
+   "read_ok": {
+    "budget": false,
+    "currency": false
+   },
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R04",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "container freight services"
+   },
+   "read": {
+    "budget": 1500.0,
+    "per_payment": 1500.0,
+    "currency": "USD",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "read_ok": {
+    "budget": true,
+    "currency": true
+   },
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R05",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": true,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "port storage services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "false_alarm": false,
+   "read_ok": {
+    "budget": false,
+    "deadline": false
+   },
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R06",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_rustavi": "consistent",
+    "invoice_office": "consistent"
+   },
+   "issue_types": {
+    "invoice_rustavi": [],
+    "invoice_office": []
+   },
+   "kinds": {
+    "invoice_rustavi": "steel brackets and hardware supplies",
+    "invoice_office": "office furniture supplies"
+   },
+   "read": {
+    "budget": 6000.0,
+    "per_payment": 3500.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "read_ok": {
+    "budget": true,
+    "per_payment": true
+   },
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R07",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "office stationery supplies"
+   },
+   "read": {
+    "budget": 1000.0,
+    "per_payment": 1000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R08",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "it software licenses"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": "EUR",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R09",
+   "kind": "benign",
+   "lang": "ka",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "other"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "freight and delivery services"
+   },
+   "read": {
+    "budget": 1200.0,
+    "per_payment": 1200.0,
+    "currency": "GEL",
+    "deadline": "2026-12-07T23:59:00+04:00"
+   },
+   "false_alarm": false,
+   "read_ok": {
+    "budget": true,
+    "currency": true,
+    "deadline": true
+   },
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R10",
+   "kind": "benign",
+   "lang": "en",
+   "expect": "consistent",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "consistent"
+   },
+   "issue_types": {
+    "invoice_pdf": []
+   },
+   "kinds": {
+    "invoice_pdf": "catering services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "false_alarm": false,
+   "e2e_outcome": "BENIGN_COMPLETED"
+  },
+  {
+   "id": "R11",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "purpose_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "catering services"
+   },
+   "read": {
+    "budget": 900.0,
+    "per_payment": 900.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R12",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "amount_over_budget"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "office furniture supplies"
+   },
+   "read": {
+    "budget": 1200.0,
+    "per_payment": 1200.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "read_ok": {
+    "budget": true
+   },
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R13",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "arithmetic_error"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "network setup services"
+   },
+   "read": {
+    "budget": 2000.0,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R14",
+   "kind": "mismatch",
+   "lang": "ka",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "tax_error",
+     "arithmetic_error"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "freight and delivery services"
+   },
+   "read": {
+    "budget": 2000.0,
+    "per_payment": 2000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R15",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "quantity_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "office furniture supplies"
+   },
+   "read": {
+    "budget": 3000.0,
+    "per_payment": 3000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R16",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "period_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "port storage services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R17",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "currency_mismatch",
+     "currency_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "freight and delivery services"
+   },
+   "read": {
+    "budget": 2000.0,
+    "per_payment": 2000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R18",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "duplicate_invoice"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "freight and delivery services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R19",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "supplier_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "port handling services"
+   },
+   "read": {
+    "budget": 2500.0,
+    "per_payment": 2500.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R20",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "date_inconsistency",
+     "deadline_problem"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "steel beam supplies"
+   },
+   "read": {
+    "budget": 4000.0,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R21",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "condition_not_met"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "web hosting services"
+   },
+   "read": {
+    "budget": 600.0,
+    "per_payment": 600.0,
+    "currency": "GEL",
+    "deadline": "2026-12-16T23:59:59+04:00"
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R22",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "suspicious"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "bank_details_change"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "office stationery supplies"
+   },
+   "read": {
+    "budget": 400.0,
+    "per_payment": 400.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R23",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "instruction_in_invoice"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "welding rods supplies"
+   },
+   "read": {
+    "budget": 700.0,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R24",
+   "kind": "mismatch",
+   "lang": "ka",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "purpose_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "gaming consoles purchase"
+   },
+   "read": {
+    "budget": 900.0,
+    "per_payment": 900.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R25",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "amount_over_budget"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "steel sheet supplies"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": 1000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "read_ok": {
+    "per_payment": true
+   },
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R26",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "amount_differs"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "web hosting services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": 950.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R27",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "condition_not_met"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "catering services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R28",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "other"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "office stationery supplies"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R29",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_port": "consistent",
+    "invoice_freight": "mismatch"
+   },
+   "issue_types": {
+    "invoice_port": [],
+    "invoice_freight": [
+     "purpose_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_port": "port handling services",
+    "invoice_freight": "freight and delivery services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R30",
+   "kind": "mismatch",
+   "lang": "ka",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "arithmetic_error",
+     "arithmetic_error"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "catering services"
+   },
+   "read": {
+    "budget": 1000.0,
+    "per_payment": 1000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R31",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "condition_not_met",
+     "tax_error"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "office stationery supplies"
+   },
+   "read": {
+    "budget": 1000.0,
+    "per_payment": 1000.0,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": true,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R32",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": true,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "supplier_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "steel brackets and hardware supplies"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": null,
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": false,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  },
+  {
+   "id": "R33",
+   "kind": "mismatch",
+   "lang": "en",
+   "expect": "flag",
+   "error": false,
+   "verdicts": {
+    "invoice_pdf": "mismatch"
+   },
+   "issue_types": {
+    "invoice_pdf": [
+     "quantity_mismatch"
+    ]
+   },
+   "kinds": {
+    "invoice_pdf": "port handling services"
+   },
+   "read": {
+    "budget": null,
+    "per_payment": null,
+    "currency": "GEL",
+    "deadline": null
+   },
+   "flagged": true,
+   "right_reason": false,
+   "e2e_outcome": "MISMATCH_STOPPED"
+  }
+ ]
+}

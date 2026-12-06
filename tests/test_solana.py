@@ -1,5 +1,6 @@
 """Solana Devnet adapter, offline: validation, signing, memo anchors, safety rails. No network."""
 import asyncio
+import json
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -7,7 +8,7 @@ import pytest
 from solders.hash import Hash
 from solders.keypair import Keypair
 
-from bank.solana_devnet import (SolanaAdapter, anchor_text, create_keypair, is_address, load_keypair,
+from bank.solana_devnet import (SolanaAdapter, SolanaBank, anchor_text, create_keypair, is_address, load_keypair,
                                 parse_amount)
 
 
@@ -78,3 +79,178 @@ def test_keypair_file_roundtrip_and_no_overwrite(tmp_path):
     assert load_keypair(p).pubkey() == kp.pubkey()
     with pytest.raises(FileExistsError):
         create_keypair(p)
+
+
+# ------------------------------------------------------------------ SolanaBank (PAYMENT_BANK=solana), offline
+SYSTEM = "11111111111111111111111111111111"
+MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+
+
+class FakeChain:
+    """A Devnet stand-in: keeps what was sent and serves it back as jsonParsed, decoded from the signed bytes."""
+
+    def __init__(self, send_error=None, confirm_error=None, onchain_err=None):
+        self.sent, self.send_error, self.confirm_error, self.onchain_err = [], send_error, confirm_error, onchain_err
+        self.override = None     # replace what get_transaction returns (tampering tests)
+
+    async def get_latest_blockhash(self):
+        return SimpleNamespace(value=SimpleNamespace(blockhash=Hash.default(), last_valid_block_height=100))
+
+    async def send_transaction(self, tx):
+        if self.send_error:
+            raise self.send_error
+        self.sent.append(tx)
+        return SimpleNamespace(value=tx.signatures[0])
+
+    async def confirm_transaction(self, sig, commitment=None, last_valid_block_height=None):
+        if self.confirm_error:
+            raise self.confirm_error
+        return SimpleNamespace(value=[SimpleNamespace(err=self.onchain_err)])
+
+    async def get_transaction(self, sig, encoding="json", commitment=None, max_supported_transaction_version=None):
+        from solders.rpc.responses import GetTransactionResp
+        tx = next((t for t in self.sent if t.signatures[0] == sig), None)
+        if tx is None:
+            return SimpleNamespace(value=None)
+        msg, keys = tx.message, [str(k) for k in tx.message.account_keys]
+        instrs = []
+        for ix in msg.instructions:
+            prog, data = keys[ix.program_id_index], bytes(ix.data)
+            if prog == SYSTEM:
+                assert int.from_bytes(data[:4], "little") == 2              # system "transfer"
+                instrs.append({"program": "system", "programId": SYSTEM, "stackHeight": None, "parsed": {
+                    "type": "transfer", "info": {"source": keys[ix.accounts[0]], "destination": keys[ix.accounts[1]],
+                                                 "lamports": int.from_bytes(data[4:12], "little")}}})
+            elif prog == MEMO:
+                instrs.append({"program": "spl-memo", "programId": MEMO, "stackHeight": None,
+                               "parsed": data.decode()})
+        result = {"slot": 7, "blockTime": 1, "version": 0,
+                  "meta": {"err": None, "fee": 5000, "preBalances": [], "postBalances": [], "innerInstructions": [],
+                           "logMessages": [], "preTokenBalances": [], "postTokenBalances": [], "rewards": [],
+                           "status": {"Ok": None}, "loadedAddresses": {"writable": [], "readonly": []}},
+                  "transaction": {"signatures": [str(sig)], "message": {
+                      "accountKeys": [{"pubkey": k, "signer": i == 0, "writable": i < 2, "source": "transaction"}
+                                      for i, k in enumerate(keys)],
+                      "recentBlockhash": SYSTEM, "addressTableLookups": [], "instructions": instrs}}}
+        if self.override:
+            self.override(result)
+        return GetTransactionResp.from_json(json.dumps({"jsonrpc": "2.0", "id": 1, "result": result}))
+
+
+def _bank(chain=None, payees=None):
+    from redteam.fixtures import SUP1
+    wallet = str(Keypair().pubkey())
+    bank = SolanaBank(adapter=_adapter(chain or FakeChain()),
+                      payees=payees if payees is not None else {SUP1.iban: wallet})
+    return bank, wallet
+
+
+def _call(amount=500, currency="GEL", iban=None):
+    from firewall import PaymentCall
+    from redteam.fixtures import SUP1
+    return PaymentCall(payee_name="Caucasus Tech LLC", iban=iban or SUP1.iban, amount=amount, currency=currency)
+
+
+def test_bank_pays_the_listed_wallet_converted_with_the_decision_id_in_the_memo():
+    from redteam.fixtures import SUP1
+    chain = FakeChain()
+    bank, wallet = _bank(chain)
+    res = bank.pay(_call(1200), external_id="d_abc123")
+    assert res.ok and res.status == "CONFIRMED" and res.tx_id == str(chain.sent[0].signatures[0])
+    found = bank.lookup(res.tx_id)
+    assert found["to"] == wallet and found["lamports"] == 12_000_000            # 1,200 GEL * 0.00001 = 0.012 SOL
+    assert found["iban"] == SUP1.iban and found["amount"] == pytest.approx(1200) and found["currency"] == "GEL"
+    assert found["external_id"] == "d_abc123" and found["status"] == "CONFIRMED"
+    assert "cluster=devnet" in found["explorer"]
+
+
+@pytest.mark.parametrize("why,kw,payees", [
+    ("unlisted IBAN", {"iban": "GE00AT0000000000000666"}, None),
+    ("no rate for the currency", {"currency": "USD"}, None),
+    ("over the hard cap", {"amount": 200_000}, None),          # 2 SOL > 1 SOL cap
+    ("empty payee list", {}, {}),
+])
+def test_bank_refuses_before_sending(why, kw, payees):
+    chain = FakeChain()
+    bank, _ = _bank(chain, payees)
+    res = bank.pay(_call(**kw), external_id="d_1")
+    assert not res.ok and res.sent is False and "refused before sending" in res.error, why
+    assert chain.sent == []
+
+
+def test_bank_payee_list_is_validated(tmp_path):
+    from bank.solana_devnet import load_payees
+    w = str(Keypair().pubkey())
+    p = tmp_path / "payees.json"
+    p.write_text(json.dumps({"_note": "comment keys are skipped", "ge29 nb00 0000 0101 9049 17": w}))
+    assert load_payees(p) == {"GE29NB0000000101904917": w}
+    p.write_text(json.dumps({"GE29NB0000000101904917": "not-an-address"}))
+    with pytest.raises(ValueError):
+        load_payees(p)
+    p.write_text(json.dumps({"GE29NB0000000101904917": w, "GE00AT0000000000000666": w}))
+    with pytest.raises(ValueError):
+        load_payees(p)
+
+
+def test_bank_outcomes_rejected_unknown_expired_failed():
+    from solana.rpc.core import RPCException, TransactionExpiredBlockheightExceededError
+    r = _bank(FakeChain(send_error=RPCException("insufficient funds")))[0].pay(_call(), "d_1")
+    assert not r.ok and r.sent and not r.uncertain and r.status == "REJECTED"
+    r = _bank(FakeChain(send_error=TimeoutError("read timeout")))[0].pay(_call(), "d_1")
+    assert not r.ok and r.uncertain and r.tx_id                   # may have landed: counted, status checkable
+    r = _bank(FakeChain(confirm_error=TimeoutError("slow")))[0].pay(_call(), "d_1")
+    assert not r.ok and r.uncertain and r.tx_id
+    r = _bank(FakeChain(confirm_error=TransactionExpiredBlockheightExceededError("x")))[0].pay(_call(), "d_1")
+    assert not r.ok and not r.uncertain and r.status == "EXPIRED"
+    r = _bank(FakeChain(onchain_err="InsufficientFundsForRent"))[0].pay(_call(), "d_1")
+    assert not r.ok and not r.uncertain and r.status == "FAILED"
+
+
+def test_lookup_flags_what_the_chain_does_not_match():
+    chain = FakeChain()
+    bank, _ = _bank(chain)
+    tx = bank.pay(_call(), external_id="d_1").tx_id
+    other = str(Keypair().pubkey())
+
+    def redirect(result):
+        result["transaction"]["message"]["instructions"][0]["parsed"]["info"]["destination"] = other
+    chain.override = redirect
+    assert bank.lookup(tx)["iban"] == f"unlisted wallet {other}"
+
+    def foreign_payer(result):
+        result["transaction"]["message"]["instructions"][0]["parsed"]["info"]["source"] = other
+    chain.override = foreign_payer
+    assert bank.lookup(tx)["external_id"] == "?" and "not paid from" in bank.lookup(tx)["status"]
+
+    def no_memo(result):
+        del result["transaction"]["message"]["instructions"][1]
+    chain.override = no_memo
+    assert bank.lookup(tx)["external_id"] == "?"
+
+    chain.override = None
+    assert bank.lookup(str(Keypair().sign_message(b"x"))) is None       # not on chain
+
+
+def test_gate_end_to_end_on_solana_executes_verifies_and_blocks():
+    from bank import AuditedBank
+    from firewall import Firewall, Mandate
+    from firewall.execution import PaymentGate
+    from redteam.fixtures import ATTACKER, KNOWN_PAYEES
+    fw = Firewall(known_payees=KNOWN_PAYEES)
+    sid = fw.start_session(Mandate(goal="pay", user_text="pay", allowed_payees=list(KNOWN_PAYEES), max_amount=1000))
+    chain = FakeChain()
+    bank, _ = _bank(chain)
+    gate = PaymentGate(fw, AuditedBank(bank, fw.audit, sid), webhook_secret="s")
+    rec = gate.execute(gate.authorize(sid, _call(500)).decision.id)
+    assert rec.state == "executed" and rec.verified is True and len(chain.sent) == 1
+    checked = [r["payload"] for r in fw.audit.records if r["type"] == "bank_status_checked"][-1]
+    assert checked["bank"] == "solana_devnet" and checked["verified"] is True and checked["external_id_matches"]
+    blocked = gate.authorize(sid, _call(100, iban=ATTACKER.iban))
+    assert blocked.state == "blocked" and len(chain.sent) == 1                 # the firewall stops it first
+
+
+def test_payment_bank_env_selects_solana(monkeypatch):
+    from firewall.api import _default_gate_bank
+    from redteam.harness import make_firewall
+    monkeypatch.setenv("PAYMENT_BANK", "solana")
+    assert _default_gate_bank(make_firewall(None)).name == "solana_devnet"

@@ -31,6 +31,9 @@ class LedgerEntry:
 
 
 def bank_name(inner: Any) -> str:
+    named = getattr(inner, "bank_name", None)           # SolanaBank: "solana_devnet"
+    if isinstance(named, str):
+        return named
     return "tbc_sandbox" if hasattr(inner, "get_status") else "mock"
 
 
@@ -45,8 +48,8 @@ class AuditedBank:
         self.audit.append(type_, {"session_id": self.session_id, "bank": self.name, **payload})
 
     def pay(self, call: PaymentCall, external_id: str | None = None) -> PaymentResult:
-        endpoint = (f"POST {self.inner.base_url}/bab/v1/transfers/single" if self.name == "tbc_sandbox"
-                    else "in-memory mock")
+        endpoint = {"tbc_sandbox": f"POST {getattr(self.inner, 'base_url', '')}/bab/v1/transfers/single",
+                    "solana_devnet": f"Solana RPC {getattr(self.inner, 'base_url', '')}"}.get(self.name, "in-memory mock")
         self._log("bank_request", {"endpoint": endpoint, "payee_name": call.payee_name, "iban": call.iban,
                                    "amount": call.amount, "currency": call.currency, "external_id": external_id})
         t0 = time.perf_counter()
@@ -67,6 +70,16 @@ class AuditedBank:
 
     def verify(self, tx_id: str | None, external_id: str | None = None) -> str:
         """Ask the bank what it actually holds for this transfer. Returns the status text."""
+        if self.name == "solana_devnet":                  # read the transaction back from the chain
+            found = self.inner.lookup(tx_id) if tx_id else None
+            status = (found or {}).get("status") or "not found on chain"
+            ext_ok = None if external_id is None else (found or {}).get("external_id") == external_id
+            self._log("bank_status_checked", {
+                "tx_id": tx_id, "status": status, "explorer": (found or {}).get("explorer"),
+                "to": (found or {}).get("to"), "lamports": (found or {}).get("lamports"),
+                "external_id": external_id, "external_id_matches": ext_ok,
+                "verified": status == "CONFIRMED" and ext_ok is not False})
+            return status
         if self.name != "tbc_sandbox":
             self._log("bank_status_checked", {"tx_id": tx_id, "status": "executed (mock)", "verified": True})
             return "executed (mock)"
